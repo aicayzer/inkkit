@@ -157,17 +157,12 @@ describe('Enter at the end of a literal block starts a paragraph after it', () =
 describe('deleting what makes a block literal saves it as Markdown', () => {
   test.each([
     ['an unresolved reference', 'A [full][ref] x.', '[full][ref] ', 'A x.'],
-    ['a shortcut reference', 'A [x] box.', '[x] ', 'A box.'],
+    ['a collapsed reference', 'A [x][] box.', '[x][] ', 'A box.'],
+    ['an unresolved footnote', 'A[^x] box.', '[^x]', 'A box.'],
     [
-      'inline HTML',
-      'Hello <span>x</span> there.',
-      '<span>x</span> ',
-      'Hello there.',
-    ],
-    [
-      'inline HTML in a list',
-      '- one <b>x</b>\n- two',
-      ' <b>x</b>',
+      'an unresolved reference in a list',
+      '- one [a][b]\n- two',
+      ' [a][b]',
       '- one\n- two',
     ],
   ])('%s', async (_name, block, removed, saved) => {
@@ -194,8 +189,8 @@ describe('deleting what makes a block literal saves it as Markdown', () => {
 
   test('keeps the space typed at the end', async () => {
     expect(
-      await edit(around('Hello <b>x</b>'), [
-        { select: '<b>x</b>' },
+      await edit(around('Hello [a][b]'), [
+        { select: '[a][b]' },
         { key: 'Backspace' },
         { type: 'there' },
       ]),
@@ -245,8 +240,8 @@ describe('a literal block inside another is read again in place', () => {
 
   test('as a quote', async () => {
     expect(
-      await edit('> quote <b>x</b> y\n\nAfter.\n', [
-        { select: ' <b>x</b>' },
+      await edit('> quote [a][b] y\n\nAfter.\n', [
+        { select: ' [a][b]' },
         { key: 'Backspace' },
       ]),
     ).toBe('> quote y\n\nAfter.\n')
@@ -291,8 +286,8 @@ describe('a literal block is read again as it reads in the note', () => {
   test('with a footnote the note defines', async () => {
     expect(
       await edit(
-        'Note[^1] <b>y</b>.\n\n[^1]: Foot.\n',
-        [{ select: ' <b>y</b>' }, { key: 'Backspace' }],
+        'Note[^1] [a][b].\n\n[^1]: Foot.\n',
+        [{ select: ' [a][b]' }, { key: 'Backspace' }],
         (view) => expect(names(view)[0]).toBe('paragraph'),
       ),
     ).toBe('Note[^1].\n\n[^1]: Foot.\n')
@@ -301,8 +296,8 @@ describe('a literal block is read again as it reads in the note', () => {
   test('with a link definition the note holds', async () => {
     expect(
       await edit(
-        'See [x] and <b>y</b>.\n\n[x]: /u\n',
-        [{ select: ' <b>y</b>' }, { key: 'Backspace' }],
+        'See [x] and [a][b].\n\n[x]: /u\n',
+        [{ select: ' [a][b]' }, { key: 'Backspace' }],
         (view) => expect(names(view)[0]).toBe('paragraph'),
       ),
     ).toBe('See [x] and.\n\n[x]: /u\n')

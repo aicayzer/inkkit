@@ -166,7 +166,7 @@ export const fixtures: Record<string, Fixture> = {
       '| --- | --- |',
       '| <u>cell</u> | 10<sup>3</sup> |',
       '',
-      'Kept literal: <U>upper</U> and <u class="x">attribute</u>.',
+      'Shown as source: <U>upper</U> and <u class="x">attribute</u>.',
       '',
       'Code stays code: `<u>tag</u>`.',
       '',

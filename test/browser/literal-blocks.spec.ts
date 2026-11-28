@@ -45,14 +45,14 @@ for (const [name, ending] of [
     await saves(page, note('A [full][ref] x.\n\nNext *one*', ending))
   })
 
-  test(`Backspace through inline HTML saves a paragraph: ${name}`, async ({
+  test(`Backspace through an unresolved reference saves a paragraph: ${name}`, async ({
     page,
     openFixture,
   }) => {
     await openFixture()
-    await load(page, note('Hello <b>x</b>', ending))
-    await caretAfterMatch(page, '</b>')
-    for (let key = 0; key < '<b>x</b>'.length; key++)
+    await load(page, note('Hello [a][b]', ending))
+    await caretAfterMatch(page, '[a][b]')
+    for (let key = 0; key < '[a][b]'.length; key++)
       await page.keyboard.press('Backspace')
     await page.keyboard.type('there')
     await saves(page, note('Hello there', ending))
@@ -76,11 +76,11 @@ test('Undo and redo cross the change between literal and formatted', async ({
   openFixture,
 }) => {
   await openFixture()
-  const source = note('Hello <span>x</span> there.', '\n')
+  const source = note('Hello [a][b] there.', '\n')
   const edited = note('Hello  there.', '\n')
   await load(page, source)
-  await caretAfterMatch(page, '</span>')
-  for (let key = 0; key < '<span>x</span>'.length; key++)
+  await caretAfterMatch(page, '[a][b]')
+  for (let key = 0; key < '[a][b]'.length; key++)
     await page.keyboard.press('Backspace')
   const text = async () => (await observe(page)).snapshot?.text
   await expect.poll(text).toBe(edited)

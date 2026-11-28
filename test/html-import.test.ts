@@ -686,7 +686,14 @@ test('Markdown typed or pasted as Markdown source keeps its text', async () => {
     load(session)
     await session.editor.paste({ text: source, markdown: source })
     expect(session.errors).toEqual([])
-    expect(session.editor.snapshot().text).toBe(source)
+    // The tags show as source in a formatted paragraph, whose new link is
+    // written as the writer spells it.
+    expect(session.editor.snapshot().text).toBe(
+      source.replace(
+        `<b>x</b> ${script}`,
+        '<b>x</b> [l](javascript:alert\\(1\\))',
+      ),
+    )
     load(session)
     session.editor.pasteAsPlainText(source)
     expect(session.editor.snapshot().text).not.toMatch(/^<b>/m)

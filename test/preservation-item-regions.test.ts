@@ -234,8 +234,8 @@ test.each([
   })
 })
 
-test('HTML that makes a list literal stays on the whole-document path', async () => {
-  const source = '- one\n- <span>two</span>\n- three\n'
+test('a reference that makes a list literal stays on the whole-document path', async () => {
+  const source = '- one\n- [two][missing]\n- three\n'
   await withFacade(source, (editor) => {
     const ctx = ctxOf(editor)
     const preservation = new Preservation(ctx, source)

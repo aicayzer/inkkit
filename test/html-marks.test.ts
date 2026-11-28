@@ -243,7 +243,8 @@ for (const [name, source, expected] of formatted)
       expect(await roundTrip(canonical)).toBe(canonical)
     }))
 
-// These keep today's literal block, byte for byte, beside an edit elsewhere.
+// These show their tags as source in formatted text, byte for byte, beside an
+// edit elsewhere and an edit in the same block. An HTML block stays literal.
 const literal: Array<[string, string]> = [
   ['uppercase tags', '<U>upper</U>'],
   ['an attribute', '<u class="x">styled</u>'],
@@ -262,25 +263,49 @@ const literal: Array<[string, string]> = [
   ['an HTML block', '<u>\nblock\n</u>'],
 ]
 
+const pairing = new Set([
+  'underline nested through bold',
+  'other HTML beside a pair',
+])
+
 for (const [name, block] of literal)
-  test(`tags that cannot pair stay literal: ${name}`, () =>
-    open(({ editor, view, load, select, reopens }) => {
+  test(`tags that cannot pair show as source: ${name}`, () =>
+    open(({ editor, view, load, select, reopens, generation }) => {
       const source = `Edit me\r\n\r\n${block.replaceAll('\n', '\r\n')}\r\n`
+      const htmlBlock = name === 'an HTML block'
       load(source)
-      expect(literals(view.state.doc)).toBe(1)
-      expect(marked(view.state.doc)).toEqual([])
+      expect(literals(view.state.doc)).toBe(htmlBlock ? 1 : 0)
+      // A pair that can pair beside tags that can't is still marked.
+      if (!pairing.has(name)) expect(marked(view.state.doc)).toEqual([])
       expect(editor.snapshot().text).toBe(source)
       select('me', 2)
       editor.insertText('!', 1)
       expect(editor.snapshot().text).toBe(source.replace('me', 'me!'))
       reopens()
+      if (htmlBlock) return
+      // Typing at the end of the block keeps its tags as written.
+      const last = view.state.doc.lastChild!
+      view.dispatch(
+        view.state.tr.setSelection(
+          TextSelection.create(
+            view.state.doc,
+            view.state.doc.content.size - (last.isTextblock ? 1 : 2),
+          ),
+        ),
+      )
+      editor.insertText('?', generation())
+      const saved = editor.snapshot().text
+      expect(saved).toContain('?')
+      for (const tag of block.match(/<[^>]*>/g)!) expect(saved).toContain(tag)
+      reopens()
     }))
 
-test('a pair crossing blocks stays literal', () =>
+test('a pair crossing blocks shows its tags as source', () =>
   open(({ editor, view, load }) => {
     const source = 'One <u>open\n\nclosed</u> two\n'
     load(source)
-    expect(literals(view.state.doc)).toBe(2)
+    expect(literals(view.state.doc)).toBe(0)
+    expect(marked(view.state.doc)).toEqual([])
     expect(editor.snapshot().text).toBe(source)
   }))
 
@@ -615,7 +640,7 @@ test('the playground fixture loads formatted and saves unchanged', () =>
     const source = fixtures['inline-marks']!.text
     load(source)
     expect(marked(view.state.doc)).toContain('underline:underlined')
-    expect(literals(view.state.doc)).toBe(1)
+    expect(literals(view.state.doc)).toBe(0)
     expect(editor.snapshot().text).toBe(source)
     expect(reopens()).toBe(source)
   }))

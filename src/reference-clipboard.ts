@@ -176,7 +176,7 @@ export function avoidReferenceCollisions(
     }
   }
   if (!replacements.size) return incoming
-  const rewrite = (node: Node): Node => {
+  const rewrite = (node: Node, literal = false): Node => {
     if (isCode(node)) return node
     const kind = node.type.name.startsWith('footnote_') ? 'footnote' : 'link'
     const label = replacements.get(`${kind}:${node.attrs.identifier}`)
@@ -198,6 +198,10 @@ export function avoidReferenceCollisions(
       const text = node.text!.replace(
         rawReferences,
         (raw, display: string, reference: string | undefined) => {
+          // Outside a literal block, text in plain brackets reads as text,
+          // and renaming it would change what it says.
+          if (!literal && reference === undefined && !display.startsWith('^'))
+            return raw
           const footnote = display.startsWith('^')
             ? display.slice(1)
             : undefined
@@ -214,7 +218,11 @@ export function avoidReferenceCollisions(
       return node.type.schema.text(text, marks)
     }
     const children: Node[] = []
-    node.forEach((child) => children.push(rewrite(child)))
+    node.forEach((child) =>
+      children.push(
+        rewrite(child, literal || node.type.name === 'literal_markdown'),
+      ),
+    )
     return node.type.create(attrs, children, marks)
   }
   return rewrite(incoming)

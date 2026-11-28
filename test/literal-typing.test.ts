@@ -84,10 +84,10 @@ const typed = ['*', '_', '[', ']', '\\', '`', '```', '<', '&amp;', '#', 'ab']
 // The first block of each is literal; the others keep their authored syntax.
 const notes: Array<[string, string, string]> = [
   ['an unresolved full reference', 'A [full][ref] x.', 'x.'],
-  ['an unresolved shortcut reference', 'A [x] box.', 'box.'],
-  ['inline HTML', 'Hello <span>x</span> there.', 'there.'],
-  ['a list holding inline HTML', '- item <b>x</b> y\n- two', ' y'],
-  ['a quote holding inline HTML', '> quote <b>x</b> y', ' y'],
+  ['an unresolved collapsed reference', 'A [x][] box.', 'box.'],
+  ['an unresolved footnote', 'Hello[^x] there.', 'there.'],
+  ['a list holding an unresolved reference', '- item [a][b] y\n- two', ' y'],
+  ['a quote holding an unresolved reference', '> quote [a][b] y', ' y'],
   ['an indented paragraph', '  A [full][ref] x.', 'x.'],
   ['two lines', 'A [full][ref] x.\nsecond line', 'second'],
 ]
@@ -196,7 +196,7 @@ test('a paste that makes a paragraph literal saves as pasted', async () => {
         TextSelection.create(view.state.doc, 1, 1 + paragraph.content.size),
       ),
     )
-    const pasted = 'Hello <b>x</b>\nworld'
+    const pasted = 'Hello [a][b]\nworld'
     await editor.paste({ text: pasted, markdown: pasted }, 1)
     expect(editor.snapshot().text).toBe(`${pasted}\n\nAfter.\n`)
   })
@@ -216,7 +216,7 @@ test('a space typed at the start of an indented literal line is kept', async () 
 })
 
 test('a line of a literal block keeps a lone carriage return', async () => {
-  const source = 'A [x] b.\rline2\rline3\n\nAfter.\n'
+  const source = 'A [x][] b.\rline2\rline3\n\nAfter.\n'
   await withNote(source, (editor, view) => {
     caretAfter(view, 'line2')
     for (const character of '*`') editor.insertText(character, 1)

@@ -127,8 +127,11 @@ test('recognised breaks inherit inline context without accepting other HTML', as
   for (const tag of ['<br class="x">', '<BR>', '<span>', '<script>']) {
     const source = `# **α${tag}β**\n`
     await session(source, async (editor, root) => {
-      expect(root.querySelector('h1')).toBeNull()
-      expect(root.querySelector('pre.inkkit-literal-markdown')).not.toBeNull()
+      expect(root.querySelector('h1 strong br')).toBeNull()
+      expect(
+        root.querySelector('h1 strong .inkkit-inline-source')?.textContent,
+      ).toBe(tag)
+      expect(root.querySelector('pre.inkkit-literal-markdown')).toBeNull()
       expect(editor.snapshot().text).toBe(source)
     })
   }
