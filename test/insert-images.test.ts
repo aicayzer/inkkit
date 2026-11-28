@@ -251,16 +251,10 @@ test.each([
     '---\ntitle: x\n---\n\n![A](a.png)\n\n![B](b.png)\n\nText\n',
   ],
   [
-    'a paragraph with inline HTML',
-    'Press <kbd>Esc</kbd> to leave\n\nNext\n',
-    'leave',
-    'Press <kbd>Esc</kbd> to leave\n\n![A](a.png)\n\n![B](b.png)\n\nNext\n',
-  ],
-  [
-    'a paragraph with unresolved brackets',
-    '[x] done and dusted\n\nNext\n',
+    'a paragraph with an unresolved reference',
+    '[^y] done and dusted\n\nNext\n',
     'done',
-    '[x] done and dusted\n\n![A](a.png)\n\n![B](b.png)\n\nNext\n',
+    '[^y] done and dusted\n\n![A](a.png)\n\n![B](b.png)\n\nNext\n',
   ],
   [
     'a table with inline HTML',

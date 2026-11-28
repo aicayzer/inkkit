@@ -60,16 +60,18 @@ test('header-only GFM tables do not acquire empty body rows', async () => {
   })
 })
 
-test('safe inline HTML breaks reopen as visible breaks and other HTML stays literal', async () => {
+test('safe inline HTML breaks reopen as visible breaks and other HTML shows as source', async () => {
   await withEditor('Line<br />\n', (editor) => {
     const doc = editor.ctx.get(editorViewCtx).state.doc
     expect(doc.firstChild?.lastChild?.type.name).toBe('hardbreak')
     expect(serialize(editor.ctx)).toBe('Line<br />\n')
   })
   await withEditor('Line<br class="custom" />\n', (editor) => {
-    expect(editor.ctx.get(editorViewCtx).state.doc.firstChild?.type.name).toBe(
-      'literal_markdown',
-    )
+    const paragraph = editor.ctx.get(editorViewCtx).state.doc.firstChild!
+    expect(paragraph.type.name).toBe('paragraph')
+    expect(paragraph.lastChild?.type.name).toBe('html')
+    expect(paragraph.lastChild?.attrs.value).toBe('<br class="custom" />')
+    expect(serialize(editor.ctx)).toBe('Line<br class="custom" />\n')
   })
 })
 

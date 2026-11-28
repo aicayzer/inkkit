@@ -12,7 +12,7 @@ function note(ending: string, last: string): string {
   return [
     '# Notes',
     ...prose.slice(0, 30),
-    'A [full][ref] literal x.',
+    'A [^ref] literal x.',
     'Hello <span>inline</span> literal y.',
     '```js\nconst answer = 42\n```',
     'After the fence z.',

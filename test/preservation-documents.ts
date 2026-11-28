@@ -8,7 +8,7 @@ export const blocks: Array<(i: number) => string> = [
     `Wrapped line ${i} one\nand line two  \nhard break, \\[escaped\\] &amp; done.`,
   (i) => `Footnote ${i}[^note] mention.`,
   (i) => `Comment ${i} %%hidden%% and <b>html</b> and <https://x.example>.`,
-  (i) => `Unresolved ${i} [missing][nowhere] stays literal.`,
+  (i) => `Unresolved ${i} [^nowhere] stays literal.`,
   (i) => `# Heading ${i} with [a link](/h/${i})`,
   (i) => `Setext ${i} [l](/s)\n===`,
   (i) => `- item ${i} [l](/l)\n- second ${i}\n  lazy continuation\n- third`,

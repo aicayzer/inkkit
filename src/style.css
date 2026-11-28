@@ -1375,6 +1375,16 @@
   white-space: pre-wrap;
   font-family: var(--_inkkit-mono);
   font-size: calc(var(--_inkkit-font-size) * 0.9);
+  /* Source kept as written, not code: an outline instead of the code fill. */
+  background: transparent;
+  border: 1px dashed var(--_inkkit-rule);
+}
+
+/* Inline HTML shows its source, quietly, inside formatted text. */
+.inkkit-root .ProseMirror .inkkit-inline-source {
+  font-family: var(--_inkkit-mono);
+  font-size: 0.88em;
+  color: var(--_inkkit-muted);
 }
 
 .inkkit-root .inkkit-footnote-reference {

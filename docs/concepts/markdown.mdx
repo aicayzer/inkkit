@@ -9,34 +9,37 @@ Inkkit edits CommonMark and GitHub Flavored Markdown (GFM) in formatted mode, pl
 
 The status applies to formatted mode.
 
-| Content                                                                            | Example                                                               | Status                                                                   |
-| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Headings (ATX and setext), paragraphs, emphasis, inline code, lists, quotes, rules | `# Title`, `**bold**`, `` `code` ``, `1. Item`                        | Rendered and editable                                                    |
-| Links and autolinks                                                                | `[docs](https://example.com)`, `<ada@example.com>`, `www.example.com` | Rendered and editable                                                    |
-| Code blocks                                                                        | A fence with a language word                                          | Rendered and editable, with highlighting                                 |
-| GFM tables, task lists and strikethrough                                           | `\| A \| B \|`, `- [x] Done`, `~~old~~`                               | Rendered and editable                                                    |
-| Footnotes                                                                          | `Text[^1]` and `[^1]: Note`                                           | Rendered and editable                                                    |
-| Reference links                                                                    | `[text][id]`, `[id][]`, `[id]` with `[id]: /url`                      | Rendered and editable when the label has a definition; otherwise literal |
-| Callouts                                                                           | `> [!NOTE]- Details`                                                  | Rendered and editable for five types; other types literal                |
-| Highlights                                                                         | `==important==`                                                       | Rendered and editable                                                    |
-| Underline, superscript and subscript                                               | `<u>text</u>`, `x<sup>2</sup>`, `H<sub>2</sub>O`                      | Rendered and editable when written exactly so; other forms literal       |
-| Author comments                                                                    | `<!-- note -->`, `%% note %%`                                         | Hidden by default; editable when shown                                   |
-| Mermaid diagrams                                                                   | A `mermaid` fence                                                     | Editable source with an offline preview                                  |
-| Images                                                                             | `![Alt](reference)`                                                   | Needs the `images` or `files` option; literal without it                 |
-| Image references                                                                   | `![Alt][id]`                                                          | Literal                                                                  |
-| Wiki links and file embeds                                                         | `[[Note]]`, `![[photo.png\|400]]`                                     | Needs the `wikiLinks` or `files` option; literal without it              |
-| Raw HTML and front matter                                                          | `<details>`, a YAML `---` or TOML `+++` block                         | Literal; HTML is never executed                                          |
-| HTML line breaks                                                                   | `<br>`, `<br />`                                                      | Rendered as a line break                                                 |
-| Other syntax, such as math and emoji codes                                         | `$x^2$`, `:smile:`                                                    | Plain text                                                               |
-| TXT documents                                                                      | A document loaded with `format: 'txt'`                                | Literal text with no Markdown                                            |
-| Embedding one note in another, block references                                    | `[[Note#^block]]`                                                     | Unsupported; kept as literal source                                      |
+| Content                                                                            | Example                                                               | Status                                                                    |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Headings (ATX and setext), paragraphs, emphasis, inline code, lists, quotes, rules | `# Title`, `**bold**`, `` `code` ``, `1. Item`                        | Rendered and editable                                                     |
+| Links and autolinks                                                                | `[docs](https://example.com)`, `<ada@example.com>`, `www.example.com` | Rendered and editable                                                     |
+| Code blocks                                                                        | A fence with a language word                                          | Rendered and editable, with highlighting                                  |
+| GFM tables, task lists and strikethrough                                           | `\| A \| B \|`, `- [x] Done`, `~~old~~`                               | Rendered and editable                                                     |
+| Footnotes                                                                          | `Text[^1]` and `[^1]: Note`                                           | Rendered and editable; a reference without its definition is literal      |
+| Reference links                                                                    | `[text][id]`, `[id][]`, `[id]` with `[id]: /url`                      | Rendered and editable when the label has a definition; otherwise text     |
+| Callouts                                                                           | `> [!NOTE]- Details`                                                  | Rendered and editable for five types; other types literal                 |
+| Highlights                                                                         | `==important==`                                                       | Rendered and editable                                                     |
+| Underline, superscript and subscript                                               | `<u>text</u>`, `x<sup>2</sup>`, `H<sub>2</sub>O`                      | Rendered and editable when written exactly so; other forms show as source |
+| Author comments                                                                    | `<!-- note -->`, `%% note %%`                                         | Hidden by default; editable when shown                                    |
+| Mermaid diagrams                                                                   | A `mermaid` fence                                                     | Editable source with an offline preview                                   |
+| Images                                                                             | `![Alt](reference)`                                                   | Needs the `images` or `files` option; literal without it                  |
+| Image references                                                                   | `![Alt][id]`                                                          | Literal                                                                   |
+| Wiki links and file embeds                                                         | `[[Note]]`, `![[photo.png\|400]]`                                     | Needs the `wikiLinks` or `files` option; literal without it               |
+| Inline HTML                                                                        | `In <name> it`, `<kbd>Esc</kbd>`                                      | Shown as its source inside formatted text; never executed                 |
+| HTML blocks and front matter                                                       | `<details>`, a YAML `---` or TOML `+++` block                         | Literal; HTML is never executed                                           |
+| HTML line breaks                                                                   | `<br>`, `<br />`                                                      | Rendered as a line break                                                  |
+| Other syntax, such as math and emoji codes                                         | `$x^2$`, `:smile:`                                                    | Plain text                                                                |
+| TXT documents                                                                      | A document loaded with `format: 'txt'`                                | Literal text with no Markdown                                             |
+| Embedding one note in another, block references                                    | `[[Note#^block]]`                                                     | Unsupported; kept as literal source                                       |
 
 ## Literal blocks
 
-A top-level block that holds syntax Inkkit can't show formatted, such as inline HTML, an unresolved reference or an image without an adapter, is shown as its Markdown source. The whole block stays literal: a list or quote with one such item is literal as a whole. The rest of the document stays formatted.
+A top-level block that holds syntax Inkkit can't show formatted, such as a footnote reference without its definition or an image without an adapter, is shown as its Markdown source. The whole block stays literal: a list or quote with one such item is literal as a whole. The rest of the document stays formatted.
+
+Inline HTML and text in brackets don't make a block literal. A tag such as `<name>` shows as its source inside the formatted text. Brackets without a definition, such as `[S1]` or `[H][D]`, read as text, as CommonMark reads them. Both are saved as written.
 
 - Text typed into a literal block is saved as typed, Markdown characters included. Lines the edit doesn't reach keep their spelling.
-- When an edit makes the block readable, such as removing its only inline HTML, Inkkit shows it formatted in the same undo step. Front matter stays literal while you edit it.
+- When an edit makes the block readable, such as removing its only footnote reference without a definition, Inkkit shows it formatted in the same undo step. Front matter stays literal while you edit it.
 - Enter at the end of a literal block starts an empty paragraph after it. Shift+Enter in a literal block does nothing.
 - An edit that would make a literal block change how other blocks read is refused; see [Preservation](/concepts/preservation#why-an-edit-is-refused).
 
@@ -110,7 +113,7 @@ A pair of tags is formatted only when all of these are true:
 - **Content:** the pair holds something other than spaces.
 - **No repeat:** the pair isn't inside a pair of its own kind. Underline can't hold underline, and superscript and subscript can't hold each other.
 
-Any other form, such as `<U>x</U>`, `<u class="x">x</u>`, `<u >x</u >` or a tag without its partner, is raw HTML and keeps its block literal. So does a block that holds a formatted pair and other raw HTML, apart from line breaks and comments. Tags in code spans and code blocks are code.
+Any other form, such as `<U>x</U>`, `<u class="x">x</u>`, `<u >x</u >` or a tag without its partner, is raw HTML: each tag shows as its source and the text between them stays formatted. In a table cell, or in an HTML block, it keeps its block literal. Tags in code spans and code blocks are code.
 
 The formats nest with bold, italic, strikethrough, highlights and links, in either order, and can hold code spans. A footnote reference can be inside a superscript, and stays a footnote reference.
 
@@ -195,7 +198,7 @@ A primary click with Mod (Command on Apple platforms, Control elsewhere) calls `
 
 Front matter is a YAML block between `---` lines, or a TOML block between `+++` lines, at the very start of the document. It stays literal, and edits to it are saved as typed.
 
-Raw HTML, in a block or inline, keeps its block literal. The exceptions are line breaks and the exact tags for [underline, superscript and subscript](#underline-superscript-and-subscript). Inkkit never renders or executes it. It's saved as written and isn't checked for scripts or unsafe addresses, so an app that renders notes as HTML elsewhere must sanitize it.
+An HTML block, or HTML in a table cell, keeps its block literal. Inline HTML elsewhere shows as its source, one tag at a time, inside the formatted text; you can delete a tag but not edit inside it, except in source mode. Line breaks and the exact tags for [underline, superscript and subscript](#underline-superscript-and-subscript) render instead. Inkkit never renders or executes other HTML, and copy gives it as text. It's saved as written and isn't checked for scripts or unsafe addresses, so an app that renders notes as HTML elsewhere must sanitize it.
 
 ## TXT documents
 

@@ -13,6 +13,7 @@ import {
   hardbreakSchema,
   hardbreakKeymap,
   headingSchema,
+  htmlSchema,
   imageSchema,
   paragraphSchema,
   remarkInlineLinkPlugin,
@@ -682,12 +683,32 @@ const preservingSoftBreaks = $remark(
 const commonmarkWithLiteralReferences = commonmark.filter(
   (plugin) =>
     !remarkInlineLinkPlugin.includes(plugin) &&
+    !(htmlSchema as readonly MilkdownPlugin[]).includes(plugin) &&
     !remarkLineBreak.includes(plugin) &&
     plugin !== hardbreakClearMarkPlugin &&
     !hardbreakKeymap.some((part) => part === plugin) &&
     plugin !== syncHeadingIdPlugin &&
     plugin !== createCodeBlockInputRule,
 )
+
+// Inline HTML in formatted text shows its source and is never rendered. Its
+// text counts as the document's, so find, selection and copy read it.
+const inlineSource = htmlSchema.extendSchema((previous) => (ctx) => {
+  const schema = previous(ctx)
+  return {
+    ...schema,
+    leafText: (node) => String(node.attrs.value),
+    toDOM: (node) => [
+      'span',
+      {
+        class: 'inkkit-inline-source',
+        'data-type': 'html',
+        'data-value': String(node.attrs.value),
+      },
+      String(node.attrs.value),
+    ],
+  }
+})
 
 // No line break takes inline code, which cannot hold one. This replaces the
 // preset's plugin, which also cleared the marks of breaks inside newly
@@ -1229,6 +1250,7 @@ export function createDialect(
     // Protect unsupported inline HTML before the empty-line plugin consumes break nodes.
     createLiteralPreservation(images || files),
     commonmarkWithLiteralReferences,
+    inlineSource,
     preservingSoftBreaks,
     $node('doc', () => ({
       ...docSchema.schema,

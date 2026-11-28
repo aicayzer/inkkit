@@ -82,6 +82,7 @@ function nodeText(
   if (node.type.name === 'footnote_definition')
     return `[${node.attrs.label}] ${clipboardText(node.content, missingImages, fileDescriptions)}`
   if (node.isText) return node.text ?? ''
+  if (node.type.name === 'html') return String(node.attrs.value)
   if (node.type.name === 'hardbreak' || node.type.name === 'hard_break')
     return '\n'
   if (node.type.name === 'bullet_list' || node.type.name === 'ordered_list') {

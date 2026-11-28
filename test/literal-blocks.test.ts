@@ -110,20 +110,20 @@ describe('Enter at the end of a literal block starts a paragraph after it', () =
     ['LF', '\n'],
     ['CRLF', '\r\n'],
   ])('%s', async (_name, ending) => {
-    const source = around('A [full][ref] x.', ending)
+    const source = around('A [^ref] x.', ending)
     expect(
       await edit(source, [{ after: 'x.' }, { key: 'Enter' }, { type: 'Next' }]),
-    ).toBe(around('A [full][ref] x.\n\nNext', ending))
+    ).toBe(around('A [^ref] x.\n\nNext', ending))
   })
 
   test('when the literal block ends the note', async () => {
     expect(
-      await edit('A [full][ref] x.\n', [
+      await edit('A [^ref] x.\n', [
         { after: 'x.' },
         { key: 'Enter' },
         { type: 'Next' },
       ]),
-    ).toBe('A [full][ref] x.\n\nNext\n')
+    ).toBe('A [^ref] x.\n\nNext\n')
   })
 
   test('for an HTML block', async () => {
@@ -138,16 +138,16 @@ describe('Enter at the end of a literal block starts a paragraph after it', () =
 
   test('in a footnote definition', async () => {
     expect(
-      await edit('N[^1].\n\n[^1]: A [full][ref] x.\n\nAfter.\n', [
+      await edit('N[^1].\n\n[^1]: A [^ref] x.\n\nAfter.\n', [
         { after: 'x.' },
         { key: 'Enter' },
         { type: 'More' },
       ]),
-    ).toBe('N[^1].\n\n[^1]: A [full][ref] x.\n\n    More\n\nAfter.\n')
+    ).toBe('N[^1].\n\n[^1]: A [^ref] x.\n\n    More\n\nAfter.\n')
   })
 
   test('and one undo removes the paragraph', async () => {
-    const source = around('A [full][ref] x.')
+    const source = around('A [^ref] x.')
     expect(
       await edit(source, [{ after: 'x.' }, { key: 'Enter' }, 'undo']),
     ).toBe(source)
@@ -156,18 +156,13 @@ describe('Enter at the end of a literal block starts a paragraph after it', () =
 
 describe('deleting what makes a block literal saves it as Markdown', () => {
   test.each([
-    ['an unresolved reference', 'A [full][ref] x.', '[full][ref] ', 'A x.'],
-    ['a shortcut reference', 'A [x] box.', '[x] ', 'A box.'],
+    ['an unresolved reference', 'A [^ref] x.', '[^ref] ', 'A x.'],
+    ['a collapsed reference', 'A [^x] box.', '[^x] ', 'A box.'],
+    ['an unresolved footnote', 'A[^x] box.', '[^x]', 'A box.'],
     [
-      'inline HTML',
-      'Hello <span>x</span> there.',
-      '<span>x</span> ',
-      'Hello there.',
-    ],
-    [
-      'inline HTML in a list',
-      '- one <b>x</b>\n- two',
-      ' <b>x</b>',
+      'an unresolved reference in a list',
+      '- one [^b]\n- two',
+      ' [^b]',
       '- one\n- two',
     ],
   ])('%s', async (_name, block, removed, saved) => {
@@ -185,8 +180,8 @@ describe('deleting what makes a block literal saves it as Markdown', () => {
 
   test('in a footnote definition', async () => {
     expect(
-      await edit('N[^1].\n\n[^1]: A [full][ref] x.\n\nAfter.\n', [
-        { select: '[full][ref] ' },
+      await edit('N[^1].\n\n[^1]: A [^ref] x.\n\nAfter.\n', [
+        { select: '[^ref] ' },
         { key: 'Backspace' },
       ]),
     ).toBe('N[^1].\n\n[^1]: A x.\n\nAfter.\n')
@@ -194,8 +189,8 @@ describe('deleting what makes a block literal saves it as Markdown', () => {
 
   test('keeps the space typed at the end', async () => {
     expect(
-      await edit(around('Hello <b>x</b>'), [
-        { select: '<b>x</b>' },
+      await edit(around('Hello [^b]'), [
+        { select: '[^b]' },
         { key: 'Backspace' },
         { type: 'there' },
       ]),
@@ -204,8 +199,8 @@ describe('deleting what makes a block literal saves it as Markdown', () => {
 
   test('and typing continues in the paragraph', async () => {
     expect(
-      await edit(around('A [full][ref] x.'), [
-        { select: '[full][ref] ' },
+      await edit(around('A [^ref] x.'), [
+        { select: '[^ref] ' },
         { key: 'Backspace' },
         { after: 'x.' },
         { type: ' More' },
@@ -214,17 +209,17 @@ describe('deleting what makes a block literal saves it as Markdown', () => {
   })
 
   test('in one undo step, which restores the literal block', async () => {
-    const source = around('A [full][ref] x.')
+    const source = around('A [^ref] x.')
     expect(
       await edit(
         source,
-        [{ select: '[full][ref] ' }, { key: 'Backspace' }, 'undo'],
+        [{ select: '[^ref] ' }, { key: 'Backspace' }, 'undo'],
         (view) => expect(names(view)).toContain('literal_markdown'),
       ),
     ).toBe(source)
     expect(
       await edit(source, [
-        { select: '[full][ref] ' },
+        { select: '[^ref] ' },
         { key: 'Backspace' },
         'undo',
         'redo',
@@ -236,8 +231,8 @@ describe('deleting what makes a block literal saves it as Markdown', () => {
 describe('a literal block inside another is read again in place', () => {
   test('in a footnote definition indented with a tab', async () => {
     expect(
-      await edit('N[^1].\n\n[^1]: A [full][ref] x.\n\tmore\n\nAfter.\n', [
-        { select: '[full][ref] ' },
+      await edit('N[^1].\n\n[^1]: A [^ref] x.\n\tmore\n\nAfter.\n', [
+        { select: '[^ref] ' },
         { key: 'Backspace' },
       ]),
     ).toBe('N[^1].\n\n[^1]: A x.\n\tmore\n\nAfter.\n')
@@ -245,8 +240,8 @@ describe('a literal block inside another is read again in place', () => {
 
   test('as a quote', async () => {
     expect(
-      await edit('> quote <b>x</b> y\n\nAfter.\n', [
-        { select: ' <b>x</b>' },
+      await edit('> quote [^b] y\n\nAfter.\n', [
+        { select: ' [^b]' },
         { key: 'Backspace' },
       ]),
     ).toBe('> quote y\n\nAfter.\n')
@@ -291,8 +286,8 @@ describe('a literal block is read again as it reads in the note', () => {
   test('with a footnote the note defines', async () => {
     expect(
       await edit(
-        'Note[^1] <b>y</b>.\n\n[^1]: Foot.\n',
-        [{ select: ' <b>y</b>' }, { key: 'Backspace' }],
+        'Note[^1] [^b].\n\n[^1]: Foot.\n',
+        [{ select: ' [^b]' }, { key: 'Backspace' }],
         (view) => expect(names(view)[0]).toBe('paragraph'),
       ),
     ).toBe('Note[^1].\n\n[^1]: Foot.\n')
@@ -301,8 +296,8 @@ describe('a literal block is read again as it reads in the note', () => {
   test('with a link definition the note holds', async () => {
     expect(
       await edit(
-        'See [x] and <b>y</b>.\n\n[x]: /u\n',
-        [{ select: ' <b>y</b>' }, { key: 'Backspace' }],
+        'See [x] and [^b].\n\n[x]: /u\n',
+        [{ select: ' [^b]' }, { key: 'Backspace' }],
         (view) => expect(names(view)[0]).toBe('paragraph'),
       ),
     ).toBe('See [x] and.\n\n[x]: /u\n')
@@ -320,7 +315,7 @@ describe('a blank line typed into a literal block splits it', () => {
   test('into the blocks its text reads as', async () => {
     expect(
       await edit(
-        around('A [full][ref] x.\nMore words.'),
+        around('A [^ref] x.\nMore words.'),
         [{ after: 'x.\n' }, { key: 'Enter' }, { type: 'Then ' }],
         (view) =>
           expect(names(view)).toEqual([
@@ -330,13 +325,13 @@ describe('a blank line typed into a literal block splits it', () => {
             'bullet_list',
           ]),
       ),
-    ).toBe(around('A [full][ref] x.\n\nThen More words.'))
+    ).toBe(around('A [^ref] x.\n\nThen More words.'))
   })
 
   test('and a line typed as a heading becomes one', async () => {
     expect(
       await edit(
-        'A [full][ref] x.\nnext line\n\nAfter.\n',
+        'A [^ref] x.\nnext line\n\nAfter.\n',
         [{ after: 'x.\n' }, { type: '# ' }],
         (view) =>
           expect(names(view)).toEqual([
@@ -345,14 +340,14 @@ describe('a blank line typed into a literal block splits it', () => {
             'paragraph',
           ]),
       ),
-    ).toBe('A [full][ref] x.\n\n# next line\n\nAfter.\n')
+    ).toBe('A [^ref] x.\n\n# next line\n\nAfter.\n')
   })
 })
 
 test('an edit whose blocks would change other blocks is still refused', async () => {
   // As a definition, the first block would resolve the reference in the
   // second, which the editor still shows as literal.
-  const source = 'A [full][ref] x.\n\nB [y][ref] z.\n'
+  const source = 'A [^ref] x.\n\nB [y][ref] z.\n'
   const root = document.createElement('div')
   document.body.append(root)
   const editor = await InkKitEditor.mount(root, {

@@ -76,6 +76,9 @@ function containsUnsupported(
     )
   )
     return true
+  // Inline HTML shows as its source inside formatted text and is written back
+  // as authored. In a table cell it stays literal with the table.
+  if (inline && node.type === 'html') return false
   return (
     (unsupported.has(node.type) && !(images && node.type === 'image')) ||
     ('children' in node &&
@@ -98,9 +101,9 @@ function containsUnresolved(node: Nodes, source: string): boolean {
     const end = node.position?.end.offset
     if (start == null || end == null) return false
     const raw = source.slice(start, end)
-    return /(?<!\\)\[\^[^\]\n]+\]|(?<!\\)\[[^\]\n]+\](?:\[[^\]\n]*\])?/.test(
-      raw,
-    )
+    // A footnote reference without its definition. Other brackets without a
+    // definition, such as `[S1]` or `[H][D]`, read as text.
+    return /(?<!\\)\[\^[^\]\n]+\]/.test(raw)
   }
   return (
     'children' in node &&

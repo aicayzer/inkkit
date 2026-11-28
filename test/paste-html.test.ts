@@ -817,12 +817,12 @@ test('raw HTML copied with its HTML is kept only where the HTML shows it as sour
     (
       await pasted({
         html: withMarkdown(
-          'Text <b>raw</b> [a][]\n\n[a]: https://a.test\n',
-          '<pre class="inkkit-literal-markdown">Text &lt;b&gt;raw&lt;/b&gt; [a][]</pre>',
+          'Text [^raw] [a][]\n\n[a]: https://a.test\n',
+          '<pre class="inkkit-literal-markdown">Text [^raw] [a][]</pre>',
         ),
       })
     ).markdown,
-  ).toBe('Text <b>raw</b> [a][]\n')
+  ).toBe('Text [^raw] [a][]\n')
 })
 
 test('comments copied with HTML are kept only where the HTML holds them', async () => {

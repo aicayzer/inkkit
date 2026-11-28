@@ -196,6 +196,9 @@ test('every edit of seeds that type into a literal paragraph saves', () =>
       for (const generated of replay(ctx, seed, parse)) {
         if (!generated) continue
         const { step, kind, doc, full } = generated
+        // The editor reads a literal block again once an edit makes it
+        // readable, before it saves; these direct edits skip that step.
+        if (rereads(doc, parse)) continue
         const saved = full.serialize(doc)
         expect(
           semanticSignature(parse(saved)),
@@ -205,6 +208,19 @@ test('every edit of seeds that type into a literal paragraph saves', () =>
       }
     expect(edits).toBeGreaterThan(10)
   }))
+
+// Whether a literal block in `doc` would now read as formatted blocks.
+function rereads(doc: ProseNode, parse: (markdown: string) => ProseNode) {
+  let found = false
+  doc.descendants((node) => {
+    if (found || node.type.name !== 'literal_markdown') return !found
+    const read = parse(node.textContent)
+    found =
+      read.childCount !== 1 || read.firstChild!.type.name !== 'literal_markdown'
+    return false
+  })
+  return found
+}
 
 // The textblocks of `doc`, with their position and the top-level block that
 // holds them.

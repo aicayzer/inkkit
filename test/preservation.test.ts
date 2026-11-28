@@ -45,7 +45,7 @@ for (const source of sources) {
 for (const source of [
   '---\r\ntitle: EDIT\r\n---\r\n\r\nBody\r\n',
   '<div>\r\nEDIT\r\n</div>\r\n\r\nBody\r\n',
-  'Unresolved [x][missing] EDIT\r\nnext\r\n\r\nBody\r\n',
+  'Unresolved [^missing] EDIT\r\nnext\r\n\r\nBody\r\n',
 ])
   test(`typing in a CRLF literal block keeps CRLF: ${JSON.stringify(source)}`, () =>
     withFacade(source, (editor) => {
