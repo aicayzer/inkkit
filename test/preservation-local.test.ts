@@ -146,17 +146,25 @@ test(
                   1,
                 ),
               )
-            else if (action < 0.88 && to > from)
-              tr.addMark(
-                from,
-                to,
-                pick(
-                  ['strong', 'emphasis', 'inlineCode'].map((name) =>
-                    schema.marks[name]!.create(),
+            else if (action < 0.88 && to > from) {
+              // Formatting commands leave spaces at a mark's edges outside
+              // it, and Markdown can't hold them inside one.
+              let start = from,
+                end = to
+              while (start < end && doc.textBetween(start, start + 1) === ' ')
+                start++
+              while (end > start && doc.textBetween(end - 1, end) === ' ') end--
+              if (end > start)
+                tr.addMark(
+                  start,
+                  end,
+                  pick(
+                    ['strong', 'emphasis', 'inlineCode'].map((name) =>
+                      schema.marks[name]!.create(),
+                    ),
                   ),
-                ),
-              )
-            else if (action < 0.93 && to > from)
+                )
+            } else if (action < 0.93 && to > from)
               tr.removeMark(from, to, schema.marks.link!)
             else {
               const item = $target.node(-1)

@@ -198,10 +198,9 @@ export function avoidReferenceCollisions(
       const text = node.text!.replace(
         rawReferences,
         (raw, display: string, reference: string | undefined) => {
-          // Outside a literal block, text in plain brackets reads as text,
-          // and renaming it would change what it says.
-          if (!literal && reference === undefined && !display.startsWith('^'))
-            return raw
+          // Outside a literal block, brackets read as text and are written
+          // escaped, so renaming them would only change what they say.
+          if (!literal && !display.startsWith('^')) return raw
           const footnote = display.startsWith('^')
             ? display.slice(1)
             : undefined

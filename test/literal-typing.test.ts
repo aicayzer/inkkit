@@ -83,13 +83,13 @@ const typed = ['*', '_', '[', ']', '\\', '`', '```', '<', '&amp;', '#', 'ab']
 
 // The first block of each is literal; the others keep their authored syntax.
 const notes: Array<[string, string, string]> = [
-  ['an unresolved full reference', 'A [full][ref] x.', 'x.'],
-  ['an unresolved collapsed reference', 'A [x][] box.', 'box.'],
+  ['an unresolved full reference', 'A [^ref] x.', 'x.'],
+  ['an unresolved collapsed reference', 'A [^x] box.', 'box.'],
   ['an unresolved footnote', 'Hello[^x] there.', 'there.'],
-  ['a list holding an unresolved reference', '- item [a][b] y\n- two', ' y'],
-  ['a quote holding an unresolved reference', '> quote [a][b] y', ' y'],
-  ['an indented paragraph', '  A [full][ref] x.', 'x.'],
-  ['two lines', 'A [full][ref] x.\nsecond line', 'second'],
+  ['a list holding an unresolved reference', '- item [^b] y\n- two', ' y'],
+  ['a quote holding an unresolved reference', '> quote [^b] y', ' y'],
+  ['an indented paragraph', '  A [^ref] x.', 'x.'],
+  ['two lines', 'A [^ref] x.\nsecond line', 'second'],
 ]
 
 describe('typing Markdown characters into a literal block saves them as typed', () => {
@@ -125,7 +125,7 @@ describe('typing Markdown characters into a literal block saves them as typed', 
 })
 
 test('typing into a literal footnote definition keeps its source', async () => {
-  const source = 'Note[^1] here.\n\n[^1]: A [full][ref] x.\n\nAfter.\n'
+  const source = 'Note[^1] here.\n\n[^1]: A [^ref] x.\n\nAfter.\n'
   await withNote(source, (editor, view) => {
     caretAfter(view, 'x.')
     for (const character of '*`[<') editor.insertText(character, 1)
@@ -165,12 +165,8 @@ describe('an edit to a literal block that cannot reopen as typed is refused', ()
   }
 
   test.each([
-    ['a top-level block', 'A [full][ref] x.\n\nAfter.\n', 'x.'],
-    [
-      'a footnote definition',
-      'N[^1].\n\n[^1]: A [full][ref] x.\n\nAfter.\n',
-      'x.',
-    ],
+    ['a top-level block', 'A [^ref] x.\n\nAfter.\n', 'x.'],
+    ['a footnote definition', 'N[^1].\n\n[^1]: A [^ref] x.\n\nAfter.\n', 'x.'],
     ['a quote', '> quote\n>\n> > [!BOGUS]\n> > body\n\nAfter.\n', 'body'],
   ])(
     'a line ending at the end of the block, in %s',
@@ -196,7 +192,7 @@ test('a paste that makes a paragraph literal saves as pasted', async () => {
         TextSelection.create(view.state.doc, 1, 1 + paragraph.content.size),
       ),
     )
-    const pasted = 'Hello [a][b]\nworld'
+    const pasted = 'Hello [^b]\nworld'
     await editor.paste({ text: pasted, markdown: pasted }, 1)
     expect(editor.snapshot().text).toBe(`${pasted}\n\nAfter.\n`)
   })
@@ -204,7 +200,7 @@ test('a paste that makes a paragraph literal saves as pasted', async () => {
 
 test('a space typed at the start of an indented literal line is kept', async () => {
   for (const indent of ['    ', '\t']) {
-    const source = `N[^1].\n\n[^1]: A [full][ref] x.\n${indent}more\n\nAfter.\n`
+    const source = `N[^1].\n\n[^1]: A [^ref] x.\n${indent}more\n\nAfter.\n`
     await withNote(source, (editor, view) => {
       caretAfter(view, 'x.\n')
       expect(editor.insertText(' ', 1)).toBe(true)
@@ -216,7 +212,7 @@ test('a space typed at the start of an indented literal line is kept', async () 
 })
 
 test('a line of a literal block keeps a lone carriage return', async () => {
-  const source = 'A [x][] b.\rline2\rline3\n\nAfter.\n'
+  const source = 'A [^x] b.\rline2\rline3\n\nAfter.\n'
   await withNote(source, (editor, view) => {
     caretAfter(view, 'line2')
     for (const character of '*`') editor.insertText(character, 1)
@@ -235,7 +231,7 @@ test.each([
   ],
   [
     'a footnote definition',
-    'Note[^1].\n\n[^1]: First line.\n\n\tA [full][ref] x.\n\tmore *x*\n\nAfter.\n',
+    'Note[^1].\n\n[^1]: First line.\n\n\tA [^ref] x.\n\tmore *x*\n\nAfter.\n',
     'First line.',
     'x.',
   ],
@@ -267,7 +263,7 @@ test.each([
 )
 
 test('undo and redo restore a literal block as typed', async () => {
-  const source = 'Intro __bold__.\n\nA [full][ref] x.\n\n<br />\n'
+  const source = 'Intro __bold__.\n\nA [^ref] x.\n\n<br />\n'
   await withNote(source, (editor, view) => {
     caretAfter(view, 'x.')
     for (const character of ' `*[') editor.insertText(character, 1)

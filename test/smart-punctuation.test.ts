@@ -430,12 +430,12 @@ describe('where it never applies', () => {
     }))
 
   test('in a literal block the editor cannot format', () =>
-    smart('<span>x</span> text\n\n[x]: y\n\n[a][missing]\n', (s) => {
+    smart('![x] text\n\n[x]: y\n\n[^a-missing]\n', (s) => {
       const before = s.editor.snapshot().text
-      expect(before).toContain('[a][missing]')
-      s.caret('[a][missing')
+      expect(before).toContain('[^a-missing]')
+      s.caret('[^a-missing')
       s.type(` "q" it's -- ---`)
-      expect(s.save()).toContain('[a][missing "q" it\'s -- ---]')
+      expect(s.save()).toContain('[^a-missing "q" it\'s -- ---]')
     }))
 })
 

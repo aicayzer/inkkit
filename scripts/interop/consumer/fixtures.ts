@@ -59,7 +59,7 @@ export const fixtures: Record<string, Fixture> = {
   txt: {
     label: 'Literal TXT',
     format: 'txt',
-    text: '\uFEFF# Literal\r\n**raw** <html> [link][missing]\r\n',
+    text: '\uFEFF# Literal\r\n**raw** <html> [^missing]\r\n',
   },
   unsupported: {
     label: 'Unsupported syntax',

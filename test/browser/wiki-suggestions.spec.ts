@@ -416,7 +416,7 @@ for (const context of [
       context === 'code block'
         ? '```\nTARGET\n```'
         : context === 'preserved literal'
-          ? 'Hello [a][b] TARGET'
+          ? 'Hello [^b] TARGET'
           : context === 'inline code'
             ? '`TARGET`'
             : context === 'front matter'

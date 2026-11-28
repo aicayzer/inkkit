@@ -29,10 +29,10 @@ const fixtures = [
   {
     name: 'terminal-literal-control',
     source: 'Before\n',
-    text: 'x\n\nA [full][ref] literal.',
-    pasted: 'Beforex\n\nA [full][ref] literal.\n',
-    typed: 'Beforex\n\nA [full][ref] literal.X\n',
-    readable: 'Beforex\nA [full][ref] literal.X',
+    text: 'x\n\nA [^ref] literal.',
+    pasted: 'Beforex\n\nA [^ref] literal.\n',
+    typed: 'Beforex\n\nA [^ref] literal.X\n',
+    readable: 'Beforex\nA [^ref] literal.X',
     visible: '.inkkit-literal-markdown',
   },
   ...['authored-folded-control', 'reader-opened', 'reader-folded-control'].map(

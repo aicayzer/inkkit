@@ -235,7 +235,7 @@ test.each([
 })
 
 test('a reference that makes a list literal stays on the whole-document path', async () => {
-  const source = '- one\n- [two][missing]\n- three\n'
+  const source = '- one\n- [^two]\n- three\n'
   await withFacade(source, (editor) => {
     const ctx = ctxOf(editor)
     const preservation = new Preservation(ctx, source)

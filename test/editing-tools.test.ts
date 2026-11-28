@@ -274,13 +274,11 @@ test('replacement preserves implicit reference destinations and retained definit
 
 test('multiline preserved literal replacement leaves comment bodies unchanged', () =>
   run(
-    '[a][b] needle\nnext [c][d]\n\nbefore %%needle%% after\n',
+    '[^b] needle\nnext [^d]\n\nbefore %%needle%% after\n',
     async (editor, _root, ctx) => {
       const original = editor.snapshot().text
       expect(editor.replaceAll('needle', 'first\nsecond')).toBe(1)
-      expect(editor.snapshot().text).toContain(
-        '[a][b] first\nsecond\nnext [c][d]',
-      )
+      expect(editor.snapshot().text).toContain('[^b] first\nsecond\nnext [^d]')
       expect(editor.snapshot().text).toContain('%%needle%%')
       const types: string[] = []
       ctx.get(editorViewCtx).state.doc.descendants((node) => {
@@ -288,7 +286,7 @@ test('multiline preserved literal replacement leaves comment bodies unchanged', 
       })
       expect(types).not.toContain('hardbreak')
       const clip = await editor.clipboardSnapshot()
-      expect(clip.text).toContain('[a][b] first\nsecond\nnext [c][d]')
+      expect(clip.text).toContain('[^b] first\nsecond\nnext [^d]')
       expect(clip.text).toContain('before  after')
       expect(editor.undo()).toBe(true)
       expect(editor.snapshot().text).toBe(original)

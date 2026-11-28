@@ -66,7 +66,7 @@ async function pastePlain(
 
 for (const [name, pasted] of [
   ['comment', 'x\n\n---\n\n<!-- note -->'],
-  ['literal', 'x\n\nA [full][ref] literal.'],
+  ['literal', 'x\n\nA [^ref] literal.'],
   ['folded callout', 'x\n\n> [!NOTE]-\n> hi'],
 ] as const) {
   test(`typing stays visibly after a final pasted ${name}`, async ({

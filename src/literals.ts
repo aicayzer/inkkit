@@ -101,9 +101,9 @@ function containsUnresolved(node: Nodes, source: string): boolean {
     const end = node.position?.end.offset
     if (start == null || end == null) return false
     const raw = source.slice(start, end)
-    // A footnote reference, or a full or collapsed reference, without its
-    // definition. Text in plain brackets, such as `[S1]`, reads as text.
-    return /(?<!\\)\[\^[^\]\n]+\]|(?<!\\)\[[^\]\n]+\]\[[^\]\n]*\]/.test(raw)
+    // A footnote reference without its definition. Other brackets without a
+    // definition, such as `[S1]` or `[H][D]`, read as text.
+    return /(?<!\\)\[\^[^\]\n]+\]/.test(raw)
   }
   return (
     'children' in node &&

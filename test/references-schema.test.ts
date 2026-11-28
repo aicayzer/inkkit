@@ -91,7 +91,8 @@ test('unresolved and escaped references and code stay source-safe', async () => 
     (editor) => {
       const { doc } = editor.ctx.get(editorViewCtx).state
       expect(doc.child(0).type.name).toBe('literal_markdown')
-      expect(doc.child(1).type.name).toBe('literal_markdown')
+      // A link reference without a definition reads as text.
+      expect(doc.child(1).type.name).toBe('paragraph')
       expect(doc.child(2).type.name).toBe('paragraph')
       expect(doc.child(3).type.name).toBe('paragraph')
     },
@@ -101,7 +102,7 @@ test('unresolved and escaped references and code stay source-safe', async () => 
 
 test('unsupported and unresolved footnote body blocks retain the editable definition wrapper', async () => {
   const source =
-    'Text[^note]\n\n[^note]: Editable first paragraph.\n\n    <section>Raw HTML\n    second line</section>\n\n    Unresolved [Text][missing].\n'
+    'Text[^note]\n\n[^note]: Editable first paragraph.\n\n    <section>Raw HTML\n    second line</section>\n\n    Unresolved[^missing].\n'
   await withEditor(source, (editor) => {
     const { doc } = editor.ctx.get(editorViewCtx).state
     const definition = footnoteDefinitions(doc).get('note')!.node

@@ -252,9 +252,9 @@ test.each([
   ],
   [
     'a paragraph with an unresolved reference',
-    '[x][y] done and dusted\n\nNext\n',
+    '[^y] done and dusted\n\nNext\n',
     'done',
-    '[x][y] done and dusted\n\n![A](a.png)\n\n![B](b.png)\n\nNext\n',
+    '[^y] done and dusted\n\n![A](a.png)\n\n![B](b.png)\n\nNext\n',
   ],
   [
     'a table with inline HTML',

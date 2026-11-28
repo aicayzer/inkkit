@@ -26,7 +26,7 @@ Inkkit saves the Markdown you loaded, not a fresh export of what the editor show
 - **Undo back to the loaded text** returns the loaded bytes, and `dirty` is `false` again.
 - **Presentation never changes the source.** Folding a callout, showing comments, Mermaid previews, code highlighting and automatic language detection change neither the text nor the revision.
 
-Markdown that Inkkit can't show formatted, such as HTML blocks, front matter and unresolved references, stays in the document as editable literal source. Inline HTML shows as its source inside formatted text. [Markdown support](/concepts/markdown) lists what is kept that way.
+Markdown that Inkkit can't show formatted, such as HTML blocks, front matter and footnote references without a definition, stays in the document as editable literal source. Inline HTML shows as its source inside formatted text. [Markdown support](/concepts/markdown) lists what is kept that way.
 
 ## When a block is written afresh
 
