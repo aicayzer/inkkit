@@ -1610,8 +1610,40 @@
   background: color-mix(in srgb, var(--_inkkit-callout-color) 7%, transparent);
 }
 
-.inkkit-root .ProseMirror [data-inkkit-callout='TIP'] {
+.inkkit-root .ProseMirror [data-inkkit-callout='TIP'],
+.inkkit-root .ProseMirror [data-inkkit-callout='HINT'],
+.inkkit-root .ProseMirror [data-inkkit-callout='SUCCESS'],
+.inkkit-root .ProseMirror [data-inkkit-callout='CHECK'],
+.inkkit-root .ProseMirror [data-inkkit-callout='DONE'] {
   --_inkkit-callout-color: #30a46c;
+}
+/* Other callout types, such as Obsidian's, take the color of the nearest of
+   the five; an unknown type takes the note's. */
+.inkkit-root .ProseMirror [data-inkkit-callout='ABSTRACT'],
+.inkkit-root .ProseMirror [data-inkkit-callout='SUMMARY'],
+.inkkit-root .ProseMirror [data-inkkit-callout='TLDR'] {
+  --_inkkit-callout-color: #12a594;
+}
+.inkkit-root .ProseMirror [data-inkkit-callout='EXAMPLE'] {
+  --_inkkit-callout-color: #8e4ec6;
+}
+.inkkit-root .ProseMirror [data-inkkit-callout='QUESTION'],
+.inkkit-root .ProseMirror [data-inkkit-callout='HELP'],
+.inkkit-root .ProseMirror [data-inkkit-callout='FAQ'],
+.inkkit-root .ProseMirror [data-inkkit-callout='ATTENTION'] {
+  --_inkkit-callout-color: #d28b00;
+}
+.inkkit-root .ProseMirror [data-inkkit-callout='FAILURE'],
+.inkkit-root .ProseMirror [data-inkkit-callout='FAIL'],
+.inkkit-root .ProseMirror [data-inkkit-callout='MISSING'],
+.inkkit-root .ProseMirror [data-inkkit-callout='DANGER'],
+.inkkit-root .ProseMirror [data-inkkit-callout='ERROR'],
+.inkkit-root .ProseMirror [data-inkkit-callout='BUG'] {
+  --_inkkit-callout-color: #e5484d;
+}
+.inkkit-root .ProseMirror [data-inkkit-callout='QUOTE'],
+.inkkit-root .ProseMirror [data-inkkit-callout='CITE'] {
+  --_inkkit-callout-color: var(--_inkkit-muted);
 }
 .inkkit-root .ProseMirror [data-inkkit-callout='IMPORTANT'] {
   --_inkkit-callout-color: #8e4ec6;

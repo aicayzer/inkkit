@@ -31,8 +31,6 @@ declare module 'mdast' {
   }
 }
 
-const kinds = new Set(['NOTE', 'TIP', 'IMPORTANT', 'WARNING', 'CAUTION'])
-
 export function revealCalloutAncestors(
   view: EditorView,
   position: number,
@@ -108,16 +106,14 @@ function remarkCallouts(this: Processor) {
                 )
         const header = /^>[ \t]*([\s\S]*?)(?:\r?\n|$)/.exec(raw)?.[1] ?? ''
         if (header.startsWith('[!')) {
-          const match = /^(\[!([A-Za-z]+)\])([+-]?)(?:[ \t]+([^\r\n]*))?$/.exec(
-            header,
-          )
+          const match =
+            /^(\[!([A-Za-z][\w-]*)\])([+-]?)(?:[ \t]+([^\r\n]*))?$/.exec(header)
           const first = node.children[0]
           const decodedHeader = plainHeader(processor, header)
           // A bounded header occupies one unformatted line; other variants stay source.
           if (
             !match ||
             decodedHeader == null ||
-            !kinds.has(match[2]!.toUpperCase()) ||
             /^[+-](?:[ \t]|[+-])/.test(match[4] ?? '') ||
             first?.type !== 'paragraph' ||
             first.children[0]?.type !== 'text'
@@ -257,8 +253,7 @@ const calloutSchema = $node('inkkit_callout', (ctx) => ({
           `${marker} ${titleSource}`,
         )
         if (
-          !kinds.has(kind) ||
-          !/^\[![A-Za-z]+\]$/.test(marker) ||
+          !/^\[![A-Za-z][\w-]*\]$/.test(marker) ||
           marker.slice(2, -1).toUpperCase() !== kind ||
           !['', '+', '-'].includes(fold) ||
           /[\r\n]/.test(titleSource) ||

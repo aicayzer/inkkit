@@ -170,7 +170,7 @@ test('plain paste keeps Unicode and delimiter-looking text literal beside author
   }))
 
 test.each([
-  '> [!UNKNOWN]\n> Body\n',
+  '> [!UN KNOWN]\n> Body\n',
   '> [!NOTE] - spaced marker\n> Body\n',
   '> [!NOTE]-- Title\n> Body\n',
   '> [!NOTE] **formatted title**\n> Body\n',
@@ -300,4 +300,39 @@ test('typing into the required list paragraph turns it into authored content wit
     })
     expect(editor.snapshot().text).toBe(saved)
     expect(view.state.doc.textContent).toBe('LeadBody')
+  }))
+
+test.each([
+  ['info', 'INFO', 'How to use this note'],
+  ['check', 'CHECK', 'Ready to archive — content now lives elsewhere'],
+  ['todo', 'TODO', ''],
+  ['my-type', 'MY-TYPE', 'Custom'],
+])(
+  'an Obsidian %s callout shows as a callout and keeps its spelling',
+  (marker, kind, title) => {
+    const source =
+      `- before\n\n> [!${marker}]- ${title}\n> Read this first. Then *more*.\n\nAfter\n`.replace(
+        '- \n',
+        '-\n',
+      )
+    return run(source, (editor, _ctx, root) => {
+      const callout = root.querySelector('[data-inkkit-callout]')!
+      expect(callout.getAttribute('data-inkkit-callout')).toBe(kind)
+      expect(callout.querySelector('.inkkit-callout-title')?.textContent).toBe(
+        title ||
+          kind.toLowerCase().replace(/^./, (letter) => letter.toUpperCase()),
+      )
+      expect(root.querySelector('.inkkit-literal-markdown')).toBeNull()
+      expect(editor.snapshot().text).toBe(source)
+      editor.find('first')
+      editor.insertText('now', 1)
+      expect(editor.snapshot().text).toBe(source.replace('first', 'now'))
+    })
+  },
+)
+
+test('a marker that is not a type name stays literal', () =>
+  run('> [!two words]\n> body\n', (_editor, _ctx, root) => {
+    expect(root.querySelector('[data-inkkit-callout]')).toBeNull()
+    expect(root.querySelector('.inkkit-literal-markdown')).not.toBeNull()
   }))

@@ -580,7 +580,7 @@ test('headings in an authored footnote definition retain document order and sour
 
 test('unsupported callout contents and incomplete fences contribute no invented headings in source mode', () =>
   run(
-    '> [!UNKNOWN]\n> # Literal\n\n# Actual\n\n```md\n## Incomplete',
+    '> [!UN KNOWN]\n> # Literal\n\n# Actual\n\n```md\n## Incomplete',
     (editor) => {
       expect(editor.headings().map((heading) => heading.text)).toEqual([
         'Actual',

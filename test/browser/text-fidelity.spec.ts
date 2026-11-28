@@ -62,14 +62,14 @@ test('a one-line comment edited while shown stays on one line', async ({
 test('Enter beside an unsupported callout in a quote and in a list item saves', async ({
   page,
 }) => {
-  await open(page, '> quote\n>\n> > [!BOGUS]\n> > body\n', 'quote')
+  await open(page, '> quote\n>\n> > [!BO GUS]\n> > body\n', 'quote')
   await page.keyboard.press('Enter')
   await page.keyboard.type('next')
-  await saved(page).toBe('> quote\n>\n> next\n>\n> > [!BOGUS]\n> > body\n')
-  await open(page, '- item\n  > [!BOGUS]\n  > body\n', 'item')
+  await saved(page).toBe('> quote\n>\n> next\n>\n> > [!BO GUS]\n> > body\n')
+  await open(page, '- item\n  > [!BO GUS]\n  > body\n', 'item')
   await page.keyboard.press('Enter')
   await page.keyboard.type('next')
-  await saved(page).toBe('- item\n- next\n\n  > [!BOGUS]\n  > body\n')
+  await saved(page).toBe('- item\n- next\n\n  > [!BO GUS]\n  > body\n')
 })
 
 test('Enter at the end of a wrapped line writes no character reference', async ({
