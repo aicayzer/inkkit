@@ -143,7 +143,7 @@ The three attributes are hints: the browser and the operating system decide whet
 <ResponseField name="display" type="DisplayPreferences" default="{}">
 
 {/* @api DisplayPreferences */}
-A `DisplayPreferences` object: settings that change only what the formatted surface shows. Every field is optional. They never change the document, revision, history, dirty state, snapshot, copy or print output. `setDisplayPreferences` replaces the whole set, so a field you leave out returns to its default. Both fields apply in formatted mode.
+A `DisplayPreferences` object: settings that change only what the formatted surface shows. Every field is optional. They never change the document, revision, history, dirty state, snapshot, copy or print output. `setDisplayPreferences` replaces the whole set, so a field you leave out returns to its default. Every field applies in formatted mode.
 
 <Expandable title="DisplayPreferences">
 
@@ -156,6 +156,12 @@ Shows a fold control beside each top-level heading. It hides what follows the he
 <ResponseField name="codeLineNumbers" type="boolean" default="false">
 
 Shows a number for each line of a code block's text. The numbers can't be selected or copied, aren't read by assistive technology and aren't printed. Color them with [`--inkkit-code-line-number`](/reference/appearance#tokens). See [Code blocks and highlighting](/concepts/markdown#code-blocks-and-highlighting).
+
+</ResponseField>
+
+<ResponseField name="frontMatter" type="'source' | 'properties'" default="'source'">
+
+How YAML front matter shows in formatted mode. `'source'` shows its YAML as written. `'properties'` shows a list of its properties, and shows the YAML to edit when the person clicks the list or moves the caret into it. Copy, print, the snapshot and the saved text are the same either way. See [Front matter and HTML](/concepts/markdown#front-matter-and-html).
 
 </ResponseField>
 

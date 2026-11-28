@@ -198,6 +198,15 @@ A primary click with Mod (Command on Apple platforms, Control elsewhere) calls `
 
 Front matter is a YAML block between `---` lines, or a TOML block between `+++` lines, at the very start of the document. It stays literal, and edits to it are saved as typed.
 
+With the [`frontMatter: 'properties'`](/reference/options#display-preferences) display preference, YAML front matter shows as a list of its properties in their written order:
+
+- A list shows its items side by side, and a nested mapping shows as an indented list.
+- A date, such as `2024-01-16`, or a date and time, such as `2026-11-25T05:49:00Z`, shows in the person's locale, with its written form as hover text.
+- A web or `mailto:` address is a link that opens through `openLink` with a click. A value that is one wiki link, such as `"[[Plan]]"`, opens through the [wiki link adapter](/guides/adapters) when the editor has one.
+- `true` and `false` show as a check box that can't be changed, and an empty value as a dash.
+
+Clicking the list, its Edit Properties button, or moving the caret into it, for example with Up at the start of the note, shows the YAML to edit. Escape, or moving the caret out, shows the list again. Backspace at the start of the first block doesn't join it to the hidden YAML. Front matter that isn't a readable YAML mapping, and TOML front matter, show as written.
+
 An HTML block, or HTML in a table cell, keeps its block literal. Inline HTML elsewhere shows as its source, one tag at a time, inside the formatted text; you can delete a tag but not edit inside it, except in source mode. Line breaks and the exact tags for [underline, superscript and subscript](#underline-superscript-and-subscript) render instead. Inkkit never renders or executes other HTML, and copy gives it as text. It's saved as written and isn't checked for scripts or unsafe addresses, so an app that renders notes as HTML elsewhere must sanitize it.
 
 ## TXT documents

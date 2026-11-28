@@ -46,6 +46,7 @@ import { linkSchemesCtx } from './link-safety'
 import { labelsCtx, defaultLabels } from './labels'
 import { codeControlCtx, codeControlsPlugin } from './code-controls'
 import { codeLineNumbers, setLineNumbers } from './code-line-numbers'
+import { frontMatter, setFrontMatterDisplay } from './front-matter'
 import { displayCtx, type DisplayState } from './display'
 import { headingFold, setHeadingFolding } from './heading-fold'
 import { tableControlCtx, tableBlock } from './table-block'
@@ -107,6 +108,7 @@ interface MilkdownRuntime {
   canMutate(): boolean
   report(error: unknown): void
   copy?(text: string): void
+  openLink?(href: string): void
 }
 
 /** Assemble plugins in their input and transaction precedence order. The facade owns mutation guards. */
@@ -232,6 +234,15 @@ export async function createMilkdownEditor(
     .use(headingFold)
     .use(codeLineNumbers)
     .use(
+      frontMatter({
+        openLink: runtime.openLink,
+        wikiLinks: options.wikiLinks,
+        capture: () => runtime.capture(),
+        active: () => runtime.active(),
+        report: (error) => runtime.report(error),
+      }),
+    )
+    .use(
       options.rendering?.codeHighlighting === false
         ? []
         : (await import('./highlight.js')).highlightPlugin,
@@ -351,5 +362,6 @@ export function applyDisplay(view: EditorView, display: DisplayState): void {
   const tr = view.state.tr.setMeta('addToHistory', false)
   setHeadingFolding(tr, display.foldHeadings)
   setLineNumbers(tr, display.codeLineNumbers)
+  setFrontMatterDisplay(tr, display.frontMatter)
   view.dispatch(tr)
 }

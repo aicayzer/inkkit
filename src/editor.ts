@@ -488,16 +488,31 @@ export interface DisplayPreferences {
   /** In formatted mode, each code block shows a number for each line of its text. Off unless
    *  true. */
   codeLineNumbers?: boolean
+  /** In formatted mode, how YAML front matter shows: `'source'`, its YAML as written, or
+   *  `'properties'`, a list of its properties that shows the YAML to edit when clicked or when the
+   *  caret moves into it. `'source'` unless set. */
+  frontMatter?: 'source' | 'properties'
 }
 
 function displayPreferences(value: unknown, name: string): DisplayPreferences {
-  const record = expectRecord(value, name, ['foldHeadings', 'codeLineNumbers'])
+  const record = expectRecord(value, name, [
+    'foldHeadings',
+    'codeLineNumbers',
+    'frontMatter',
+  ])
   return {
     foldHeadings: optionalBoolean(record.foldHeadings, `${name}.foldHeadings`),
     codeLineNumbers: optionalBoolean(
       record.codeLineNumbers,
       `${name}.codeLineNumbers`,
     ),
+    frontMatter: isOmitted(record.frontMatter)
+      ? undefined
+      : expectOneOf(
+          record.frontMatter,
+          ['source', 'properties'],
+          `${name}.frontMatter`,
+        ),
   }
 }
 
@@ -1622,7 +1637,8 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     // The same preferences change nothing, so they announce nothing.
     if (
       previous.foldHeadings === next.foldHeadings &&
-      previous.codeLineNumbers === next.codeLineNumbers
+      previous.codeLineNumbers === next.codeLineNumbers &&
+      previous.frontMatter === next.frontMatter
     )
       return
     const suppressed = this.reportingSuppressed
@@ -1639,6 +1655,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     return {
       foldHeadings: this.displayState.foldHeadings === true,
       codeLineNumbers: this.displayState.codeLineNumbers === true,
+      frontMatter: this.displayState.frontMatter ?? 'source',
     }
   }
 
@@ -2308,6 +2325,9 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
         },
         report: (error) => instance.report(error),
         copy: events.copy ? (text) => events.copy?.(text) : undefined,
+        openLink: events.openLink
+          ? (href) => events.openLink?.(href)
+          : undefined,
       },
     )
     configureTableMovement(instance.editor.ctx, () => {

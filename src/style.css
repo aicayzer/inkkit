@@ -1387,6 +1387,154 @@
   color: var(--_inkkit-muted);
 }
 
+/* Front matter shown as properties: one quiet card, swapped for its YAML
+   while the caret is in it. */
+.inkkit-root .ProseMirror .inkkit-front-matter {
+  --_inkkit-front-matter-bg: color-mix(in srgb, CanvasText 4%, transparent);
+  margin: calc(var(--_inkkit-font-size) * 0.4) 0
+    calc(var(--_inkkit-font-size) * 1.2);
+}
+
+.inkkit-root
+  .ProseMirror
+  .inkkit-front-matter[data-state='properties']
+  > .inkkit-front-matter-source,
+.inkkit-root
+  .ProseMirror
+  .inkkit-front-matter[data-state='editing']
+  > .inkkit-front-matter-panel {
+  display: none;
+}
+
+.inkkit-root .ProseMirror .inkkit-front-matter-panel,
+.inkkit-root .ProseMirror .inkkit-front-matter-source {
+  margin: 0;
+  border-radius: var(--inkkit-code-radius, 10px);
+  background: var(--_inkkit-front-matter-bg);
+  padding: calc(var(--_inkkit-font-size) * 0.7)
+    calc(var(--_inkkit-font-size) * 0.9);
+}
+
+.inkkit-root .ProseMirror .inkkit-front-matter-source {
+  border: 0;
+}
+
+.inkkit-root .ProseMirror .inkkit-front-matter-panel {
+  position: relative;
+  cursor: text;
+  font-size: calc(var(--_inkkit-font-size) * 0.9);
+  line-height: 1.45;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.inkkit-root .ProseMirror .inkkit-properties {
+  display: grid;
+  grid-template-columns: minmax(4em, max-content) minmax(0, 1fr);
+  column-gap: 1.2em;
+  row-gap: 0.5em;
+  margin: 0;
+  padding-inline-end: 1.6em;
+}
+
+.inkkit-root .ProseMirror .inkkit-properties .inkkit-properties {
+  padding-inline-end: 0;
+}
+
+.inkkit-root .ProseMirror .inkkit-property {
+  display: contents;
+}
+
+.inkkit-root .ProseMirror .inkkit-property > dt {
+  color: var(--_inkkit-muted);
+  overflow-wrap: anywhere;
+}
+
+.inkkit-root .ProseMirror .inkkit-property > dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.inkkit-root .ProseMirror .inkkit-property-empty {
+  color: var(--_inkkit-muted);
+}
+
+.inkkit-root .ProseMirror .inkkit-property-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em;
+}
+
+.inkkit-root .ProseMirror .inkkit-property-chip {
+  border-radius: 999px;
+  background: var(--_inkkit-code-bg);
+  padding: 0 0.6em;
+}
+
+/* A tag is a pill; a link is a squarer chip, so the two read apart. */
+.inkkit-root .ProseMirror .inkkit-property-chip-link {
+  border-radius: 6px;
+  padding: 0 0.45em;
+}
+
+.inkkit-root .ProseMirror .inkkit-property-item {
+  flex-basis: 100%;
+}
+
+.inkkit-root .ProseMirror .inkkit-property-check {
+  margin: 0;
+  vertical-align: middle;
+}
+
+.inkkit-root .ProseMirror .inkkit-property-link {
+  color: var(--_inkkit-accent);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.inkkit-root .ProseMirror .inkkit-property-link:hover {
+  text-decoration: underline;
+}
+
+.inkkit-root .ProseMirror .inkkit-front-matter-edit {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--_inkkit-muted);
+  cursor: pointer;
+  opacity: 0;
+}
+
+.inkkit-root
+  .ProseMirror
+  .inkkit-front-matter-panel:hover
+  .inkkit-front-matter-edit,
+.inkkit-root .ProseMirror .inkkit-front-matter-edit:focus-visible {
+  opacity: 1;
+}
+
+.inkkit-root .ProseMirror .inkkit-front-matter-edit:hover {
+  background: var(--_inkkit-code-bg);
+  color: var(--_inkkit-text);
+}
+
+@media (hover: none) {
+  .inkkit-root .ProseMirror .inkkit-front-matter-edit {
+    opacity: 1;
+  }
+}
+
 .inkkit-root .inkkit-footnote-reference {
   cursor: pointer;
   color: var(--_inkkit-accent, currentColor);
