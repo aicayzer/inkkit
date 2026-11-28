@@ -1272,7 +1272,7 @@ test('a placeholder without an action, or without an open function, has no butto
   })
 })
 
-test('layout and activation do not apply to a placeholder', async () => {
+test('activation does not apply to a placeholder', async () => {
   const open = vi.fn()
   await mounted(
     {
@@ -1285,7 +1285,6 @@ test('layout and activation do not apply to a placeholder', async () => {
       expect(line.getAttribute('role')).toBe('group')
       expect(line.hasAttribute('tabindex')).toBe(false)
       expect(line.dataset.inkkitFileActivation).toBeUndefined()
-      expect(line.dataset.inkkitFileLayout).toBeUndefined()
       line.click()
       expect(open).not.toHaveBeenCalled()
       expect(line.querySelectorAll('button')).toHaveLength(1)
@@ -1375,4 +1374,144 @@ test('an unknown appearance, symbol or action is an invalid presentation', async
         context(),
       ),
     ).rejects.toThrow(TypeError)
+})
+
+test('a placeholderAction alone gives the placeholder its button and no card an Open button', async () => {
+  const placeholderAction = vi.fn()
+  let settle!: (presentation: FilePresentation) => void
+  let answer: () => Promise<FilePresentation> = () =>
+    new Promise((resolve) => (settle = resolve))
+  await mounted(
+    { resolve: () => answer(), placeholderAction },
+    async (editor, root) => {
+      const before = editor.snapshot()
+      const element = () => root.querySelector<HTMLElement>('.inkkit-file')!
+      const state = (value: string) =>
+        vi.waitFor(() => expect(element()?.dataset.inkkitFileState).toBe(value))
+      const noOpen = () => {
+        expect(root.querySelector('.inkkit-file-open')).toBeNull()
+        expect(root.querySelector('.inkkit-file[tabindex]')).toBeNull()
+        expect(element().getAttribute('role')).toBe('group')
+      }
+      await state('loading')
+      noOpen()
+      // Each answer is told apart by what it draws, so no step reads the previous drawing.
+      const shown = async (
+        presentation: FilePresentation | (() => never),
+        drawn: string,
+      ) => {
+        answer = async () =>
+          typeof presentation === 'function' ? presentation() : presentation
+        editor.refreshReferences(['opaque'])
+        await vi.waitFor(() => expect(root.querySelector(drawn)).not.toBeNull())
+        noOpen()
+      }
+      settle({ kind: 'missing' })
+      await state('resolved')
+      noOpen()
+      await shown(
+        { kind: 'error', message: 'Offline' },
+        '[data-inkkit-file-kind="error"]',
+      )
+      await shown(() => {
+        throw new Error('Storage unavailable')
+      }, '[data-inkkit-file-state="failed"]')
+      await shown(fileCard({}), '[data-inkkit-file-kind="file"]')
+      await shown(
+        fileCard({ layout: 'fill', activation: 'card' }),
+        '[data-inkkit-file-layout="fill"]',
+      )
+      element().click()
+      await shown(image, '.inkkit-image img')
+      root.querySelector('.inkkit-image img')!.dispatchEvent(new Event('error'))
+      await state('error')
+      noOpen()
+      expect(placeholderAction).not.toHaveBeenCalled()
+      await shown(
+        placeholder({ action: 'Allow Access…' }),
+        '.inkkit-file-action',
+      )
+      const button = root.querySelector<HTMLButtonElement>(
+        '.inkkit-file-action',
+      )!
+      expect(button.textContent).toBe('Allow Access…')
+      expect(button.getAttribute('aria-label')).toBe('Allow Access… Picture')
+      expect(root.querySelectorAll('button')).toHaveLength(1)
+      editor.setEditable(false)
+      button.click()
+      expect(placeholderAction).toHaveBeenCalledTimes(1)
+      expect(placeholderAction).toHaveBeenCalledWith(
+        expect.objectContaining(reference),
+        expect.objectContaining({ documentId: 'files', generation: 1 }),
+      )
+      // A placeholder without button text still has no button.
+      await shown(
+        placeholder({ action: undefined, label: 'Waiting' }),
+        '.inkkit-file[aria-label="Waiting"]',
+      )
+      expect(root.querySelectorAll('button')).toHaveLength(0)
+      expect(editor.snapshot()).toEqual(before)
+    },
+  )
+})
+
+test('with open and placeholderAction, the placeholder calls placeholderAction and Open calls open', async () => {
+  const open = vi.fn()
+  const placeholderAction = vi.fn()
+  let answer: FilePresentation = placeholder()
+  await mounted(
+    { resolve: async () => answer, open, placeholderAction },
+    async (editor, root) => {
+      await ready(root)
+      root.querySelector<HTMLButtonElement>('.inkkit-file-action')!.click()
+      expect(placeholderAction).toHaveBeenCalledTimes(1)
+      expect(open).not.toHaveBeenCalled()
+      answer = fileCard({})
+      editor.refreshReferences(['opaque'])
+      await vi.waitFor(() =>
+        expect(root.querySelector('.inkkit-file-open')).not.toBeNull(),
+      )
+      root.querySelector<HTMLButtonElement>('.inkkit-file-open')!.click()
+      expect(open).toHaveBeenCalledTimes(1)
+      expect(placeholderAction).toHaveBeenCalledTimes(1)
+    },
+  )
+})
+
+test('a placeholderAction that throws is reported as file-unavailable and changes nothing', async () => {
+  const errors: Error[] = []
+  await mounted(
+    {
+      resolve: async () => placeholder(),
+      placeholderAction: () => {
+        throw new Error('No access')
+      },
+    },
+    async (editor, root) => {
+      await ready(root)
+      const before = editor.snapshot()
+      root.querySelector<HTMLButtonElement>('.inkkit-file-action')!.click()
+      expect(errors).toMatchObject([{ code: 'file-unavailable' }])
+      expect(editor.snapshot()).toEqual(before)
+      expect(root.querySelector('.inkkit-file-action')).not.toBeNull()
+    },
+    { error: (error) => errors.push(error) },
+  )
+})
+
+test('a placeholder with the fill layout is marked as a full-width row, and one without it is not', async () => {
+  for (const [extra, fill] of [
+    [{ layout: 'fill' as const }, true],
+    [{}, false],
+  ] as const)
+    await mounted(
+      { resolve: async () => placeholder(extra), placeholderAction() {} },
+      async (_editor, root) => {
+        await ready(root)
+        const line = root.querySelector<HTMLElement>('.inkkit-file')!
+        expect(line.dataset.inkkitFileAppearance).toBe('placeholder')
+        expect(line.dataset.inkkitFileLayout).toBe(fill ? 'fill' : undefined)
+        expect(line.querySelectorAll('button')).toHaveLength(1)
+      },
+    )
 })

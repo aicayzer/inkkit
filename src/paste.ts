@@ -70,8 +70,8 @@ interface PasteControllerOptions {
   ctx: () => Ctx
   context: () => DocumentContext
   adapter?: ImageAdapter
-  /** A file adapter owns dropped files, so a drop of image files alone is left to the host. */
-  files?: boolean
+  /** The host takes dropped image files itself, so a drop of image files alone is left to it. */
+  hostTakesImageDrops?: boolean
   onError?: (error: unknown) => void
   /** Runs the import's edit as one call, which throws if the edit is refused. */
   commit?: <T>(apply: () => T) => T
@@ -144,7 +144,7 @@ export class PasteController {
                 const data = event.dataTransfer
                 if (
                   !this.options.adapter &&
-                  !this.options.files &&
+                  !this.options.hostTakesImageDrops &&
                   !data?.getData('text/html') &&
                   view.editable &&
                   !view.dragging &&
