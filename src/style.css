@@ -1604,10 +1604,20 @@
 
 .inkkit-root .ProseMirror .inkkit-callout {
   --_inkkit-callout-color: var(--_inkkit-accent);
-  border-inline-start: 3px solid var(--_inkkit-callout-color);
-  padding: calc(var(--_inkkit-font-size) * 0.65)
-    calc(var(--_inkkit-font-size) * 1);
-  background: color-mix(in srgb, var(--_inkkit-callout-color) 7%, transparent);
+  /* A rounded tint, like a code block, with the type's color in its title. */
+  border-radius: var(--inkkit-code-radius, 10px);
+  padding: calc(var(--_inkkit-font-size) * 0.7)
+    calc(var(--_inkkit-font-size) * 0.95);
+  background: color-mix(in srgb, var(--_inkkit-callout-color) 8%, transparent);
+}
+
+/* A callout is a quote underneath; it doesn't draw the quote's rule. */
+.inkkit-root .ProseMirror .inkkit-callout::before {
+  display: none;
+}
+
+.inkkit-root .ProseMirror .inkkit-callout-title {
+  color: color-mix(in srgb, var(--_inkkit-callout-color) 80%, CanvasText);
 }
 
 .inkkit-root .ProseMirror [data-inkkit-callout='TIP'],

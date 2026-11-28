@@ -174,6 +174,7 @@ test.each([
   '> [!NOTE] - spaced marker\n> Body\n',
   '> [!NOTE]-- Title\n> Body\n',
   '> [!NOTE] **formatted title**\n> Body\n',
+  '> [!NOTE] A [link](https://example.com) title\n> Body\n',
 ])('unsupported variant remains editable literal source: %s', (source) =>
   run(source, (editor, _ctx, root) => {
     expect(root.querySelector('[data-inkkit-callout]')).toBeNull()
@@ -336,3 +337,29 @@ test('a marker that is not a type name stays literal', () =>
     expect(root.querySelector('[data-inkkit-callout]')).toBeNull()
     expect(root.querySelector('.inkkit-literal-markdown')).not.toBeNull()
   }))
+
+test.each([
+  [
+    '> [!question] When a shared `ai.*` namespace returns\n> Body text.\n',
+    'When a shared ai.* namespace returns',
+  ],
+  ['> [!tip]- Run `make` and `test`\n> Body\n', 'Run make and test'],
+  ['> [!note] Only `code`\n', 'Only code'],
+])(
+  'a title with code shows its text and keeps its Markdown: %s',
+  (source, title) =>
+    run(source, (editor, _ctx, root) => {
+      const callout = root.querySelector('[data-inkkit-callout]')!
+      expect(callout).toBeTruthy()
+      expect(callout.querySelector('.inkkit-callout-title')?.textContent).toBe(
+        title,
+      )
+      expect(root.querySelector('.inkkit-literal-markdown')).toBeNull()
+      expect(editor.snapshot().text).toBe(source)
+      if (source.includes('Body')) {
+        editor.find('Body')
+        editor.insertText('Changed', 1)
+        expect(editor.snapshot().text).toBe(source.replace('Body', 'Changed'))
+      }
+    }),
+)

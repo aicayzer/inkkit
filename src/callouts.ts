@@ -60,6 +60,84 @@ function plainHeader(
     : undefined
 }
 
+// The text a reader sees in inline Markdown, without its syntax.
+function shownText(node: Nodes): string {
+  if ('value' in node && typeof node.value === 'string') return node.value
+  return 'children' in node ? node.children.map(shownText).join('') : ''
+}
+
+/**
+ * A header line with code spans, such as `` > [!question] When `ai.*` returns ``: the nodes of the
+ * first paragraph that make up the line, read as the text they show, and the rest of the paragraph,
+ * which is the body. Undefined when the line can't be told apart exactly, such as when a node other
+ * than text spans its end or an escape sits where the line ends.
+ */
+function splitFormattedHeader(
+  paragraph: Parent,
+  source: string,
+  start: number,
+): { shown: string; rest: Parent['children']; bodyStart?: number } | undefined {
+  let lineEnd = source.indexOf('\n', start)
+  if (lineEnd < 0) lineEnd = source.length
+  if (source[lineEnd - 1] === '\r') lineEnd--
+  let shown = ''
+  const rest: Parent['children'] = []
+  let bodyStart: number | undefined
+  for (const child of paragraph.children) {
+    const from = child.position?.start.offset
+    const to = child.position?.end.offset
+    if (from == null || to == null) return undefined
+    // Text that starts at the line ending, after a code span, holds the ending.
+    if (
+      from > lineEnd ||
+      (from === lineEnd &&
+        (child.type !== 'text' || bodyStart != null || rest.length))
+    ) {
+      rest.push(child)
+      continue
+    }
+    const text = shownText(child as Nodes)
+    if (to <= lineEnd) {
+      // Code spans read back exactly; other formatting keeps the callout literal.
+      if (!['text', 'inlineCode'].includes(child.type) || /[\r\n]/.test(text))
+        return undefined
+      shown += text
+      continue
+    }
+    // The node that holds the line ending is text, written as it reads up to the ending.
+    if (child.type !== 'text') return undefined
+    const ending = /\r?\n/.exec(child.value)
+    if (
+      !ending ||
+      source.slice(from, lineEnd) !== child.value.slice(0, ending.index)
+    )
+      return undefined
+    shown += child.value.slice(0, ending.index)
+    const remaining = child.value.slice(ending.index + ending[0].length)
+    const boundary = /\r?\n[ \t]*>[ \t]?/.exec(source.slice(from, to))
+    bodyStart = boundary
+      ? from + boundary.index + boundary[0].length
+      : undefined
+    if (remaining)
+      rest.push({
+        ...child,
+        value: remaining,
+        position:
+          bodyStart == null
+            ? undefined
+            : {
+                start: {
+                  line: source.slice(0, bodyStart).split('\n').length,
+                  column: bodyStart - source.lastIndexOf('\n', bodyStart - 1),
+                  offset: bodyStart,
+                },
+                end: child.position!.end,
+              },
+      })
+  }
+  return { shown, rest, bodyStart }
+}
+
 /** The title a callout shows when it has none of its own. */
 function kindName(kind: string): string {
   return kind.toLowerCase().replace(/^./, (letter) => letter.toUpperCase())
@@ -110,6 +188,39 @@ function remarkCallouts(this: Processor) {
             /^(\[!([A-Za-z][\w-]*)\])([+-]?)(?:[ \t]+([^\r\n]*))?$/.exec(header)
           const first = node.children[0]
           const decodedHeader = plainHeader(processor, header)
+          // A header with formatting shows its text as the title and keeps its spelling.
+          const formatted =
+            match &&
+            decodedHeader == null &&
+            start != null &&
+            first?.type === 'paragraph' &&
+            first.children[0]?.type === 'text' &&
+            !/^[+-](?:[ \t]|[+-])/.test(match[4] ?? '')
+              ? splitFormattedHeader(first, source, start)
+              : undefined
+          if (formatted && match) {
+            const children = [...node.children]
+            if (formatted.rest.length)
+              children[0] = {
+                ...first!,
+                children: formatted.rest,
+              } as never
+            else children.shift()
+            if (!children.length)
+              children.push({ type: 'paragraph', children: [] })
+            return {
+              type: 'inkkitCallout',
+              kind: match[2]!.toUpperCase(),
+              marker: match[1]!,
+              fold: match[3]!,
+              title: formatted.shown
+                .slice(header.length - (match[4]?.length ?? 0))
+                .trim(),
+              titleSource: match[4]?.trimEnd() ?? '',
+              children: children.map((child) => visit(child)) as RootContent[],
+              position: node.position,
+            }
+          }
           // A bounded header occupies one unformatted line; other variants stay source.
           if (
             !match ||
