@@ -225,11 +225,7 @@ const probe = (page: Page) =>
       cell: read('.inkkit-root td', null, 'min-width'),
       rule: read('.inkkit-root hr', null, 'border-top-color'),
       copy: read('.inkkit-root .inkkit-copy', null, 'color'),
-      callout: read(
-        '.inkkit-root .inkkit-callout',
-        null,
-        'border-inline-start-color',
-      ),
+      callout: read('.inkkit-root .inkkit-callout', null, 'background-color'),
       plain: read('.inkkit-root .inkkit-plain', null, 'font-family', 'color'),
       note: read(
         '.inkkit-root .inkkit-footnote-definition',

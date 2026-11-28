@@ -68,7 +68,7 @@ test('inline and block comment nodes retain source, edit safely and reopen', asy
 
 test('comments remain editable inside unsupported literal Markdown while code stays literal', async () => {
   const source =
-    '<div title="<!--attribute-->">Visible <!--private--> tail</div>\n\n[unresolved][missing] %%hidden%% `%%code%%`\n\n> [!UNSUPPORTED]\n> visible %%callout secret%%\n\n---\n'
+    '<div title="<!--attribute-->">Visible <!--private--> tail</div>\n\n[unresolved][missing] %%hidden%% `%%code%%`\n\n> [!UN SUPPORTED]\n> visible %%callout secret%%\n\n---\n'
   await withEditor(source, (editor) => {
     const view = editor.ctx.get(editorViewCtx)
     const found: Array<{ value: string; position: number }> = []
@@ -290,7 +290,7 @@ test('partial comment selection exports Markdown only, frontmatter and TXT punct
 
 test('multiline author comments keep quote gutters in unsupported callout source', async () => {
   const source =
-    '> [!UNSUPPORTED]\n> %%\n> private\n>\n> hidden\n> %%\n> visible\n'
+    '> [!UN SUPPORTED]\n> %%\n> private\n>\n> hidden\n> %%\n> visible\n'
   await withFacade((editor, ctx) => {
     editor.loadDocument({
       documentId: 'quoted',

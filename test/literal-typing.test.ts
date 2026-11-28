@@ -135,7 +135,7 @@ test('typing into a literal footnote definition keeps its source', async () => {
 
 test('typing into an unsupported callout keeps quote markers in its comment', async () => {
   const source =
-    '> [!UNSUPPORTED]\n> %%\n> private\n>\n> hidden\n> %%\n> visible\n\nAfter.\n'
+    '> [!UNSUPPORTED.]\n> %%\n> private\n>\n> hidden\n> %%\n> visible\n\nAfter.\n'
   await withNote(source, (editor, view) => {
     caretAfter(view, 'visible')
     for (const character of ' *x*') editor.insertText(character, 1)
@@ -167,7 +167,7 @@ describe('an edit to a literal block that cannot reopen as typed is refused', ()
   test.each([
     ['a top-level block', 'A [^ref] x.\n\nAfter.\n', 'x.'],
     ['a footnote definition', 'N[^1].\n\n[^1]: A [^ref] x.\n\nAfter.\n', 'x.'],
-    ['a quote', '> quote\n>\n> > [!BOGUS]\n> > body\n\nAfter.\n', 'body'],
+    ['a quote', '> quote\n>\n> > [!BO GUS]\n> > body\n\nAfter.\n', 'body'],
   ])(
     'a line ending at the end of the block, in %s',
     async (_name, source, at) => {
@@ -225,7 +225,7 @@ test('a line of a literal block keeps a lone carriage return', async () => {
 test.each([
   [
     'a callout in a list item',
-    '-   one\n\n    > [!BOGUS]\n    > body\n\nAfter.\n',
+    '-   one\n\n    > [!BO GUS]\n    > body\n\nAfter.\n',
     'one',
     'body',
   ],

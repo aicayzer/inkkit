@@ -170,10 +170,11 @@ test('plain paste keeps Unicode and delimiter-looking text literal beside author
   }))
 
 test.each([
-  '> [!UNKNOWN]\n> Body\n',
+  '> [!UN KNOWN]\n> Body\n',
   '> [!NOTE] - spaced marker\n> Body\n',
   '> [!NOTE]-- Title\n> Body\n',
   '> [!NOTE] **formatted title**\n> Body\n',
+  '> [!NOTE] A [link](https://example.com) title\n> Body\n',
 ])('unsupported variant remains editable literal source: %s', (source) =>
   run(source, (editor, _ctx, root) => {
     expect(root.querySelector('[data-inkkit-callout]')).toBeNull()
@@ -301,3 +302,64 @@ test('typing into the required list paragraph turns it into authored content wit
     expect(editor.snapshot().text).toBe(saved)
     expect(view.state.doc.textContent).toBe('LeadBody')
   }))
+
+test.each([
+  ['info', 'INFO', 'How to use this note'],
+  ['check', 'CHECK', 'Ready to archive — content now lives elsewhere'],
+  ['todo', 'TODO', ''],
+  ['my-type', 'MY-TYPE', 'Custom'],
+])(
+  'an Obsidian %s callout shows as a callout and keeps its spelling',
+  (marker, kind, title) => {
+    const source =
+      `- before\n\n> [!${marker}]- ${title}\n> Read this first. Then *more*.\n\nAfter\n`.replace(
+        '- \n',
+        '-\n',
+      )
+    return run(source, (editor, _ctx, root) => {
+      const callout = root.querySelector('[data-inkkit-callout]')!
+      expect(callout.getAttribute('data-inkkit-callout')).toBe(kind)
+      expect(callout.querySelector('.inkkit-callout-title')?.textContent).toBe(
+        title ||
+          kind.toLowerCase().replace(/^./, (letter) => letter.toUpperCase()),
+      )
+      expect(root.querySelector('.inkkit-literal-markdown')).toBeNull()
+      expect(editor.snapshot().text).toBe(source)
+      editor.find('first')
+      editor.insertText('now', 1)
+      expect(editor.snapshot().text).toBe(source.replace('first', 'now'))
+    })
+  },
+)
+
+test('a marker that is not a type name stays literal', () =>
+  run('> [!two words]\n> body\n', (_editor, _ctx, root) => {
+    expect(root.querySelector('[data-inkkit-callout]')).toBeNull()
+    expect(root.querySelector('.inkkit-literal-markdown')).not.toBeNull()
+  }))
+
+test.each([
+  [
+    '> [!question] When a shared `ai.*` namespace returns\n> Body text.\n',
+    'When a shared ai.* namespace returns',
+  ],
+  ['> [!tip]- Run `make` and `test`\n> Body\n', 'Run make and test'],
+  ['> [!note] Only `code`\n', 'Only code'],
+])(
+  'a title with code shows its text and keeps its Markdown: %s',
+  (source, title) =>
+    run(source, (editor, _ctx, root) => {
+      const callout = root.querySelector('[data-inkkit-callout]')!
+      expect(callout).toBeTruthy()
+      expect(callout.querySelector('.inkkit-callout-title')?.textContent).toBe(
+        title,
+      )
+      expect(root.querySelector('.inkkit-literal-markdown')).toBeNull()
+      expect(editor.snapshot().text).toBe(source)
+      if (source.includes('Body')) {
+        editor.find('Body')
+        editor.insertText('Changed', 1)
+        expect(editor.snapshot().text).toBe(source.replace('Body', 'Changed'))
+      }
+    }),
+)

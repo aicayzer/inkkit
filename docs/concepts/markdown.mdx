@@ -17,7 +17,7 @@ The status applies to formatted mode.
 | GFM tables, task lists and strikethrough                                           | `\| A \| B \|`, `- [x] Done`, `~~old~~`                               | Rendered and editable                                                     |
 | Footnotes                                                                          | `Text[^1]` and `[^1]: Note`                                           | Rendered and editable; a reference without its definition is literal      |
 | Reference links                                                                    | `[text][id]`, `[id][]`, `[id]` with `[id]: /url`                      | Rendered and editable when the label has a definition; otherwise text     |
-| Callouts                                                                           | `> [!NOTE]- Details`                                                  | Rendered and editable for five types; other types literal                 |
+| Callouts                                                                           | `> [!NOTE]- Details`                                                  | Rendered and editable for any type name                                   |
 | Highlights                                                                         | `==important==`                                                       | Rendered and editable                                                     |
 | Underline, superscript and subscript                                               | `<u>text</u>`, `x<sup>2</sup>`, `H<sub>2</sub>O`                      | Rendered and editable when written exactly so; other forms show as source |
 | Author comments                                                                    | `<!-- note -->`, `%% note %%`                                         | Hidden by default; editable when shown                                    |
@@ -68,17 +68,17 @@ Footnotes use `[^label]` references and `[^label]: text` definitions. Reference 
 
 ## Callouts
 
-Callouts follow [GitHub alerts](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#alerts) and part of the [Obsidian callout syntax](https://obsidian.md/help/callouts):
+Callouts follow [GitHub alerts](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#alerts) and the [Obsidian callout syntax](https://obsidian.md/help/callouts):
 
 ```md
 > [!WARNING]- Before you upgrade
 > Pin an exact version.
 ```
 
-- **Types:** `NOTE`, `TIP`, `IMPORTANT`, `WARNING` and `CAUTION`, in any letter case. The source keeps the case you wrote.
-- **Title:** optional plain text after the marker on the same line.
+- **Types:** any name that starts with a letter and holds letters, digits, `_` and `-`, in any letter case, such as `NOTE`, `info` or `my-type`. The source keeps the case you wrote. GitHub's five types and Obsidian's built-in types, such as `info`, `todo`, `check`, `question` and `bug`, take their own color; other types take the note's. The slash menu offers GitHub's five.
+- **Title:** optional text after the marker on the same line. A code span in it shows as its text, and the title keeps its Markdown.
 - **Folding:** `+` directly after the closing bracket starts the callout expanded and `-` starts it collapsed, each with a fold button that Enter and Space operate. Folding changes only presentation: the source and `dirty` don't change.
-- **Literal:** other types, a space before or a repeat of the fold marker, and formatted titles keep the callout literal.
+- **Literal:** a marker that isn't a type name, such as `[!two words]`, a space before or a repeat of the fold marker, and titles with formatting other than code spans keep the callout literal.
 
 In the body, Enter starts a new paragraph, and Enter in an empty last paragraph leaves the callout. Backspace at the start of the first block moves that block out of the callout. An empty paragraph in a callout is saved as a quoted `<br />` line. Copy and print include the full body of a folded callout.
 
