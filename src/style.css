@@ -482,7 +482,7 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--inkkit-file-placeholder-min-height, 0px);
-  border: 0;
+  border: var(--inkkit-file-placeholder-border, 0);
   border-radius: var(--inkkit-file-placeholder-radius, 6px);
   padding: var(--inkkit-file-placeholder-padding, 0px);
   background: var(--inkkit-file-placeholder-background, transparent);
@@ -498,6 +498,22 @@
   .inkkit-image-block.ProseMirror-selectednode
   > .inkkit-image[data-inkkit-file-appearance='placeholder'] {
   border-radius: var(--inkkit-file-placeholder-radius, 6px);
+}
+/* A placeholder with the fill layout is a row as wide as the column, with its button at the end. */
+.inkkit-root
+  .ProseMirror
+  .inkkit-file[data-inkkit-file-appearance='placeholder'][data-inkkit-file-layout='fill'] {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  margin-block: calc(var(--_inkkit-font-size) * 0.6);
+}
+.inkkit-root
+  .ProseMirror
+  .inkkit-file[data-inkkit-file-layout='fill']
+  .inkkit-file-quiet
+  .inkkit-file-action {
+  margin-inline-start: auto;
 }
 .inkkit-root .ProseMirror .inkkit-file-quiet {
   flex: 1 1 auto;

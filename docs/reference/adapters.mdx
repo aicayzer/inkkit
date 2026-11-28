@@ -357,7 +357,8 @@ A `file` presentation with **`appearance: 'placeholder'`** draws one quiet line 
 
 - **`symbol`** is `'image'` (the default) or `'file'`. Inkkit draws it as its own inline SVG in the secondary text color, and hides it from assistive technology. Without `appearance: 'placeholder'`, it has no effect.
 - **`action`** is the button's text, such as `Load`. The button calls [`FileAdapter.placeholderAction`](#fileadapter), or `FileAdapter.open` when it isn't set, for this reference alone, also in a read-only editor. It is a native button: it takes focus in the tab order, and Return or Space activates it. Its accessible name is `action` followed by the label, so `Load` and `Photo` read as "Load Photo". Without `action`, or without either function, the line has no button, which suits a state the host sets, such as "Loading Picture…". An empty `action` makes the result invalid. Without `appearance: 'placeholder'`, it has no effect.
-- **`layout` and `activation`** have no effect on a placeholder. The box is as wide as its content, and the line itself is never a control. `actions` makes the result invalid.
+- **`layout: 'fill'`** makes the box a row as wide as the column, with the button at its end. Without it the box is as wide as its content.
+- **`activation`** has no effect on a placeholder: the line itself is never a control. `actions` makes the result invalid.
 
 A placeholder is a presentation, not content: the document's bytes are the same as when the file is shown. When the host answers again with another presentation after [`refreshReferences`](/reference/editor#refreshreferences), the same place redraws as a picture or an ordinary card. Copy, print and Markdown output describe a placeholder as they describe a file card, `[File: label]`; the `action` text never reaches them.
 

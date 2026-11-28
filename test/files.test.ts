@@ -1272,7 +1272,7 @@ test('a placeholder without an action, or without an open function, has no butto
   })
 })
 
-test('layout and activation do not apply to a placeholder', async () => {
+test('activation does not apply to a placeholder', async () => {
   const open = vi.fn()
   await mounted(
     {
@@ -1285,7 +1285,6 @@ test('layout and activation do not apply to a placeholder', async () => {
       expect(line.getAttribute('role')).toBe('group')
       expect(line.hasAttribute('tabindex')).toBe(false)
       expect(line.dataset.inkkitFileActivation).toBeUndefined()
-      expect(line.dataset.inkkitFileLayout).toBeUndefined()
       line.click()
       expect(open).not.toHaveBeenCalled()
       expect(line.querySelectorAll('button')).toHaveLength(1)
@@ -1498,4 +1497,21 @@ test('a placeholderAction that throws is reported as file-unavailable and change
     },
     { error: (error) => errors.push(error) },
   )
+})
+
+test('a placeholder with the fill layout is marked as a full-width row, and one without it is not', async () => {
+  for (const [extra, fill] of [
+    [{ layout: 'fill' as const }, true],
+    [{}, false],
+  ] as const)
+    await mounted(
+      { resolve: async () => placeholder(extra), placeholderAction() {} },
+      async (_editor, root) => {
+        await ready(root)
+        const line = root.querySelector<HTMLElement>('.inkkit-file')!
+        expect(line.dataset.inkkitFileAppearance).toBe('placeholder')
+        expect(line.dataset.inkkitFileLayout).toBe(fill ? 'fill' : undefined)
+        expect(line.querySelectorAll('button')).toHaveLength(1)
+      },
+    )
 })

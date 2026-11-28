@@ -553,6 +553,8 @@ class ImageView implements NodeView {
         presentation.kind === 'file' &&
         presentation.appearance === 'placeholder'
       ) {
+        if (presentation.layout === 'fill')
+          this.element.dataset.inkkitFileLayout = 'fill'
         this.placeholder(label, presentation)
       } else if (presentation.kind === 'file') {
         if (presentation.layout === 'fill')
