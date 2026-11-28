@@ -594,6 +594,10 @@ export interface EditorLabels {
   comment: string
   /** Name of a block of Markdown InkKit keeps as authored and does not render. */
   preservedMarkdown: string
+  /** Accessible name of the list of front matter properties. */
+  frontMatter: string
+  /** Button that shows front matter's YAML to edit. */
+  editFrontMatter: string
 }
 /** An outline entry. Pass it back to `navigateHeading`; it goes stale when the document changes. */
 export interface Heading extends Readonly<DocumentVersion> {

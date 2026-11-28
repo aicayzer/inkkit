@@ -65,6 +65,8 @@ export const defaultLabels: Readonly<EditorLabels> = {
   linkOpenHint: mac ? '⌘-click to open' : 'Ctrl-click to open',
   comment: 'Author comment',
   preservedMarkdown: 'Preserved Markdown',
+  frontMatter: 'Properties',
+  editFrontMatter: 'Edit Properties',
 }
 
 export const labelsCtx = $ctx<Readonly<EditorLabels>, 'inkkitLabels'>(
