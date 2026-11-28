@@ -3,7 +3,7 @@ title: 'Adapters'
 description: 'The exact contract of ImageAdapter, FileAdapter and WikiLinkAdapter: when Inkkit calls each member, what it passes, and what a result or failure does.'
 ---
 
-An adapter is an object of functions that you pass to [`mount`](/reference/editor#mount) as `images`, `files` or `wikiLinks`. Inkkit calls it to show, import, export and open what your app stores. Adapters are fixed at mount. For when you need each one and working examples, see [Images, files and wiki links](/guides/adapters).
+An adapter is an object of functions that you pass to [`mount`](/reference/editor#mount) as `images`, `files` or `wikiLinks`. Inkkit calls it to show, import, export and open what your app stores. `FileAdapter` also takes one setting, [`imageDrops`](#fileadapter). Adapters are fixed at mount. For when you need each one and working examples, see [Images, files and wiki links](/guides/adapters).
 
 ## Rules for every adapter
 
@@ -14,20 +14,21 @@ An adapter is an object of functions that you pass to [`mount`](/reference/edito
 - **Failures become error codes.** An exception or rejection from your adapter reaches `events.error`, or the call that is waiting, as the `InkKitError` code shown for each member, with your error as `cause`. See [Errors](/reference/errors).
 - **Retention is yours.** Keep imported bytes available while an import is pending and after insertion, including before your app saves the document. A cleanup sweep based only on saved Markdown can miss an in-flight import or an unsaved edit.
 
-| Member                      | Timing       | Inkkit calls it                                                                                                       |
-| --------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------- |
-| `ImageAdapter.presentation` | Synchronous  | When an image renders in formatted mode, and `files` isn't set.                                                       |
-| `ImageAdapter.importImage`  | Asynchronous | When a paste or drop brings image bytes.                                                                              |
-| `ImageAdapter.exportImage`  | Asynchronous | When clipboard or print output needs an image's bytes.                                                                |
-| `FileAdapter.resolve`       | Asynchronous | When a path image or `![[name]]` embed renders, and again for clipboard and print.                                    |
-| `FileAdapter.exportImage`   | Asynchronous | When clipboard or print output needs the bytes of a file that resolved as an image.                                   |
-| `FileAdapter.open`          | Synchronous  | When the person activates a file card's Open button or a placeholder's button.                                        |
-| `FileCardAction.run`        | Synchronous  | When the person activates a button the host added to a file card.                                                     |
-| `ImageAdapter.contextMenu`  | Synchronous  | When the person opens the context menu on an image, and `files` isn't set.                                            |
-| `FileAdapter.contextMenu`   | Synchronous  | When the person opens the context menu on a picture or a file card.                                                   |
-| `WikiLinkAdapter.suggest`   | Asynchronous | When the text after a typed `[[` changes.                                                                             |
-| `WikiLinkAdapter.resolve`   | Synchronous  | When a wiki link renders in formatted mode.                                                                           |
-| `WikiLinkAdapter.open`      | Synchronous  | When the person Mod-clicks a wiki link, clicks one in a read-only editor, or presses Enter or Space on a focused one. |
+| Member                          | Timing       | Inkkit calls it                                                                                                       |
+| ------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `ImageAdapter.presentation`     | Synchronous  | When an image renders in formatted mode, and `files` isn't set.                                                       |
+| `ImageAdapter.importImage`      | Asynchronous | When a paste or drop brings image bytes.                                                                              |
+| `ImageAdapter.exportImage`      | Asynchronous | When clipboard or print output needs an image's bytes.                                                                |
+| `FileAdapter.resolve`           | Asynchronous | When a path image or `![[name]]` embed renders, and again for clipboard and print.                                    |
+| `FileAdapter.exportImage`       | Asynchronous | When clipboard or print output needs the bytes of a file that resolved as an image.                                   |
+| `FileAdapter.open`              | Synchronous  | When the person activates a file card's Open button, or a placeholder's button without `placeholderAction`.           |
+| `FileAdapter.placeholderAction` | Synchronous  | When the person activates a placeholder's button.                                                                     |
+| `FileCardAction.run`            | Synchronous  | When the person activates a button the host added to a file card.                                                     |
+| `ImageAdapter.contextMenu`      | Synchronous  | When the person opens the context menu on an image, and `files` isn't set.                                            |
+| `FileAdapter.contextMenu`       | Synchronous  | When the person opens the context menu on a picture or a file card.                                                   |
+| `WikiLinkAdapter.suggest`       | Asynchronous | When the text after a typed `[[` changes.                                                                             |
+| `WikiLinkAdapter.resolve`       | Synchronous  | When a wiki link renders in formatted mode.                                                                           |
+| `WikiLinkAdapter.open`          | Synchronous  | When the person Mod-clicks a wiki link, clicks one in a read-only editor, or presses Enter or Space on a focused one. |
 
 ## ImageAdapter
 
@@ -78,7 +79,7 @@ Without `options.images`, the editor has nowhere to store an image, so a paste o
 - **Refused:** image files and `images` in `paste`, and pasted or dropped HTML whose image would appear in the document. A table that the editor keeps as source because it can't be edited is not refused, nor is a copied diagram, because neither inserts an image.
 - **RTF documents:** only image bytes are refused. Images in pasted HTML are still dropped and the rest of the paste is kept, as for any adapter.
 - **Source and TXT surfaces:** they insert text only. A paste or drop that holds an image file and no text is refused with `image-unsupported`, and `paste` rejects when it holds only `images`. Text that comes with an image is inserted as usual, and no error is reported.
-- **A file adapter:** a host that sets only `files` receives dropped image files for its own handling, and its pasted images are refused.
+- **A file adapter:** a host that sets only `files` receives dropped image files for its own handling, unless [`imageDrops`](#fileadapter) is `'refuse'`. Its pasted images are refused either way.
 
 With an `images` adapter none of this applies: an import that fails inserts a placeholder as described above.
 
@@ -113,7 +114,24 @@ Returns portable bytes for a file that resolved as `image`, for clipboard and pr
 
 <ResponseField name="open" type="(reference: FileReference, context: DocumentContext) => void">
 
-Setting it adds an Open icon button, an arrow with no text, in the corner of a file card. The corner is the end of the card's first row, under the pointer. The button is named by the `fileOpen` label followed by the card's name, and it shares the corner with the [actions](#filecardaction) the host adds, which come before it. A card whose presentation has [`activation: 'card'`](#file-card-options) opens from the card itself instead, and a [placeholder](#placeholder-options) has no Open button, only its own button when it has an `action`. A picture that loads has no Open button, because it is drawn without a caption: offer Open from [`contextMenu`](#fileadapter). Inkkit calls `open` when the person activates the button, also in a read-only editor. A thrown exception reports `file-unavailable`. Inkkit doesn't await a returned value, so handle the failure of asynchronous native work yourself.
+Setting it adds an Open icon button, an arrow with no text, in the corner of a file card. The corner is the end of the card's first row, under the pointer. The button is named by the `fileOpen` label followed by the card's name, and it shares the corner with the [actions](#filecardaction) the host adds, which come before it. A card whose presentation has [`activation: 'card'`](#file-card-options) opens from the card itself instead, and a [placeholder](#placeholder-options) has no Open button, only its own button when it has an `action`. That button calls `open` when `placeholderAction` isn't set. A picture that loads has no Open button, because it is drawn without a caption: offer Open from [`contextMenu`](#fileadapter). Inkkit calls `open` when the person activates the button, also in a read-only editor. A thrown exception reports `file-unavailable`. Inkkit doesn't await a returned value, so handle the failure of asynchronous native work yourself.
+
+</ResponseField>
+
+<ResponseField name="placeholderAction" type="(reference: FileReference, context: DocumentContext) => void">
+
+What a [placeholder's](#placeholder-options) button calls, in place of `open`, such as asking the person for access to the file. Setting it adds no other button: a host that sets `placeholderAction` and leaves out `open` has the placeholder's button and no Open button on any other card, whether it is loading, failed, missing, in error or an ordinary file card. A card with `activation: 'card'` then stays a plain group. Inkkit calls it when the person activates the button, also in a read-only editor. A thrown exception reports `file-unavailable`. Inkkit doesn't await a returned value, so handle the failure of asynchronous native work yourself.
+
+</ResponseField>
+
+<ResponseField name="imageDrops" type="'host' | 'refuse'" default="'host'">
+
+Who receives a dropped image file while the editor has no `images` adapter. Inkkit reads it at mount. Any other value makes `mount` reject with `invalid-argument`.
+
+- **`'host'`** leaves a drop of image files to your app, for example to store the files and call [`insertImages`](/reference/editor#insertimages) or [`insertPaths`](/reference/editor#insertpaths) with the drop point. Inkkit doesn't handle the drop or report anything.
+- **`'refuse'`** refuses the drop as a pasted image is refused, as [images without an adapter](#images-without-an-adapter) describes: nothing is inserted, not even the text that came with the image, the document is untouched, and `events.error` receives `image-unsupported`. Use it for a host that shows files but never adds them. In source and TXT modes, and in an RTF document, the rules for those surfaces apply.
+
+With an `images` adapter, it has no effect.
 
 </ResponseField>
 
@@ -338,7 +356,7 @@ A host that shows a not-yet-loaded picture as a file card can set both, so every
 A `file` presentation with **`appearance: 'placeholder'`** draws one quiet line in the text instead of a card, for a file that isn't shown yet, such as a picture that the person hasn't loaded. By default the box has no border or fill. It holds a small symbol, the label in secondary text and, at the end, an optional button. Any other `appearance`, `symbol` or `action` value makes the result invalid.
 
 - **`symbol`** is `'image'` (the default) or `'file'`. Inkkit draws it as its own inline SVG in the secondary text color, and hides it from assistive technology. Without `appearance: 'placeholder'`, it has no effect.
-- **`action`** is the button's text, such as `Load`. The button calls [`FileAdapter.open`](#fileadapter) for this reference alone, also in a read-only editor. It is a native button: it takes focus in the tab order, and Return or Space activates it. Its accessible name is `action` followed by the label, so `Load` and `Photo` read as "Load Photo". Without `action`, or without `FileAdapter.open`, the line has no button, which suits a state the host sets, such as "Loading Picture…". An empty `action` makes the result invalid. Without `appearance: 'placeholder'`, it has no effect.
+- **`action`** is the button's text, such as `Load`. The button calls [`FileAdapter.placeholderAction`](#fileadapter), or `FileAdapter.open` when it isn't set, for this reference alone, also in a read-only editor. It is a native button: it takes focus in the tab order, and Return or Space activates it. Its accessible name is `action` followed by the label, so `Load` and `Photo` read as "Load Photo". Without `action`, or without either function, the line has no button, which suits a state the host sets, such as "Loading Picture…". An empty `action` makes the result invalid. Without `appearance: 'placeholder'`, it has no effect.
 - **`layout` and `activation`** have no effect on a placeholder. The box is as wide as its content, and the line itself is never a control. `actions` makes the result invalid.
 
 A placeholder is a presentation, not content: the document's bytes are the same as when the file is shown. When the host answers again with another presentation after [`refreshReferences`](/reference/editor#refreshreferences), the same place redraws as a picture or an ordinary card. Copy, print and Markdown output describe a placeholder as they describe a file card, `[File: label]`; the `action` text never reaches them.

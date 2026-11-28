@@ -266,11 +266,20 @@ class ImageView implements NodeView {
   }
 
   private activate = (): void => {
+    this.callHost(this.runtime?.adapter.open)
+  }
+
+  private placeholderAction = (): void => {
+    const adapter = this.runtime?.adapter
+    this.callHost(adapter?.placeholderAction ?? adapter?.open)
+  }
+
+  private callHost(run: FileAdapter['open']): void {
     if (!this.runtime || !this.active()) return
     const captured = this.runtime.capture()
     try {
       if (captured.isCurrent())
-        this.runtime.adapter.open?.(this.reference(), captured.context)
+        run?.call(this.runtime.adapter, this.reference(), captured.context)
     } catch (error) {
       this.report(error)
     }
@@ -401,7 +410,8 @@ class ImageView implements NodeView {
   }
 
   /** One quiet line for a file that is not shown yet: a symbol, the label and, when the host gave
-   *  the button a text and can open files, that button. The line itself is not a control. */
+   *  the button a text and something for it to call, that button. The line itself is not a
+   *  control. */
   private placeholder(
     label: string,
     presentation: Extract<FilePresentation, { kind: 'file' }>,
@@ -417,8 +427,9 @@ class ImageView implements NodeView {
     text.title = label
     line.append(fileSymbol(presentation.symbol ?? 'image'), text)
     const { action } = presentation
-    if (action && this.runtime?.adapter.open) {
-      const button = this.button(action, this.activate)
+    const adapter = this.runtime?.adapter
+    if (action && (adapter?.placeholderAction || adapter?.open)) {
+      const button = this.button(action, this.placeholderAction)
       button.classList.add('inkkit-file-action')
       button.setAttribute('aria-label', `${action} ${label}`)
       line.append(button)

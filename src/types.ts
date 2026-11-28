@@ -363,8 +363,16 @@ export interface FileAdapter {
     reference: FileReference,
     context: FileContext,
   ): Promise<PortableImage>
-  /** Adds an Open icon button to file cards, and is what a placeholder's `action` button calls. */
+  /** Adds an Open icon button to file cards, and is what a placeholder's `action` button calls
+   *  when `placeholderAction` isn't set. */
   open?(reference: FileReference, context: DocumentContext): void
+  /** What a placeholder's `action` button calls, in place of `open`. Setting it adds no other
+   *  button. */
+  placeholderAction?(reference: FileReference, context: DocumentContext): void
+  /** Who receives a dropped image file while the editor has no `images` adapter: the host
+   *  (`'host'`, the default), or nobody, refused with `image-unsupported` as a pasted image is
+   *  (`'refuse'`). Read at mount. */
+  imageDrops?: 'host' | 'refuse'
   /** Called for a context-menu request on a file card. */
   contextMenu?(
     reference: FileReference,

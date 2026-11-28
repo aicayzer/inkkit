@@ -359,3 +359,81 @@ test('the symbol follows the label color and the hover fill follows the button f
   expect(rest.button['background-color']).toBe('rgb(4, 5, 6)')
   expect(hover['background-color']).toBe('rgb(4, 5, 6)')
 })
+
+test('with placeholderAction and no open, Return on the placeholder button runs placeholderAction and no card has an Open button', async ({
+  page,
+  browserName,
+}) => {
+  await page.goto('/')
+  await page.waitForFunction(() => Boolean(window.inkkitPlayground))
+  const text = '![[locked.png]]\n\n![[report.pdf]]\n\n![[gone.png]]\n'
+  await page.evaluate(
+    async ({ moduleUrl, text }) => {
+      const { InkKitEditor } = (await import(
+        moduleUrl
+      )) as typeof import('../../src/core')
+      const before = document.createElement('button')
+      before.id = 'before-placeholder'
+      before.textContent = 'Before'
+      const root = document.createElement('div')
+      root.id = 'placeholder-host'
+      document.body.append(before, root)
+      window.placeholderOpened = []
+      const editor = await InkKitEditor.mount(
+        root,
+        { changed() {} },
+        {
+          files: {
+            resolve: async (reference) =>
+              reference.target === 'locked.png'
+                ? {
+                    kind: 'file',
+                    label: reference.target,
+                    appearance: 'placeholder',
+                    action: 'Allow Access…',
+                  }
+                : reference.target === 'report.pdf'
+                  ? { kind: 'file', label: reference.target }
+                  : { kind: 'missing' },
+            placeholderAction: (reference) =>
+              window.placeholderOpened.push(reference.target),
+            imageDrops: 'refuse',
+          },
+        },
+      )
+      editor.loadDocument({
+        documentId: 'placeholder-action',
+        generation: 1,
+        format: 'md',
+        text,
+      })
+      window.placeholderText = () => editor.snapshot().text
+    },
+    { moduleUrl, text },
+  )
+  await expect(
+    page.locator('#placeholder-host [data-inkkit-file-state="resolved"]'),
+  ).toHaveCount(3)
+  await expect(page.locator('#placeholder-host .inkkit-file-open')).toHaveCount(
+    0,
+  )
+  const button = page.getByRole('button', {
+    name: 'Allow Access… locked.png',
+  })
+  await expect(button).toHaveCount(1)
+  const next = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  await page.locator('#before-placeholder').focus()
+  for (
+    let count = 0;
+    count < 3 &&
+    !(await button.evaluate((element) => element === document.activeElement));
+    count++
+  )
+    await page.keyboard.press(next)
+  await expect(button).toBeFocused()
+  await page.keyboard.press('Enter')
+  expect(await page.evaluate(() => window.placeholderOpened)).toEqual([
+    'locked.png',
+  ])
+  expect(await page.evaluate(() => window.placeholderText())).toBe(text)
+})

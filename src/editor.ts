@@ -589,6 +589,14 @@ function editorOptions(value: unknown): EditorOptions {
   const wiki = options.wikiLinks as WikiLinkAdapter | undefined
   if (wiki?.suggest != null && typeof wiki.suggest !== 'function')
     throw invalidArgument('wikiLinks.suggest must be a function')
+  const files = options.files as FileAdapter | undefined
+  if (
+    files?.placeholderAction != null &&
+    typeof files.placeholderAction !== 'function'
+  )
+    throw invalidArgument('files.placeholderAction must be a function')
+  if (files?.imageDrops != null)
+    expectOneOf(files.imageDrops, ['host', 'refuse'], 'files.imageDrops')
   optionalBoolean(options.editable, 'options.editable')
   if (!isOmitted(options.textInput))
     textInputPreferences(options.textInput, 'options.textInput')
@@ -2229,12 +2237,15 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     instance.slashMenu = options.slashMenu
     instance.ownsRootClass = !root.classList.contains('inkkit-root')
     root.classList.add('inkkit-root')
+    // Without an image adapter, a file adapter's host takes dropped image files unless it refuses them.
+    const hostTakesImageDrops =
+      !!options.files && options.files.imageDrops !== 'refuse'
     instance.pasteController = new PasteController({
       restoreCopy: (input) => instance.clipboard.restore(input),
       ctx: () => instance.editor.ctx,
       context: () => instance.context(),
       adapter: options.images,
-      files: !!options.files,
+      hostTakesImageDrops,
       onError: (error) => instance.report(error),
       commit: (apply) => instance.facadeCall(apply),
       literalText: () => instance.literalSurface,
@@ -2351,7 +2362,8 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
         instance.literalKeys(instance.editor.ctx.get(editorViewCtx), event),
       publish: () => instance.publishCommandState(),
       paste: (input) => instance.paste(input),
-      refusesImages: (drop) => !options.images && !(drop && options.files),
+      refusesImages: (drop) =>
+        !options.images && !(drop && hostTakesImageDrops),
       report: (error) => instance.report(error),
       reveal: () => instance.revealLiteralSelection(),
     })
