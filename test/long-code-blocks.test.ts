@@ -71,24 +71,43 @@ const slow: [language: string, code: string][] = [
   ],
 ]
 
+// A busy machine slows a sample but never speeds one up, so the fastest of several samples is the
+// least disturbed. Each sample opens the note afresh, so typing always lands at the same place.
+const samples = 4
+
+/** The fastest of several opens and typed characters of `source`. The first sample also checks
+ *  what the editor shows. */
+function fastest(source: string, highlighted: boolean): number {
+  let best = Infinity
+  for (let sample = 0; sample < samples; sample++) {
+    const openTime = open(source)
+    if (sample === 0) {
+      expect(editor.snapshot().text).toBe(source)
+      if (highlighted) {
+        expect(colors(0)).toBeGreaterThan(0)
+        expect(colors(1)).toBe(0)
+      }
+    }
+    const typeTime = type()
+    if (sample === 0) {
+      expect(editor.snapshot().text).toBe(typed(source))
+      if (highlighted) {
+        expect(colors(0)).toBeGreaterThan(0)
+        expect(colors(1)).toBe(0)
+      }
+    }
+    best = Math.min(best, openTime + typeTime)
+  }
+  return best
+}
+
 for (const [language, code] of slow)
   test(`a ${code.length}-character code block in ${language} opens and takes typing as fast as the same text without a language`, () => {
-    const plain = note('', code)
-    const plainTime = open(plain) + type()
-    expect(editor.snapshot().text).toBe(typed(plain))
-
-    const source = note(language, code)
-    const openTime = open(source)
-    expect(editor.snapshot().text).toBe(source)
-    expect(colors(0)).toBeGreaterThan(0)
-    expect(colors(1)).toBe(0)
-    const typeTime = type()
-    expect(editor.snapshot().text).toBe(typed(source))
-    expect(colors(0)).toBeGreaterThan(0)
-    expect(colors(1)).toBe(0)
+    const plainTime = fastest(note('', code), false)
+    const highlightedTime = fastest(note(language, code), true)
     // Highlighting this block as a whole takes seconds; without it, opening
     // and typing cost about what they cost for the plain block.
-    expect(openTime + typeTime).toBeLessThan(plainTime * 3 + 300)
+    expect(highlightedTime).toBeLessThan(plainTime * 3 + 300)
   })
 
 test('a block is highlighted up to the length limit and plain past it, and edits move it across', () => {

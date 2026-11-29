@@ -547,6 +547,8 @@ test('a written link copied and pasted keeps its brackets', () =>
 
 // 8. Many edits in one block. Six times as many addresses must take well
 // under 36 times as long, as they would if each edit read the whole block.
+// A busy machine slows a sample but never speeds one up, so each size takes the fastest of
+// several samples, taken in turn so that a stall slows both.
 test('replacing text in thousands of addresses in one paragraph stays quick', async () => {
   const replace = async (count: number) => {
     const source = Array.from(
@@ -566,10 +568,14 @@ test('replacing text in thousands of addresses in one paragraph stays quick', as
     return elapsed
   }
   await replace(50)
-  const few = await replace(500)
-  const many = await replace(3000)
+  let few = Infinity
+  let many = Infinity
+  for (let sample = 0; sample < 3; sample++) {
+    few = Math.min(few, await replace(500))
+    many = Math.min(many, await replace(3000))
+  }
   expect(many / few).toBeLessThan(18)
-}, 60000)
+}, 120000)
 
 // Random typing, deleting and undo around each kind of link. Every edit that
 // applies must save and reopen as the document the person sees. After many
