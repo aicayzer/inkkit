@@ -17,11 +17,11 @@ import '@withmarfa/inkkit/themes/calm.css'
 <div id="editor" data-inkkit-theme="calm"></div>
 ```
 
-The themes are `standard`, `calm` and `essential`, each with light and dark colors. Set `data-inkkit-theme` on the editor's element or any ancestor. To let people switch, import all three and change the attribute. The editor stays mounted and keeps its undo history. Without a theme, `style.css` draws a plainer look.
+The themes are `standard`, `calm` and `essential` (`themes/<name>.css`), each with light and dark colors. Set `data-inkkit-theme` on the editor's element or any ancestor. To let people switch, import all three and change the attribute: the editor stays mounted and keeps its undo history.
 
 ## Match your app with tokens
 
-InkKit reads only `--inkkit-*` custom properties. Set them on the editor's element or an ancestor:
+InkKit reads only `--inkkit-*` custom properties. Set them where you set the theme:
 
 ```css
 #editor {

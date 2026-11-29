@@ -32,8 +32,8 @@ Every command is unavailable while the editor is read-only, text is composing or
 ## Format and edit
 
 - **`format(command, options?)`** runs one of the `FormatCommand` names, such as `bold` or `heading2`. Most toggle. `link` takes `{ destination }` to add or change a link, and removes it without one. `codeBlock` takes `{ language }`.
-- **`table(command, options?)`** inserts and edits tables: `insert` with `{ rows, columns }` and the rest of `TableCommand`.
-- **`moveBlock('up' | 'down')`** moves the blocks at the selection, keeping their source.
+- **`table(command, options?)`** inserts (`insert` with `{ rows, columns }`) and edits tables; see `TableCommand`.
+- **`moveBlock('up' | 'down')`** moves the blocks at the selection.
 - **`undo()` and `redo()`** step one history shared by both modes.
 - **`setEditingMode('source' | 'formatted')`** switches modes.
 
@@ -62,7 +62,7 @@ Give `events.linkMenu` a handler, and a right-click on a link selects it and cal
 
 ## Outline and slash menu
 
-`headings()` lists the document's headings, and `navigateHeading(heading)` moves to one. Refresh an outline from `commandStateChanged` when the revision changes.
+`headings()` lists the document's headings, and `navigateHeading(heading)` moves to one. An entry goes stale when the document changes and then throws `stale-document`, so refresh the outline from `commandStateChanged` when the revision changes.
 
 Pass `slashMenu: { enabled: true }` to offer blocks when the person types `/` on an empty line, and add your own with `customCommands`.
 

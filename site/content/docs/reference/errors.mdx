@@ -9,7 +9,7 @@ Every failure is an `InkKitError`. Branch on its `code`, never its `message`, wh
 
 ## How errors arrive
 
-- **A synchronous call throws; an asynchronous one rejects.** Either way, the call changed nothing. `destroy` never rejects.
+- **A synchronous call throws; an asynchronous one rejects.** Either way, the call changed nothing, except for `internal`. `destroy` never rejects.
 - **`events.error` receives failures no call is waiting for,** such as an edit the person makes or a file that won't resolve. A failure a call reports doesn't also go there.
 - **An exception in your own event handler stays yours.** InkKit reports it with `reportError()` and carries on. A `clipboard` handler that fails is reported as `clipboard-unavailable`.
 
@@ -25,7 +25,7 @@ Any code but `destroyed` and `internal` leaves the editor usable.
 | `composition` | Text input, such as an IME, is composing. | Retry when `commandStateChanged` reports `composing: false`. |
 | `operation-pending` | An image import is running. | Retry when it reports `pending: false`, or call `cancelPendingImports`. |
 | `read-only` | The call would edit a read-only editor. | Call `setEditable(true)`, or disable the control. |
-| `invalid-argument` | An argument is wrong: its type, a generation that isn't greater, an unknown name, a format you didn't offer. | Fix the call. It fails again with the same arguments. |
+| `invalid-argument` | An argument is wrong: its type, a generation that isn't greater, an unknown name, a format you didn't offer. | Fix the call. |
 | `invalid-range` | A text range is outside the text or crosses something it can't, such as a block boundary. | Use a range inside one block, or source mode. |
 | `hidden-text` | The edit would change text a fold hides or that isn't painted yet. The section is now open. | Retry after the next paint. |
 | `preservation` | The edit, load or snapshot can't be saved as shown. | Don't retry. After a failed snapshot, don't save. See [Preservation](/concepts/preservation). |

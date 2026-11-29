@@ -5,7 +5,7 @@ job: A developer chooses which document formats their editor opens.
 kind: concept
 ---
 
-The `formats` option lists the formats an editor opens, from `md`, `txt` and `rtf`. It defaults to `['md', 'txt']`, and loading any other format throws `invalid-argument`. `editor.formats` reports each with its `promise`, what saving keeps:
+The `formats` option lists the formats an editor opens, from `md`, `txt` and `rtf`. It defaults to `['md', 'txt']`, and loading an unlisted format throws `invalid-argument`. `editor.formats` reports each with its `promise`, what saving keeps:
 
 | Format | Editing | Promise |
 | --- | --- | --- |
@@ -23,7 +23,9 @@ An RTF document has no headings, code, quotes, tasks, images or footnotes: those
 
 ## Conversion
 
-`convertDocument(format)` converts the loaded document between Markdown and RTF without changing it, and returns the result with `lost`, a list of what it couldn't keep and how many times. The target `format` must be one the editor offers. Load the result as a new generation, and tell the person before you save over the original. Converting between TXT and RTF throws `invalid-argument`; the Swift package converts plain text.
+`convertDocument(format)` returns the loaded document converted between Markdown and RTF, and changes nothing. The result has `lost`, a list of what the conversion couldn't keep and how many times. `format` must be one the editor offers. It throws what `snapshot()` throws, and `invalid-argument` for any pair involving TXT, which the Swift package converts.
+
+Load the result as a new generation, and tell the person before you save over the original.
 
 | Code | What happens to it |
 | --- | --- |

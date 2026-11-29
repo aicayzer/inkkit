@@ -6,7 +6,7 @@ job: A native app developer hosts InkKit in a web view and saves through native 
 kind: how-to
 ---
 
-You need a bundler that can build one self-contained HTML file. The examples use Vite and a `WKWebView`; the bridge rules apply to any web view.
+You need a bundler that can build one self-contained HTML file. The examples use Vite and a `WKWebView`; the rules apply to any web view.
 
 ## Build one offline page
 
@@ -25,7 +25,7 @@ export default defineConfig({
 })
 ```
 
-The page must declare `<meta charset="utf-8">`. A Content Security Policy, if you set one, must allow the inline script and style and `blob:` images. Ship the generated notices with InkKit's own; see [Compatibility](/compatibility#license-notices).
+Declare `<meta charset="utf-8">` in the page. A Content Security Policy must allow the inline script and style and `blob:` images. Ship the generated notices with InkKit's own ([Compatibility](/compatibility#license-notices)).
 
 ## Write a shim
 
@@ -69,10 +69,10 @@ post({ type: 'ready' })
 
 - **Wait for `ready`.** `mount` is asynchronous, so native code sends nothing before the shim posts it.
 - **Pass the generation the native side holds** to every call. Increment it natively before each load.
-- **Take the text at the save boundary.** `changed` carries only the version; call `snapshot` when you write. If it fails, don't save and keep the document open; `composition` and `operation-pending` clear on their own, so try again.
+- **Take the text at the save boundary.** The shim posts only the version from `changed`; native code calls `snapshot` when it writes, which checks for composition and pending imports. If it fails, don't save and keep the document open; `composition` and `operation-pending` clear on their own, so try again.
 - **Send `code` and `message`, never the error object,** which JSON can't carry.
 - **Await only what returns a promise:** `mount`, `paste`, `clipboardSnapshot`, `printableSnapshot` and `destroy`.
-- **Encode bytes as base64** in both directions, and treat JSON `null` as an omitted argument, as InkKit does.
+- **Encode bytes as base64** in both directions. InkKit treats JSON `null` as an omitted argument.
 - **Points and rectangles are CSS pixels** in the web view's client area.
 
 ## Call it from Swift

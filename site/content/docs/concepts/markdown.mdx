@@ -11,10 +11,9 @@ Formatted mode draws CommonMark, GitHub Flavored Markdown and a few common exten
 
 | Markdown | In formatted mode |
 | --- | --- |
-| Headings, paragraphs, emphasis, inline code, lists, quotes, rules | Formatted |
+| Headings, paragraphs, emphasis, inline code, lists, quotes, rules, tables, task lists, strikethrough | Formatted |
 | Links, reference links and autolinks, including bare URLs | Formatted |
 | Code blocks | Formatted, with syntax highlighting |
-| Tables, task lists, strikethrough | Formatted |
 | Footnotes `[^1]` | Formatted. A reference with no definition keeps its block literal. |
 | Callouts `> [!NOTE]` | Formatted for any type name, with an optional title and `+` or `-` to fold |
 | Highlight `==text==` | Formatted |
@@ -33,11 +32,11 @@ Formatted mode draws CommonMark, GitHub Flavored Markdown and a few common exten
 - **A table row with more cells than its header** keeps the table literal. A `|` inside a code span is the usual cause; write `\|`.
 - **Image references** `![alt][id]` and block references.
 
-A literal block shows its Markdown and saves what the person types. It becomes formatted again as soon as its text reads as Markdown InkKit draws.
+A literal block becomes formatted again as soon as its text reads as Markdown InkKit draws.
 
 ## Line breaks
 
-Shift+Enter saves a backslash line break, or `<br />` in a table or heading. A break at the end of a paragraph isn't saved until text follows it. Authored breaks keep their spelling.
+Shift+Enter saves a backslash line break, or `<br />` in a table or heading. A break at the end of a paragraph isn't saved until text follows it.
 
 ## Diagrams
 

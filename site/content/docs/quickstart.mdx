@@ -17,7 +17,7 @@ kind: tutorial
 npm install --save-exact @withmarfa/inkkit
 ```
 
-The package is ESM only. [Compatibility](/compatibility) says why to pin an exact version.
+[Compatibility](/compatibility) says why to pin an exact version.
 
 ### Give the editor an element
 
@@ -72,10 +72,10 @@ function save() {
 }
 ```
 
-- **`changed` only says the text changed.** Take the text to write from `snapshot()` when you save.
+- **`changed` fires after each edit.** Write the text from `snapshot()`, which throws when the document isn't safe to save.
 - **A snapshot that throws means nothing was saved.** `composition` and `operation-pending` clear on their own, so try again. [Documents and saving](/concepts/documents) covers the other codes.
 - **`generation` names this load.** Pass it to every call, and give each later load a greater one.
-- **InkKit binds no formatting keys.** Name the ones you want in `keymap`.
+- **Name your formatting keys in `keymap`.** InkKit binds none.
 
 ### Check it works
 

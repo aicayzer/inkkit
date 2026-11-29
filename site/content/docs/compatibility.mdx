@@ -29,7 +29,7 @@ CI runs every editor change in Playwright's Chromium and WebKit. Playwright's We
 | `@withmarfa/inkkit` | The editor, with offline previews of Mermaid diagrams through Pele, sanitized by DOMPurify. |
 | `@withmarfa/inkkit/core` | The same exports without Pele or DOMPurify. Mermaid blocks stay editable source. |
 
-Import from one entry throughout your app. Pele and DOMPurify are most of the page's size, and `rendering.diagramPreview: false` hides previews without removing them.
+Import from one entry throughout your app. Pele and DOMPurify add about 1 MB to the page, and `rendering.diagramPreview: false` hides previews without removing them.
 
 ## License notices
 
