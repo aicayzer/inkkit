@@ -70,14 +70,14 @@ const away = (page: Page) => page.mouse.move(1, 1)
 const tabKey = (browserName: string) =>
   browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
 
-test('a code block shows Copy as an icon only while the pointer or focus is in it', async ({
+test('a code block always shows Copy as an icon, reachable by Tab, beside the language', async ({
   page,
   browserName,
 }) => {
   await mountCorner(page)
   await away(page)
-  await expect(copy(page)).toHaveCSS('opacity', '0')
-  // An icon with a name and no words; the language stays where it was.
+  await expect(copy(page)).toHaveCSS('opacity', '1')
+  // An icon with a name and no words; the language stays beside it.
   await expect(copy(page)).toHaveAttribute('aria-label', 'Copy')
   expect(await copy(page).textContent()).toBe('')
   await expect(
@@ -88,8 +88,6 @@ test('a code block shows Copy as an icon only while the pointer or focus is in i
   await expect(copy(page)).toHaveCSS('opacity', '1')
 
   await away(page)
-  await expect(copy(page)).toHaveCSS('opacity', '0')
-  // Tab reaches the hidden button, and focus shows it.
   await page.locator('#before-corner').focus()
   const reach = async () => {
     for (let count = 0; count < 6; count++) {
@@ -106,15 +104,15 @@ test('a code block shows Copy as an icon only while the pointer or focus is in i
   await expect(copy(page)).toBeFocused()
   await expect(copy(page)).toHaveCSS('opacity', '1')
 
-  // The caret in the block is focus inside it.
+  // Neither the caret in the block nor leaving it changes that.
   await page.locator('#before-corner').focus()
   await page.locator('#corner-host pre code').click()
   await away(page)
   await expect(copy(page)).toHaveCSS('opacity', '1')
-  // And it leaves again with the caret.
   await page.locator('#corner-host p', { hasText: 'After' }).click()
   await away(page)
-  await expect(copy(page)).toHaveCSS('opacity', '0')
+  await expect(copy(page)).toHaveCSS('opacity', '1')
+  await expect(copy(page)).toBeVisible()
 })
 
 test('a file card shows its actions as icons in the corner, host action first, only under the pointer or focus', async ({
