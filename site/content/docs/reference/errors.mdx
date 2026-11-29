@@ -9,7 +9,7 @@ Every failure is an `InkKitError`. Branch on its `code`, never its `message`, wh
 
 ## How errors arrive
 
-- **A synchronous call throws; an asynchronous one rejects.** Either way, the call changed nothing. `mount`, `paste`, `clipboardSnapshot`, `printableSnapshot` and `destroy` never throw, and `destroy` never rejects.
+- **A synchronous call throws; an asynchronous one rejects.** Either way, the call changed nothing. `destroy` never rejects.
 - **`events.error` receives failures no call is waiting for,** such as an edit the person makes or a file that won't resolve. A failure a call reports doesn't also go there.
 - **An exception in your own event handler stays yours.** InkKit reports it with `reportError()` and carries on. A `clipboard` handler that fails is reported as `clipboard-unavailable`.
 

@@ -5,7 +5,7 @@ job: A developer checks how InkKit shows each kind of Markdown their documents h
 kind: reference
 ---
 
-Formatted mode draws CommonMark and GitHub Flavored Markdown, with footnotes, callouts and a few common extensions. Anything else stays in the document as editable literal source and saves unchanged. Source mode edits any document as plain text.
+Formatted mode draws CommonMark, GitHub Flavored Markdown and a few common extensions. Anything else stays in the document as editable literal source and saves unchanged. Source mode edits any document as plain text.
 
 ## What InkKit draws
 
@@ -22,7 +22,8 @@ Formatted mode draws CommonMark and GitHub Flavored Markdown, with footnotes, ca
 | Comments `<!-- -->` and `%% %%` | Hidden until `setCommentsVisible(true)` |
 | Mermaid code blocks | Source with an offline preview, from the main entry only |
 | Images `![alt](path)` | With an `images` or `files` [adapter](/guides/storage) |
-| Wiki links `[[Note]]` and embeds `![[file.png]]` | With a `wikiLinks` or `files` adapter |
+| Wiki links `[[Note]]` | With a `wikiLinks` [adapter](/guides/storage) |
+| Embeds `![[file.png]]` | With a `files` [adapter](/guides/storage) |
 | Front matter | Literal, or a list of properties with `display.frontMatter: 'properties'` |
 
 ## What stays literal
@@ -30,7 +31,7 @@ Formatted mode draws CommonMark and GitHub Flavored Markdown, with footnotes, ca
 - **HTML blocks** and HTML in a table cell keep their block literal. Inline HTML shows as its source inside formatted text. InkKit never runs HTML and saves it as written, so an app that shows notes as HTML elsewhere must sanitize it.
 - **Math and emoji codes,** such as `$x^2$` and `:smile:`, are plain text.
 - **A table row with more cells than its header** keeps the table literal. A `|` inside a code span is the usual cause; write `\|`.
-- **Image references** `![alt][id]`, note embeds and block references.
+- **Image references** `![alt][id]` and block references.
 
 A literal block shows its Markdown and saves what the person types. It becomes formatted again as soon as its text reads as Markdown InkKit draws.
 
@@ -44,4 +45,4 @@ Pele draws `flowchart`, `sequenceDiagram`, `classDiagram`, `stateDiagram`, `erDi
 
 ## Code languages
 
-Highlighting covers about 35 common languages by their highlight.js names, including Bash, C, C#, CSS, Go, HTML, Java, JavaScript, JSON, Kotlin, Python, Ruby, Rust, SQL, Swift, TypeScript and YAML. An unknown language is kept and shown unhighlighted.
+Highlighting covers 36 common languages by their highlight.js names, such as `csharp`, `cpp`, `shell` and `xml` for HTML. An unknown language is kept and shown unhighlighted.

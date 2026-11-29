@@ -6,13 +6,15 @@ job: A host developer wires their app's controls to the editor.
 kind: how-to
 ---
 
-InkKit draws no toolbar or menus. Your controls read what is available from the command state and run commands, passing the generation like every other call.
+InkKit draws no toolbar or menus. Your controls read availability from the command state and run commands, passing the generation like every other call.
 
 ## Keep controls in step
 
-`commandStateChanged` fires whenever availability, the caret or the mode changes, and once after each load. Its `commands` say what can run now, and `caret` says what the selection holds:
+`commandStateChanged` fires whenever availability, the caret or the mode changes, and once after each load. Its `commands` say what can run now and `caret` says what the selection holds:
 
 ```ts
+import { InkKitEditor } from '@withmarfa/inkkit'
+
 const editor = await InkKitEditor.mount(root, {
   changed: scheduleSave,
   commandStateChanged(state) {
@@ -25,19 +27,19 @@ const editor = await InkKitEditor.mount(root, {
 boldButton.onclick = () => editor.format('bold', undefined, generation)
 ```
 
-Every command is unavailable while the editor is read-only, text is composing or an image is importing. Availability is a hint for that moment: a command can still return `false`, which means it didn't apply.
+Every command is unavailable while the editor is read-only, text is composing or an image is importing. Availability is a hint: a command can still return `false`, which means it didn't apply.
 
 ## Format and edit
 
-- **`format(command, options?)`** runs one of the `FormatCommand` names, such as `bold`, `heading2`, `bulletList`, `taskList` or `codeBlock`. Most toggle. `link` takes `{ destination }` to add or change a link, and removes it without one. `codeBlock` takes `{ language }`.
-- **`table(command, options?)`** inserts and edits tables: `insert` with `{ rows, columns }`, `addRowAfter`, `deleteColumn`, `sortRows` and the rest of `TableCommand`.
+- **`format(command, options?)`** runs one of the `FormatCommand` names, such as `bold` or `heading2`. Most toggle. `link` takes `{ destination }` to add or change a link, and removes it without one. `codeBlock` takes `{ language }`.
+- **`table(command, options?)`** inserts and edits tables: `insert` with `{ rows, columns }` and the rest of `TableCommand`.
 - **`moveBlock('up' | 'down')`** moves the blocks at the selection, keeping their source.
 - **`undo()` and `redo()`** step one history shared by both modes.
-- **`setEditingMode('source' | 'formatted')`** switches modes. Your app owns the control.
+- **`setEditingMode('source' | 'formatted')`** switches modes.
 
 ## Bind shortcuts
 
-InkKit binds no formatting keys. Name them in the `keymap` option, by the same names as the commands, in ProseMirror notation:
+InkKit binds no formatting keys. Name them in the `keymap` option or `setKeymap`, by the same names as the commands, in ProseMirror notation:
 
 ```ts
 editor.setKeymap({
@@ -56,7 +58,7 @@ Give `events.linkMenu` a handler, and a right-click on a link selects it and cal
 
 ## Search
 
-`findSession(onChange)` drives a find bar. Its `find(query)`, `next()`, `previous()`, `replace()` and `replaceAll()` select matches without taking focus from your search field, and `onChange` receives the current match and total. Matching is literal and ignores case. Call `close()` when the bar closes.
+`findSession(onChange)` drives a find bar. Its `find(query)`, `next()`, `previous()`, `replace()` and `replaceAll()` select matches without taking focus from your search field, and `onChange` receives the current match and total. Matching is literal and ignores case. Open one session per editor, and call `close()` when the bar closes.
 
 ## Outline and slash menu
 
@@ -64,4 +66,4 @@ Give `events.linkMenu` a handler, and a right-click on a link selects it and cal
 
 Pass `slashMenu: { enabled: true }` to offer blocks when the person types `/` on an empty line, and add your own with `customCommands`.
 
-Preferences for typing, such as smart punctuation, bracket pairing and spell checking, are in `textInput`; folding headings and line numbers are in `display`. Both are in the [API reference](/reference/editor#editoroptions).
+Typing preferences are in `textInput` and folding and line numbers in `display`; see the [API reference](/reference/editor#editoroptions).

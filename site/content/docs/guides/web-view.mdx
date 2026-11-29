@@ -25,7 +25,7 @@ export default defineConfig({
 })
 ```
 
-The page makes no network requests. It must declare `<meta charset="utf-8">`, and a Content Security Policy, if you set one, must allow the inline script and style and `blob:` images, which print and diagram copies need. Ship the generated notices with InkKit's own; see [Compatibility](/compatibility#license-notices).
+The page must declare `<meta charset="utf-8">`. A Content Security Policy, if you set one, must allow the inline script and style and `blob:` images. Ship the generated notices with InkKit's own; see [Compatibility](/compatibility#license-notices).
 
 ## Write a shim
 
@@ -69,8 +69,8 @@ post({ type: 'ready' })
 
 - **Wait for `ready`.** `mount` is asynchronous, so native code sends nothing before the shim posts it.
 - **Pass the generation the native side holds** to every call. Increment it natively before each load.
-- **Take the text at the save boundary.** `changed` carries only the version; call `snapshot` when you write. If it fails, don't save and keep the document open.
-- **Send `code` and `message`, never the error object,** which JSON doesn't carry whole.
+- **Take the text at the save boundary.** `changed` carries only the version; call `snapshot` when you write. If it fails, don't save and keep the document open; `composition` and `operation-pending` clear on their own, so try again.
+- **Send `code` and `message`, never the error object,** which JSON can't carry.
 - **Await only what returns a promise:** `mount`, `paste`, `clipboardSnapshot`, `printableSnapshot` and `destroy`.
 - **Encode bytes as base64** in both directions, and treat JSON `null` as an omitted argument, as InkKit does.
 - **Points and rectangles are CSS pixels** in the web view's client area.
@@ -88,7 +88,7 @@ let result = try await webView.callAsyncJavaScript(
   contentWorld: .page)
 ```
 
-Receive events in `userContentController(_:didReceive:)`. At teardown, take a last snapshot, await `destroy()` in the page, then remove the message handler, which the content controller otherwise keeps alive.
+At teardown, take a last snapshot, await `destroy()` in the page, then remove the message handler, which the content controller otherwise keeps alive.
 
 ## Adapters across the bridge
 
@@ -96,4 +96,4 @@ Adapters live in the shim. For an asynchronous call, such as storing a pasted im
 
 ## Native keys and focus
 
-Let the web view take keys where you can. If native code receives them first, forward them with `insertText(text, generation)` and `keyDown(input, generation)`; a `true` result means InkKit handled the key. A load doesn't focus the editor: call `focus(generation)` when editing should start.
+If native code receives keys first, forward them with `insertText(text, generation)` and `keyDown(input, generation)`; a `true` result means InkKit handled the key. A load doesn't focus the editor: call `focus(generation)` when editing should start.

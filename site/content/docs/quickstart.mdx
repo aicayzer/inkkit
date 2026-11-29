@@ -17,7 +17,7 @@ kind: tutorial
 npm install --save-exact @withmarfa/inkkit
 ```
 
-The package is ESM only. Pin an exact version: the API can change between minor versions before 1.0.
+The package is ESM only. [Compatibility](/compatibility) says why to pin an exact version.
 
 ### Give the editor an element
 
@@ -28,7 +28,7 @@ The package is ESM only. Pin an exact version: the API can change between minor 
 <script type="module" src="./main.ts"></script>
 ```
 
-InkKit owns everything inside the element. Declare UTF-8: WebKit needs it to load the bundle.
+InkKit owns everything inside the element. Declare UTF-8, as shown: [Compatibility](/compatibility) says why.
 
 ### Mount, load and save
 
@@ -75,11 +75,11 @@ function save() {
 - **`changed` only says the text changed.** Take the text to write from `snapshot()` when you save.
 - **A snapshot that throws means nothing was saved.** `composition` and `operation-pending` clear on their own, so try again. [Documents and saving](/concepts/documents) covers the other codes.
 - **`generation` names this load.** Pass it to every call, and give each later load a greater one.
-- **InkKit binds no formatting keys.** Name the ones you want in `keymap`. `Mod` is Command on Apple platforms and Control elsewhere.
+- **InkKit binds no formatting keys.** Name the ones you want in `keymap`.
 
 ### Check it works
 
-Run your dev server, type in the editor and reload the page. The note comes back as you left it. Open the browser's storage inspector: the saved value is plain Markdown.
+Run your dev server, type in the editor and reload the page. The note comes back as you left it.
 
 </Steps>
 

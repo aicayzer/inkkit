@@ -5,7 +5,7 @@ job: A host developer wires the clipboard and printing to the editor.
 kind: how-to
 ---
 
-In a web page, InkKit handles copy and paste itself. Your app takes part when the clipboard holds images, when it offers its own commands, and when it prints.
+In a web page, InkKit handles copy and paste itself. Your app takes part for images, its own commands and printing.
 
 ## Copy
 
@@ -21,7 +21,7 @@ For **Copy as Markdown**, write the `markdown` of `clipboardSnapshot('selection'
 await editor.paste({ text, html, images }, generation)
 ```
 
-Read the system clipboard once and pass what it holds. InkKit picks the route: a spreadsheet becomes a table, web HTML imports only what reads back as the same Markdown, images go through `ImageAdapter.importImage`, and plain text is read as Markdown. Pass `markdown` to paste Markdown source as written.
+Read the system clipboard once and pass what it holds. InkKit picks the route: a spreadsheet becomes a table, web HTML imports only what it can save as shown, images go through `ImageAdapter.importImage`, and plain text is read as Markdown. Pass `markdown` to paste Markdown source as written.
 
 For **Paste as Plain Text**, call `pasteAsPlainText(text)`, which never formats or links. To make every paste plain, set `textInput: { paste: 'plainText' }`.
 
@@ -35,7 +35,7 @@ Links keep their address only for relative addresses and `http`, `https`, `mailt
 const { html, warnings } = await editor.printableSnapshot(generation)
 ```
 
-`html` is a standalone page with its styles and images embedded, ready for your print or PDF dialog. It holds the whole document regardless of selection, folds or scroll, and leaves out comments. An attachment it can only describe, or a diagram it prints as code, adds a `warning`. A missing image rejects with `image-unavailable` rather than print without it.
+`html` is a standalone page with its styles and images embedded, ready for your print or PDF dialog. It holds the whole document and leaves out comments. An attachment it can only describe, or a diagram it prints as code, adds a `warning`. A missing image rejects with `image-unavailable` rather than print without it.
 
 If your editor element has a fixed height and its own scrolling, reset it for print:
 

@@ -5,7 +5,7 @@ job: A host developer learns the rules that keep their app from losing or overwr
 kind: concept
 ---
 
-InkKit holds one document and never writes it anywhere. Your app loads the text, takes a `snapshot()` when it saves, and names the load it means in every call, so a call meant for a replaced document fails instead of changing the new one.
+InkKit holds one document and never writes it. Your app loads the text, takes a `snapshot()` when it saves, and names the load it means in every call.
 
 ## Generations name loads
 
@@ -15,7 +15,7 @@ Pass the generation you loaded as the last argument of each call. If another gen
 
 ## Save from a snapshot
 
-`changed` fires after each edit, which makes it the place to schedule a save. When you write, call `snapshot(generation)` and write its `text`, the exact source with its line endings. An unedited document returns the bytes it loaded.
+`changed` fires after each edit, which makes it the place to schedule a save. When you write, call `snapshot(generation)` and write its `text`, the exact source. An unedited document returns the bytes it loaded.
 
 **A snapshot that throws saved nothing.** Never treat it as an unchanged document:
 
@@ -31,13 +31,11 @@ A snapshot's `dirty` compares the text with the last load, not with your last sa
 ## Reload, switch and close
 
 - **`reloadDocument(input)`** loads a newer version of the file, such as after another app changed it. It keeps the selection, focus, scroll and source mode, and discards unsaved edits and undo history. Don't reload text you just saved.
-- **To switch documents,** take a snapshot, then call `loadDocument` with the next generation straight away, so no edit lands in between. If the snapshot throws, stay.
+- **To switch documents,** take a snapshot, then call `loadDocument` with the next generation straight away, so no edit lands in between. If the snapshot throws, stay. A load that fails changes nothing.
 - **To close,** take a snapshot, then await `destroy()` before you remove the element.
-
-A load that fails, such as one with a generation that isn't greater, changes nothing: the previous document stays loaded.
 
 ## Read-only
 
-`setEditable(false)` stops every change. Selection, copy, find, snapshots and loads still work, and calls that would edit throw `read-only`. The text, revision and undo history stay as they were.
+`setEditable(false)` stops every change. Selection, copy, find, snapshots and loads still work, and calls that would edit throw `read-only`.
 
 The [errors reference](/reference/errors) describes every code. The [API reference](/reference/editor) lists which calls take a generation.

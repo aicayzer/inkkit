@@ -15,7 +15,7 @@ The `formats` option lists the formats an editor opens, from `md`, `txt` and `rt
 
 ## Rich text
 
-InkKit never reads or writes RTF itself. Your app converts the file to a `RichTextDocument`, a JSON tree of paragraphs, lists up to nine levels deep, simple tables and inline marks, and loads it with `format: 'rtf'` and `document` in place of `text`. Its snapshot returns the edited `document` to convert back.
+InkKit never reads or writes RTF itself. Your app converts the file to a `RichTextDocument`, a JSON tree of paragraphs, lists, simple tables and inline marks, and loads it with `format: 'rtf'` and `document` in place of `text`. Its snapshot returns the edited `document` to convert back.
 
 On Apple platforms, the `InkKitRTF` Swift package in this repository does both conversions with `RTFConverter`. Use the same version as the npm package you bundle. It refuses what it can't hold, such as pictures, merged cells and footnotes, rather than dropping it.
 
@@ -23,7 +23,7 @@ An RTF document has no headings, code, quotes, tasks, images or footnotes: those
 
 ## Conversion
 
-`convertDocument(format)` converts the loaded document between Markdown and RTF without changing it, and returns the result with `lost`, a list of what it couldn't keep and how many times. Load the result as a new generation, and tell the person before you save over the original. Converting between TXT and RTF throws `invalid-argument`; the Swift package converts plain text.
+`convertDocument(format)` converts the loaded document between Markdown and RTF without changing it, and returns the result with `lost`, a list of what it couldn't keep and how many times. The target `format` must be one the editor offers. Load the result as a new generation, and tell the person before you save over the original. Converting between TXT and RTF throws `invalid-argument`; the Swift package converts plain text.
 
 | Code | What happens to it |
 | --- | --- |

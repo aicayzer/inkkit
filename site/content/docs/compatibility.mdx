@@ -18,8 +18,8 @@ CI runs every editor change in Playwright's Chromium and WebKit. Playwright's We
 ## Package
 
 - **ES modules only,** targeting ES2022. Import it through a bundler; `require()` can't load it.
-- **Exported paths:** `@withmarfa/inkkit`, `@withmarfa/inkkit/core`, `@withmarfa/inkkit/style.css` and the themes under `@withmarfa/inkkit/themes/`. TypeScript declarations are included.
-- **Every runtime dependency is bundled,** including Milkdown, ProseMirror and the diagram renderer, so your app runs the tree InkKit tested. Your own dependency audit doesn't see them.
+- **Exported paths:** `@withmarfa/inkkit`, `@withmarfa/inkkit/core`, `@withmarfa/inkkit/style.css` and the themes under `@withmarfa/inkkit/themes/`.
+- **Every runtime dependency is bundled,** so your own dependency audit doesn't see them.
 - **The page must declare UTF-8,** such as with `<meta charset="utf-8">`. Without it, WebKit can read a single-file page as Latin-1 and the script doesn't load.
 
 ## Two entries

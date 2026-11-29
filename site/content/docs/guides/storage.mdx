@@ -14,11 +14,13 @@ InkKit stores nothing. You pass adapters at mount, and it calls them with the re
 | Path images and `![[name]]` embeds as images, audio, video, PDFs or file cards | `files` |
 | `[[Note]]` links that open, with suggestions after `[[` | `wikiLinks` |
 
-Every call receives a `DocumentContext` with the `documentId` and `generation` it belongs to. Check them before you act on a result: InkKit ignores answers for a document that is no longer loaded.
+Every call except `images.presentation` receives a context with the `documentId` and `generation` it belongs to. Check them before you store or open anything: the document may have changed since the call began.
 
 ## Show and store images
 
 ```ts
+import type { ImageAdapter } from '@withmarfa/inkkit'
+
 const urls = new Map<string, string>()
 
 const images: ImageAdapter = {
@@ -27,8 +29,8 @@ const images: ImageAdapter = {
     return url ? { url } : undefined
   },
   async importImage({ bytes, mimeType, filename }, context) {
-    const reference = await storeImage(bytes, mimeType, filename, context.signal)
-    urls.set(reference, URL.createObjectURL(new Blob([bytes], { type: mimeType })))
+    const { reference, url } = await storeImage(bytes, mimeType, filename, context.signal)
+    urls.set(reference, url)
     return { reference }
   },
   exportImage: (reference) => readImage(reference),
@@ -36,21 +38,23 @@ const images: ImageAdapter = {
 ```
 
 - **`presentation` is synchronous** and runs on every render, so answer from memory. `undefined` shows the alt text.
-- **`importImage` returns the reference** InkKit writes into the Markdown. While it runs, `snapshot` throws `operation-pending`. Stop when `context.signal` aborts. If it rejects, InkKit inserts a placeholder and reports `image-unavailable`.
+- **`importImage` returns the reference** InkKit writes into the Markdown. While it runs, `snapshot` throws `operation-pending`. Stop when `context.signal` aborts. If it rejects, InkKit inserts a placeholder.
 - **`exportImage` returns the bytes** for copy and print, as PNG, JPEG, GIF, WebP, AVIF, BMP or TIFF.
 - **Keep stored bytes after an image leaves the document:** Undo can bring it back. Clean up from what you saved, not from what the editor shows.
 
-Without `images`, a paste or drop that holds an image is refused whole, with `image-unsupported`.
+Without `images`, a paste that holds an image is refused whole, with `image-unsupported`. With `files` and no `images`, dropped image files go to your app instead, unless you set `files.imageDrops` to `'refuse'`.
 
 ## Show files
 
-`files.resolve(reference, context)` returns a `FilePresentation`: an `image`, `audio`, `video` or `pdf` with a URL private to your app, a `file` card, `missing` or `error`. InkKit never guesses the kind from the extension. Find the file by `reference.target`; `fragment` holds what follows `#`, such as `page=3`.
+`files.resolve(reference, context)` returns a `FilePresentation`: an `image`, `audio`, `video` or `pdf` with a URL private to your app, a `file` card, `missing` or `error`. Find the file by `reference.target`, which leaves out the `#` fragment.
 
-Add `open` to put an Open button on cards, and `actions` on a `file` presentation for buttons of your own. A `placeholder` appearance draws one quiet line for a file you haven't loaded yet. Call `refreshReferences([target])` when a file changes, and InkKit asks again.
+Add `open` to put an Open button on cards, and `actions` on a `file` presentation for buttons of your own. Set `appearance: 'placeholder'` on a `file` presentation to draw one line for a file you haven't loaded yet. Call `refreshReferences([target])` when a file changes, and InkKit asks again.
 
 ## Open wiki links
 
 ```ts
+import type { WikiLinkAdapter } from '@withmarfa/inkkit'
+
 const wikiLinks: WikiLinkAdapter = {
   open: (link) => openNote(link.target, link.fragment),
   resolve: (link) => ({ missing: !noteExists(link.target) }),
@@ -58,7 +62,7 @@ const wikiLinks: WikiLinkAdapter = {
 }
 ```
 
-`open` runs on Mod-click, or Enter on a focused link. `resolve` is synchronous; a `missing` link is drawn with a dashed underline and still opens, so your app can offer to create the note. `suggest` returns note names in display order; choosing one inserts `[[name]]`.
+`open` runs on Mod-click, or Enter or Space on a focused link. `resolve` is synchronous; a `missing` link is drawn with a dashed underline and still opens, so your app can offer to create the note. `suggest` returns note names in display order.
 
 ## Insert images your app already stored
 

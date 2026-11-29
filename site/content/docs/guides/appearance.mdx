@@ -17,7 +17,7 @@ import '@withmarfa/inkkit/themes/calm.css'
 <div id="editor" data-inkkit-theme="calm"></div>
 ```
 
-The themes are `standard`, `calm` and `essential`, each with light and dark colors. Set `data-inkkit-theme` on the editor's element or any ancestor. To let people switch, import all three and change the attribute: there is no remount, and the undo history stays. Without a theme, `style.css` draws a plainer look.
+The themes are `standard`, `calm` and `essential`, each with light and dark colors. Set `data-inkkit-theme` on the editor's element or any ancestor. To let people switch, import all three and change the attribute. The editor stays mounted and keeps its undo history. Without a theme, `style.css` draws a plainer look.
 
 ## Match your app with tokens
 
@@ -32,9 +32,9 @@ InkKit reads only `--inkkit-*` custom properties. Set them on the editor's eleme
 }
 ```
 
-A theme sets its tokens with no specificity, so your values win. The most used are the font, size, text, background and accent colors, reading width and padding, and the code highlighting colors. [Tokens](/reference/tokens) lists all of them with their defaults.
+A theme sets its tokens with no specificity, so your values win. [Tokens](/reference/tokens) lists all of them with their defaults.
 
-Never style `.ProseMirror`, InkKit's classes or its inner elements. They aren't an API and change between versions. If you need a look the tokens don't give, [open an issue](https://github.com/withmarfa/inkkit/issues).
+Never style `.ProseMirror`, InkKit's classes or its inner elements: they aren't an API. If you need a look the tokens don't give, [open an issue](https://github.com/withmarfa/inkkit/issues).
 
 ## Follow your app's dark mode
 

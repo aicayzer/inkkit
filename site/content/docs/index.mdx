@@ -13,14 +13,13 @@ InkKit keeps the Markdown it loaded. An unedited document saves unchanged, an ed
 
 InkKit owns the document inside its element: formatted and source editing with one undo history, tables, footnotes, callouts, code highlighting, offline diagram previews, safe paste, and copy and print output. It runs offline from one bundled page and makes no network requests.
 
-Your app owns everything around it: files and saving, image and file storage through [adapters](/guides/storage), toolbars, menus and search fields, the system clipboard, print dialogs and opening links. InkKit takes your shortcuts, labels and colors as options.
+Your app owns everything around it: files and saving, image and file storage through [adapters](/guides/storage), toolbars, menus and search fields, the system clipboard, print dialogs and opening links.
 
 ## Limits
 
 - **One editor, one document.** There is no real-time collaboration.
-- **No application interface.** InkKit draws the document and its inline controls, not a toolbar or menus, and binds no formatting keys until you name them.
-- **A fixed feature set.** You configure InkKit through options, adapters, labels and tokens. It doesn't load your own ProseMirror plugins.
-- **No framework components.** InkKit mounts into a DOM element, so a React or Vue wrapper is a few lines you write.
-- **Before 1.0,** the API can change between minor versions. Pin an exact version.
+- **No application interface.** InkKit draws the document and its inline controls, and binds no formatting keys until you name them.
+- **A fixed feature set.** It doesn't load your own ProseMirror plugins.
+- **No framework components.** InkKit mounts into a DOM element, so you write your own React or Vue wrapper.
 
 InkKit is built on [Milkdown](https://milkdown.dev) and [ProseMirror](https://prosemirror.net). The source is on [GitHub](https://github.com/withmarfa/inkkit), and the package is [`@withmarfa/inkkit`](https://www.npmjs.com/package/@withmarfa/inkkit) on npm. Start with the [Quickstart](/quickstart).
