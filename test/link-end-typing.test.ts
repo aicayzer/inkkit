@@ -373,6 +373,30 @@ test('text composed after starting a link joins it', async () => {
   expect(saved()).toBe('ab[寿司x](u) y\n')
 })
 
+test('a host edit between the end of a composition and its link step is not linked', async () => {
+  const at = load('abcd\n')
+  after('ab')
+  expect(editor.format('link', { destination: 'u' }, at)).toBe(true)
+  await withInputTimers(() => {
+    view.dom.dispatchEvent(
+      new CompositionEvent('compositionstart', { bubbles: true }),
+    )
+    const { from, to } = view.state.selection
+    view.dispatch(
+      view.state.tr.insertText('寿司', from, to).setMeta('composition', 7),
+    )
+    view.dom.dispatchEvent(
+      new CompositionEvent('compositionend', { bubbles: true }),
+    )
+    // The link step waits for a timer, so this edit lands before it.
+    after('cd')
+    expect(editor.insertText('XYZ', at)).toBe(true)
+  })
+  expect(links().join('')).not.toContain('XYZ')
+  expect(links().join('')).not.toContain('cd')
+  expect(saved()).toBe('ab[寿司](u)cdXYZ\n')
+})
+
 test('insertText during a composition is refused and changes nothing', () => {
   const source = 'See [docs](docs) now\n'
   const at = load(source)

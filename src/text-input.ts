@@ -4,8 +4,8 @@ import {
   PluginKey,
   Selection,
   TextSelection,
+  Transaction,
   type StateField,
-  type Transaction,
 } from '@milkdown/kit/prose/state'
 import type { Mark, Node as ProseNode } from '@milkdown/kit/prose/model'
 import { StepMap } from '@milkdown/kit/prose/transform'
@@ -278,6 +278,14 @@ function finishComposition(view: EditorView, composing: Composing): void {
   view.dispatch(tr)
 }
 
+// Whether ProseMirror made the transaction from the composed text, or another plugin
+// appended it to one that did.
+function fromComposition(tr: Transaction): boolean {
+  const root: unknown = tr.getMeta('appendedTransaction')
+  const origin = root instanceof Transaction ? root : tr
+  return origin.getMeta('composition') !== undefined
+}
+
 // A control chord that nothing handles reaches the page as its ASCII control
 // character (Control-N as U+000E), which the web view would insert as text.
 const controlCharacters = /^[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]+$/
@@ -329,7 +337,10 @@ export function textInputPlugin(): Plugin {
           composing.composition ??= tr.getMeta('composition')
         }
       }
-      if (composing) composing.doc = state.doc
+      // Only edits that ProseMirror made from the composed text move the stamp, so
+      // an edit from anywhere else leaves it behind and finishComposition sees it.
+      if (composing && transactions.every(fromComposition))
+        composing.doc = state.doc
       return null
     },
   })
