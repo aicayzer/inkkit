@@ -105,6 +105,72 @@ struct ValidationTests {
         expectInvalid(table(#"[[{"content":[{"type":"text","text":"a\nb"}]}]]"#), containing: "blocks[0].rows[0][0].content[0].text")
     }
 
+    @Test("A table the reader would refuse is refused before it is written", arguments: [
+        (rows: 1, columns: 1_001),
+        (rows: 101, columns: 1_000),
+        (rows: 2_000, columns: 60),
+    ])
+    func largeTable(_ rows: Int, _ columns: Int) {
+        let row = [Doc.Cell](repeating: Doc.Cell(), count: columns)
+        let large = doc(.table(Doc.Table(rows: [[Doc.Cell]](repeating: row, count: rows))))
+        expectTableRefused { () throws(RTFConversionError) in try large.validate() }
+        expectTableRefused { () throws(RTFConversionError) in _ = try RTFConverter.rtfData(from: large) }
+    }
+
+    private func expectTableRefused(
+        sourceLocation: SourceLocation = #_sourceLocation, _ body: () throws(RTFConversionError) -> Void
+    ) {
+        do {
+            try body()
+            Issue.record("expected the table to be refused", sourceLocation: sourceLocation)
+        } catch {
+            guard case .invalidDocument(let reason) = error else {
+                Issue.record("expected invalidDocument, got \(error)", sourceLocation: sourceLocation)
+                return
+            }
+            #expect(reason.hasPrefix("blocks[0].rows"), "reason: \(reason)", sourceLocation: sourceLocation)
+            #expect(reason.contains("a table can have at most"), "reason: \(reason)", sourceLocation: sourceLocation)
+        }
+    }
+
+    @Test("A table at the limits is valid", arguments: [
+        (rows: 1, columns: Doc.maximumTableColumns),
+        (rows: Doc.maximumTableCells / Doc.maximumTableColumns, columns: Doc.maximumTableColumns),
+        (rows: Doc.maximumTableCells / 50, columns: 50),
+    ])
+    func tableAtLimit(_ rows: Int, _ columns: Int) throws {
+        let row = [Doc.Cell](repeating: Doc.Cell(), count: columns)
+        try doc(.table(Doc.Table(rows: [[Doc.Cell]](repeating: row, count: rows)))).validate()
+    }
+
+    @Test("A key the model does not have is refused, as the editor refuses it", arguments: [
+        (#"{"version":1,"blocks":[],"extra":1}"#, "extra"),
+        (#"{"version":1,"blocks":[{"type":"paragraph","content":[],"indent":2}]}"#, "blocks[0].indent"),
+        (#"{"version":1,"blocks":[{"type":"paragraph","content":[],"items":[]}]}"#, "blocks[0].items: a paragraph has no items"),
+        (#"{"version":1,"blocks":[{"type":"paragraph","content":[],"start":null}]}"#, "blocks[0].start: a paragraph has no start"),
+        (#"{"version":1,"blocks":[{"type":"list","ordered":false,"align":"center","items":[{"blocks":[{"type":"paragraph","content":[]}]}]}]}"#, "blocks[0].align: a list has no align"),
+        (#"{"version":1,"blocks":[{"type":"list","ordered":false,"items":[{"blocks":[{"type":"paragraph","content":[]}],"id":1}]}]}"#, "blocks[0].items[0].id"),
+        (#"{"version":1,"blocks":[{"type":"table","rows":[[{"content":[],"width":1}]]}]}"#, "blocks[0].rows[0][0].width"),
+        (#"{"version":1,"blocks":[{"type":"table","rows":[[{"content":[]}]],"ordered":true}]}"#, "blocks[0].ordered: a table has no ordered"),
+        (#"{"version":1,"blocks":[{"type":"paragraph","content":[{"type":"text","text":"a","style":"x"}]}]}"#, "blocks[0].content[0].style"),
+        (#"{"version":1,"blocks":[{"type":"paragraph","content":[{"type":"break","text":"a"}]}]}"#, "a break holds no text or marks"),
+        (#"{"version":1,"blocks":[{"type":"paragraph","content":[{"type":"text","text":"a","marks":[{"type":"bold","color":"red"}]}]}]}"#, "blocks[0].content[0].marks[0].color"),
+        (#"{"version":1,"blocks":[{"type":"paragraph","content":[{"type":"text","text":"a","marks":[{"type":"bold","href":"https://a/"}]}]}]}"#, "only a link has an address"),
+    ])
+    func unknownKeys(_ json: String, _ fragment: String) {
+        expectInvalid(json, containing: fragment)
+    }
+
+    @Test("A key that is present but empty is allowed where the editor allows it")
+    func omittedKeys() throws {
+        let json = #"{"version":1,"blocks":[{"type":"paragraph","align":null,"content":[{"type":"text","text":"a","marks":null},{"type":"break","text":null,"marks":null},{"type":"text","text":"b","marks":[{"type":"bold","href":null}]}]},{"type":"list","ordered":false,"start":null,"items":[{"blocks":[{"type":"paragraph","content":[]}]}]}]}"#
+        let document = try Doc(json: Data(json.utf8))
+        #expect(document == doc(
+            .paragraph(Doc.Paragraph([t("a"), .lineBreak, t("b", .bold)])),
+            .list(bullets(item()))
+        ))
+    }
+
     @Test("Writing refuses an invalid document")
     func writingValidates() {
         expectError(.invalidDocument("blocks[0].content[0].text: a text run cannot be empty")) { () throws(RTFConversionError) in

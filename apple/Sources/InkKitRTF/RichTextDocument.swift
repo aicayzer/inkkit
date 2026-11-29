@@ -8,12 +8,27 @@ public struct RichTextDocument: Codable, Equatable, Hashable, Sendable {
     /// The only model version this package reads and writes.
     public static let currentVersion = 1
 
+    private enum Keys: String, CodingKey, CaseIterable { case version, blocks }
+
     public var version: Int
     public var blocks: [Block]
 
     public init(blocks: [Block] = [], version: Int = RichTextDocument.currentVersion) {
         self.version = version
         self.blocks = blocks
+    }
+
+    public init(from decoder: any Decoder) throws {
+        try decoder.refuseUnknownKeys(Keys.self)
+        let container = try decoder.container(keyedBy: Keys.self)
+        version = try container.decode(Int.self, forKey: .version)
+        blocks = try container.decode([Block].self, forKey: .blocks)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: Keys.self)
+        try container.encode(version, forKey: .version)
+        try container.encode(blocks, forKey: .blocks)
     }
 
     /// A top-level block, or a block inside a list item.
@@ -199,14 +214,52 @@ extension RichTextDocument {
 
 // MARK: - Codable
 
+/// A key at any depth, so a decoder can see keys the model does not have.
+private struct AnyKey: CodingKey {
+    var stringValue: String
+    var intValue: Int? { nil }
+    init?(stringValue: String) { self.stringValue = stringValue }
+    init?(intValue: Int) { nil }
+}
+
+extension Decoder {
+    /// Refuses a key that `Keys` does not have, as the editor refuses it, because a key the
+    /// model ignores would be lost when the document is written again. A key counts when it is
+    /// present, even with a null value.
+    fileprivate func refuseUnknownKeys<Keys: CodingKey & CaseIterable>(_ keys: Keys.Type) throws {
+        let allowed = Set(Keys.allCases.map(\.stringValue))
+        let container = try container(keyedBy: AnyKey.self)
+        for key in container.allKeys where !allowed.contains(key.stringValue) {
+            throw DecodingError.dataCorruptedError(
+                forKey: key, in: container, debugDescription: "is not a known field")
+        }
+    }
+}
+
 extension RichTextDocument.Block: Codable {
-    private enum Keys: String, CodingKey {
+    private enum Keys: String, CodingKey, CaseIterable {
         case type, align, content, ordered, start, items, rows
     }
 
+    /// The keys each block type has besides `type`.
+    private static let paragraphKeys: Set<Keys> = [.align, .content]
+    private static let listKeys: Set<Keys> = [.ordered, .start, .items]
+    private static let tableKeys: Set<Keys> = [.rows]
+
     public init(from decoder: any Decoder) throws {
+        try decoder.refuseUnknownKeys(Keys.self)
         let container = try decoder.container(keyedBy: Keys.self)
         let type = try container.decode(String.self, forKey: .type)
+        let own: Set<Keys>? = switch type {
+        case "paragraph": Self.paragraphKeys
+        case "list": Self.listKeys
+        case "table": Self.tableKeys
+        default: nil
+        }
+        if let own, let key = container.allKeys.first(where: { $0 != .type && !own.contains($0) }) {
+            throw DecodingError.dataCorruptedError(
+                forKey: key, in: container, debugDescription: "a \(type) has no \(key.stringValue)")
+        }
         switch type {
         case "paragraph":
             self = .paragraph(.init(
@@ -249,9 +302,10 @@ extension RichTextDocument.Block: Codable {
 }
 
 extension RichTextDocument.ListItem: Codable {
-    private enum Keys: String, CodingKey { case blocks }
+    private enum Keys: String, CodingKey, CaseIterable { case blocks }
 
     public init(from decoder: any Decoder) throws {
+        try decoder.refuseUnknownKeys(Keys.self)
         let container = try decoder.container(keyedBy: Keys.self)
         self.init(blocks: try container.decode([RichTextDocument.Block].self, forKey: .blocks))
     }
@@ -263,9 +317,10 @@ extension RichTextDocument.ListItem: Codable {
 }
 
 extension RichTextDocument.Cell: Codable {
-    private enum Keys: String, CodingKey { case content }
+    private enum Keys: String, CodingKey, CaseIterable { case content }
 
     public init(from decoder: any Decoder) throws {
+        try decoder.refuseUnknownKeys(Keys.self)
         let container = try decoder.container(keyedBy: Keys.self)
         self.init(try container.decode([RichTextDocument.Inline].self, forKey: .content))
     }
@@ -277,9 +332,10 @@ extension RichTextDocument.Cell: Codable {
 }
 
 extension RichTextDocument.Inline: Codable {
-    private enum Keys: String, CodingKey { case type, text, marks }
+    private enum Keys: String, CodingKey, CaseIterable { case type, text, marks }
 
     public init(from decoder: any Decoder) throws {
+        try decoder.refuseUnknownKeys(Keys.self)
         let container = try decoder.container(keyedBy: Keys.self)
         let type = try container.decode(String.self, forKey: .type)
         switch type {
@@ -288,6 +344,12 @@ extension RichTextDocument.Inline: Codable {
                 try container.decode(String.self, forKey: .text),
                 marks: try container.decodeIfPresent([RichTextDocument.Mark].self, forKey: .marks) ?? [])
         case "break":
+            guard try !container.contains(.text) || container.decodeNil(forKey: .text),
+                  try !container.contains(.marks) || container.decodeNil(forKey: .marks)
+            else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .type, in: container, debugDescription: "a break holds no text or marks")
+            }
             self = .lineBreak
         default:
             throw DecodingError.dataCorruptedError(
@@ -311,11 +373,16 @@ extension RichTextDocument.Inline: Codable {
 }
 
 extension RichTextDocument.Mark: Codable {
-    private enum Keys: String, CodingKey { case type, href }
+    private enum Keys: String, CodingKey, CaseIterable { case type, href }
 
     public init(from decoder: any Decoder) throws {
+        try decoder.refuseUnknownKeys(Keys.self)
         let container = try decoder.container(keyedBy: Keys.self)
         let type = try container.decode(String.self, forKey: .type)
+        if try type != "link" && container.contains(.href) && !container.decodeNil(forKey: .href) {
+            throw DecodingError.dataCorruptedError(
+                forKey: .href, in: container, debugDescription: "only a link has an address")
+        }
         switch type {
         case "bold": self = .bold
         case "italic": self = .italic
