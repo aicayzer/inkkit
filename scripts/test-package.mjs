@@ -82,7 +82,10 @@ async function checkDeclarationImports(dist) {
     if (!entry.isFile() || !/\.(?:js|d\.ts)$/.test(entry.name)) continue
     const file = join(entry.parentPath, entry.name)
     // Bundled libraries keep JSDoc such as `import("./type")` in comments.
-    const text = (await readFile(file, 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '')
+    const text = (await readFile(file, 'utf8')).replace(
+      /\/\*\*[\s\S]*?\*\//g,
+      '',
+    )
     for (const [, , specifier] of text.matchAll(
       /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.{1,2}\/[^'"]*)\1/g,
     ))

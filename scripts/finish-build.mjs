@@ -60,9 +60,16 @@ while (pending.length) {
   const source = declarations.get(name)
   if (source === undefined) throw new Error(`${name} was not emitted`)
   reached.add(name)
-  for (const [, specifier] of source.matchAll(
-    /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)['"]([^'"]+)['"]/g,
-  )) {
+  for (const [, kind, target] of source.matchAll(
+    /^\/\/\/\s*<reference\s+(types|path)="([^"]+)"/gm,
+  ))
+    if (kind === 'types' || !relative.test(target))
+      throw new Error(
+        `${name} references ${target}, which the package does not install`,
+      )
+  for (const [, specifier] of source
+    .replace(/\/\*\*[\s\S]*?\*\//g, '')
+    .matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)['"]([^'"]+)['"]/g)) {
     if (relative.test(specifier))
       pending.push(resolveDeclaration(name, specifier))
     else

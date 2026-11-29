@@ -69,6 +69,14 @@ test('a maintenance release must name the matching branch tip', () => {
   )
 })
 
+test('a maintenance branch tip that main already contains stays a maintenance release', () => {
+  const { cwd, git, base } = repository()
+  git('update-ref', 'refs/remotes/origin/release/0.1.0', base)
+  const source = checkReleaseSource(base, '0.1.0', cwd)
+  expect(source).toBe('release/0.1.0')
+  expect(distTag(source, '0.1.0')).toBe('maintenance')
+})
+
 test('an unmerged feature branch cannot release', () => {
   const { cwd } = repository()
   expect(() => checkReleaseSource('refs/tags/v0.1.1', '0.1.1', cwd)).toThrow(

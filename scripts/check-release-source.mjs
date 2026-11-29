@@ -22,12 +22,8 @@ export function checkReleaseSource(ref, version, cwd = process.cwd()) {
       stdio: ['ignore', 'pipe', 'pipe'],
     }).trim()
   const commit = git('rev-parse', '--verify', `${ref}^{commit}`)
-  try {
-    git('merge-base', '--is-ancestor', commit, 'refs/remotes/origin/main')
-    return 'main'
-  } catch {
-    // A maintenance release excludes newer features already on main.
-  }
+  // The maintenance branch wins even when main already contains its tip, so a
+  // maintenance release never moves latest back.
   const maintenance = `refs/remotes/origin/release/${version}`
   if (releaseVersion.test(version)) {
     try {
@@ -36,6 +32,12 @@ export function checkReleaseSource(ref, version, cwd = process.cwd()) {
     } catch {
       // An absent maintenance branch is not release authorization.
     }
+  }
+  try {
+    git('merge-base', '--is-ancestor', commit, 'refs/remotes/origin/main')
+    return 'main'
+  } catch {
+    // A maintenance release excludes newer features already on main.
   }
   throw new Error(
     `Tagged commit ${commit} is neither on main nor the tip of release/${version}`,
