@@ -3,7 +3,7 @@ export type Sample = { id: string; label: string; text: string }
 
 const welcome = `# Write here
 
-This is InkKit. Edit anything, then look at the Markdown: only the lines you change are rewritten. Everything else stays *exactly* as it was typed, down to the __spelling__ of each mark.
+This is InkKit. Edit anything, then look at the Markdown: only what you change is rewritten. Everything else stays *exactly* as it was typed, down to the __spelling__ of each mark.
 
 ## Try it
 
