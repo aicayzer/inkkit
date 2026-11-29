@@ -11,7 +11,7 @@ export type {
   SavedText,
 } from './types'
 
-/** Every format Inkkit can open. */
+/** Every format InkKit can open. */
 export const documentFormats = [
   'md',
   'txt',

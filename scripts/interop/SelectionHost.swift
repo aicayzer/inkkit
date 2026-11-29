@@ -29,7 +29,7 @@ final class SelectionHost: NSObject, NSApplicationDelegate {
                 "webFirstResponder": webFocus, "nativeFieldFirstResponder": field.currentEditor() === responder,
                 "firstResponderClass": responder.map { String(describing: type(of: $0)) } ?? "nil"]
     }
-    // WebKit collapses a textarea's selection when a native field takes focus, with or without Inkkit,
+    // WebKit collapses a textarea's selection when a native field takes focus, with or without InkKit,
     // so that one case records the state without requiring a selection.
     func capture(_ name: String, expected: String, selectedIndex: Int, requireSelection: Bool = true) async throws {
         await pause()
@@ -71,7 +71,7 @@ final class SelectionHost: NSObject, NSApplicationDelegate {
         guard arguments.count >= 3 else { throw fail("Usage: SelectionHost BUNDLE OUTPUT") }
         let content = NSView(frame: NSRect(x: 0, y: 0, width: 1000, height: 650))
         window = NSWindow(contentRect: content.frame, styleMask: [.titled, .closable], backing: .buffered, defer: false)
-        window.title = "Inkkit selection evidence"
+        window.title = "InkKit selection evidence"
         window.contentView = content
         web = WKWebView(frame: NSRect(x: 0, y: 60, width: 1000, height: 590))
         field.frame = NSRect(x: 20, y: 16, width: 400, height: 28)

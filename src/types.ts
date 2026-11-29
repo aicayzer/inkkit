@@ -5,7 +5,7 @@ export type DocumentFormat = 'md' | 'txt' | 'rtf'
  *  `formats` has only these. */
 export type TextDocumentFormat = 'md' | 'txt'
 /** What saving promises for a format. `exact` saves the file exactly. `structure` keeps the
- *  structure and marks and replaces fonts, colors and sizes with Inkkit's style. `lossy` is a
+ *  structure and marks and replaces fonts, colors and sizes with InkKit's style. `lossy` is a
  *  conversion that drops something and says what. */
 export type FormatPromise = 'exact' | 'structure' | 'lossy'
 /** A format the host offered at mount, with what saving it promises. */
@@ -220,7 +220,7 @@ export interface ImageAdapter {
     reference: string,
     context: DocumentContext,
   ): Promise<PortableImage>
-  /** Called for a context-menu request on an image. Inkkit selects the image first. */
+  /** Called for a context-menu request on an image. InkKit selects the image first. */
   contextMenu?(
     reference: string,
     point: ClientPoint,
@@ -262,7 +262,7 @@ export interface WikiLinkAdapter {
   /** Called by Mod-click, and by Enter or Space on the focused link. */
   open(reference: WikiLinkReference, context: DocumentContext): void
 }
-/** A link a person asked a menu for, as `events.linkMenu` receives it. Inkkit selects the link
+/** A link a person asked a menu for, as `events.linkMenu` receives it. InkKit selects the link
  *  first, so `format('link', { destination })` changes a web link's address and `format('link')`
  *  removes it, and `range` names the same text. */
 export type LinkMenuTarget = {
@@ -275,9 +275,9 @@ export type LinkMenuTarget = {
   | {
       kind: 'web'
       /** The destination as the document holds it. For a reference link, the address its definition
-       *  gives. It can be empty, or use a scheme that Inkkit does not open. */
+       *  gives. It can be empty, or use a scheme that InkKit does not open. */
       href: string
-      /** Whether Mod-click would open it: not empty, relative, or on a scheme Inkkit opens. Only an
+      /** Whether Mod-click would open it: not empty, relative, or on a scheme InkKit opens. Only an
        *  openable address goes to `events.openLink`. */
       openable: boolean
     }

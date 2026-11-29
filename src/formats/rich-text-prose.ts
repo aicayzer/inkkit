@@ -130,7 +130,7 @@ export function proseBlock(
         : schema.nodes.bullet_list!.create({ spread: false }, items)
     }
     case 'table': {
-      // Inkkit's table always opens with a header row; the first RTF row becomes it, and it is
+      // InkKit's table always opens with a header row; the first RTF row becomes it, and it is
       // written back as the first row.
       const row = (cells: RichTextBlock & { type: 'table' }, index: number) => {
         const header = index === 0

@@ -1,6 +1,6 @@
 # Native WKWebView checks
 
-The native runner checks the exact packed Inkkit candidate in a disposable WKWebView. It does not prove a consumer app's storage, clipboard integration or permissions. [Development](../../docs/maintainers/development.md#bounded-verification) is the authoritative check-selection policy.
+The native runner checks the exact packed InkKit candidate in a disposable WKWebView. It does not prove a consumer app's storage, clipboard integration or permissions. [Development](../../docs/maintainers/development.md#bounded-verification) is the authoritative check-selection policy.
 
 **The native host opens visible windows and can take keyboard focus.** Tell the person before running it on an active desktop. Build and inspect selections without launching the host first.
 

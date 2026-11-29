@@ -683,7 +683,7 @@ export interface EditorEvents<F extends DocumentFormat = TextDocumentFormat> {
   /** A primary click with Mod on a link. Without it, links don't open. In an editor that can't be
    *  edited, a plain click opens it too. */
   openLink?(href: string): void
-  /** The person asked for the context menu on a link, web or wiki. Inkkit selects the link, then
+  /** The person asked for the context menu on a link, web or wiki. InkKit selects the link, then
    *  calls this with the link and the pointer position, so the host can show Open, Copy, Edit and
    *  Remove. Without it, the web view's own menu shows. */
   linkMenu?(link: LinkMenuTarget, point: ClientPoint): void
@@ -1935,7 +1935,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       return { format, text, lost }
     }
     throw invalidArgument(
-      `Inkkit does not convert ${from} to ${format}; ${from === 'txt' || format === 'txt' ? 'the host converts plain text' : 'convert through another format'}`,
+      `InkKit does not convert ${from} to ${format}; ${from === 'txt' || format === 'txt' ? 'the host converts plain text' : 'convert through another format'}`,
     )
   }
 

@@ -34,7 +34,7 @@ export function textProblem(text: string): string | undefined {
 
 /** Why `href` cannot be a link's address, or undefined. Any address that is not empty and holds
  *  no control character is kept, as the host's converter keeps it; loading, editing, paste and the
- *  converter share the rule. Edits and paste also apply Inkkit's link safety. */
+ *  converter share the rule. Edits and paste also apply InkKit's link safety. */
 export function linkProblem(href: string): string | undefined {
   if (!href) return 'a link needs an address'
   if (/[\u0000-\u001f\u007f-\u009f]/.test(href))

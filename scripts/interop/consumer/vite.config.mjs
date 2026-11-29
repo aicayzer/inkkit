@@ -11,7 +11,7 @@ export default defineConfig({
         for (const chunk of Object.values(bundle)) {
           if (chunk.type !== 'chunk') continue
           for (const [id, module] of Object.entries(chunk.modules)) {
-            // Inkkit bundles lowlight and highlight.js into its highlight chunk.
+            // InkKit bundles lowlight and highlight.js into its highlight chunk.
             const group = /@withmarfa\/inkkit\/dist\/chunks\/highlight-/.test(
               id,
             )

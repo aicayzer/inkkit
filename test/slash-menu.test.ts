@@ -392,7 +392,7 @@ for (const [name, failure] of hostFailures) {
   }
 }
 
-test('a failure in Inkkit own insert is not blamed on the host action', async () => {
+test('a failure in InkKit own insert is not blamed on the host action', async () => {
   const { editor, errors } = await mount('', {
     slashMenu: {
       enabled: true,
@@ -400,7 +400,7 @@ test('a failure in Inkkit own insert is not blamed on the host action', async ()
       customCommands: [{ name: 'Host', action: async () => 'Note' }],
     },
   })
-  const cause = new TypeError('Inkkit broke')
+  const cause = new TypeError('InkKit broke')
   editor.insertText('/', 1)
   vi.spyOn(
     editor as unknown as { assertMutation(): void },

@@ -4,7 +4,7 @@ import Foundation
 ///
 /// Reading keeps structure (paragraphs, alignment, lists, tables, line breaks) and the inline
 /// marks of ``RichTextDocument/Mark``. It drops fonts, sizes, colors, highlighting, kerning,
-/// indents, spacing and tab stops, which Inkkit's own style replaces. It never drops content:
+/// indents, spacing and tab stops, which InkKit's own style replaces. It never drops content:
 /// anything the model cannot hold makes the conversion throw ``RTFConversionError``.
 ///
 /// A link run never reads as underlined, because Word and HTML underline every hyperlink as

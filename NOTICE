@@ -31,7 +31,7 @@ dist/THIRD-PARTY-NOTICES-FULL.txt contains the same notices and remains
 available for existing host build recipes. The core entry includes neither
 Pele nor DOMPurify.
 
-When distributing an inlined page, carry Inkkit's LICENSE, this NOTICE and
+When distributing an inlined page, carry InkKit's LICENSE, this NOTICE and
 dist/THIRD-PARTY-NOTICES.txt alongside the page. Also generate notices from
 the host's bundle for any other host dependencies. Making one HTML file
 does not remove the dependencies' license requirements.

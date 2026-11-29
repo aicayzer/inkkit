@@ -39,7 +39,7 @@ const engines = Object.fromEntries(
   Object.entries(available).filter(([name]) => requested.includes(name)),
 )
 
-// Untidy Markdown that Inkkit keeps byte for byte: a setext heading, `+` list
+// Untidy Markdown that InkKit keeps byte for byte: a setext heading, `+` list
 // markers, an aligned table, Unicode and a missing final newline.
 const roundTripText =
   'Consumer\n===\n\n+ one\n+ two\n\n| a | b |\n|---|:-:|\n| 1 | 2 |\n\nCafé ☕ *emph* __strong__ end'
@@ -270,7 +270,7 @@ async function buildConsumer(packageSpec, version, entry) {
       throw new Error('Clean consumer installed an unexpected package version')
     if (Object.keys(installed.dependencies ?? {}).length)
       throw new Error(
-        'Inkkit unexpectedly requires host-installed runtime dependencies',
+        'InkKit unexpectedly requires host-installed runtime dependencies',
       )
     const packageDist = join(temp, 'node_modules/@withmarfa/inkkit/dist')
     const coreNotices = await readFile(
@@ -344,7 +344,7 @@ const preferences: TextInputPreferences = {spellcheck:false,autocorrect:false,au
       'utf8',
     )
     if (!hostNotices.includes('@withmarfa/inkkit'))
-      throw new Error('The documented host recipe omits Inkkit notices')
+      throw new Error('The documented host recipe omits InkKit notices')
     if (/^#+ mermaid(?:@|\s)/m.test(hostNotices))
       throw new Error('Host notices unexpectedly include a Mermaid dependency')
     const html = await readFile(join(temp, 'dist/index.html'), 'utf8')

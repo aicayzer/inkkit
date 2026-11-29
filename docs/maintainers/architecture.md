@@ -72,7 +72,7 @@ Output records provenance through a narrow clipboard callback. Neither collabora
 
 ## Diagram rendering
 
-`src/index.ts` registers the Pele renderer from `pele.ts`. That module validates parsed models against Inkkit's supported diagram policy and sanitizes SVG with DOMPurify. The `core` entry reaches neither dependency. `diagram-validation.ts` retains the supported families, source limits and refusals independently of the renderer.
+`src/index.ts` registers the Pele renderer from `pele.ts`. That module validates parsed models against InkKit's supported diagram policy and sanitizes SVG with DOMPurify. The `core` entry reaches neither dependency. `diagram-validation.ts` retains the supported families, source limits and refusals independently of the renderer.
 
 Each editor owns a `DiagramStore` from `mermaid.ts`. It retains geometry for diagram sources in the current document, removes obsolete entries after edits, and clears the store on document replacement or destruction. Preview jobs yield between diagrams and defer hidden or offscreen cards. Clipboard and print reuse the same geometry.
 

@@ -49,7 +49,7 @@ Do not repeat a publish after an unknown outcome without checking the registry. 
 
 ## GitHub release notes
 
-After registry verification, create a GitHub Release for the existing tag using the approved notes in `docs/releases/<version>.md`. Use `gh release create v<version> --verify-tag --title "Inkkit <version>" --notes-file docs/releases/<version>.md`, then read the release back and check its tag and notes. If it already exists, inspect it instead of creating a duplicate. Mark the newest published version as latest; historical backfills must not replace it.
+After registry verification, create a GitHub Release for the existing tag using the approved notes in `docs/releases/<version>.md`. Use `gh release create v<version> --verify-tag --title "InkKit <version>" --notes-file docs/releases/<version>.md`, then read the release back and check its tag and notes. If it already exists, inspect it instead of creating a duplicate. Mark the newest published version as latest; historical backfills must not replace it.
 
 `docs/releases/` holds the release-note source. The public site links to GitHub Releases, where readers see the published notes. Creating a GitHub Release does not publish or replace an npm package. Include the GitHub Release URL in the milestone before closing it.
 

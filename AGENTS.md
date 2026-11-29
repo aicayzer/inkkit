@@ -1,12 +1,12 @@
-# Inkkit
+# InkKit
 
-Inkkit is an MIT TypeScript Markdown editor for the web and for apps that host a web view, published to npm as `@withmarfa/inkkit`. It is built on Milkdown and ProseMirror. Native apps bundle it into one offline page in a `WKWebView`; each app is a separate repository.
+InkKit is an MIT TypeScript Markdown editor for the web and for apps that host a web view, published to npm as `@withmarfa/inkkit`. It is built on Milkdown and ProseMirror. Native apps bundle it into one offline page in a `WKWebView`; each app is a separate repository.
 
 Checks, CI lanes and releases are in [development](docs/maintainers/development.md) and [releasing](docs/maintainers/releasing.md). This file holds the rules those pages do not.
 
-## What belongs in Inkkit and what belongs in the host
+## What belongs in InkKit and what belongs in the host
 
-Inkkit owns what happens to the document inside the editor root:
+InkKit owns what happens to the document inside the editor root:
 
 - Markdown parsing, the supported dialect and source preservation ([preservation](docs/concepts/preservation.mdx), [Markdown support](docs/concepts/markdown.mdx)).
 - Editing behavior in formatted, source and TXT modes: formatting, tables, footnotes, references, callouts, comments, image placement, find and replace, undo history, and the composition, generation and read-only guards.
@@ -19,16 +19,16 @@ The host owns everything outside the editor root, and anything that needs storag
 
 - Files, saving, autosave policy, sync, and what to do when a snapshot fails.
 - Image and file bytes, references, display URLs, permissions and cleanup, through `ImageAdapter`, `FileAdapter` and `WikiLinkAdapter`.
-- Windows, toolbars, menus, the search field, headers, titles and metadata. Inkkit takes shortcut choices through `keymap`, localized text through `labels` and appearance through tokens.
+- Windows, toolbars, menus, the search field, headers, titles and metadata. InkKit takes shortcut choices through `keymap`, localized text through `labels` and appearance through tokens.
 - Writing the native clipboard, Print and PDF dialogs, and opening links and files (`openLink`, `WikiLinkAdapter.open`, `FileAdapter.open`, `FileAdapter.contextMenu`).
 - Anything specific to one app.
 
-To place a new case: if two hosts would build it the same way and it needs no storage, platform or product knowledge, it belongs in Inkkit. Otherwise Inkkit offers an adapter, event, option or token and the host decides. A host workaround, such as matching an error message, toggling a class Inkkit's CSS reads or styling `.ProseMirror`, points to a gap in the facade. Fix the facade instead of documenting the workaround.
+To place a new case: if two hosts would build it the same way and it needs no storage, platform or product knowledge, it belongs in InkKit. Otherwise InkKit offers an adapter, event, option or token and the host decides. A host workaround, such as matching an error message, toggling a class InkKit's CSS reads or styling `.ProseMirror`, points to a gap in the facade. Fix the facade instead of documenting the workaround.
 
 ## Rules that follow from the boundary
 
 - Keep native storage, app names and app UI out of the facade. Hosts import only the documented entries in `package.json` `exports`: `@withmarfa/inkkit`, `@withmarfa/inkkit/core` and the stylesheets. Internal classes and markup are not a styling API.
-- The package bundles every runtime dependency, so hosts run the tree Inkkit tested. A dependency update is a lockfile change in a pull request ([dependencies](docs/maintainers/development.md#dependencies)).
+- The package bundles every runtime dependency, so hosts run the tree InkKit tested. A dependency update is a lockfile change in a pull request ([dependencies](docs/maintainers/development.md#dependencies)).
 - Keep image and file references opaque. Never infer a storage path, fetch from the network or export a private display URL.
 - Everything runs offline from one bundled page. Prefer maintained libraries that bundle offline and do not rewrite source. Only the main entry (`src/index.ts`, through `src/pele.ts`) registers Pele and DOMPurify; the `core` entry must bundle without either.
 - A failed operation changes nothing and reports an `InkKitError` with a documented code. A failed snapshot is never an unchanged document.
@@ -40,7 +40,7 @@ Choose checks from the changed behavior with the table in [bounded verification]
 
 ## Conventions
 
-- Public-facing prose uses **Inkkit**. Keep package names and API identifiers such as `InkKitEditor` and `InkKitError` unchanged. Use the [brand assets and palette](docs/images/brand/README.md) and keep Mintlify's native component styling.
+- Public-facing prose uses **InkKit**. Keep package names and API identifiers such as `InkKitEditor` and `InkKitError` unchanged. Use the [brand assets and palette](docs/images/brand/README.md) and keep Mintlify's native component styling.
 - `docs/` is the Mintlify site, configured by `docs/docs.json`. Maintainer guides live in `docs/maintainers/`, which `docs/.mintignore` keeps off the site. Give each fact one page and link to it from others.
 - Repository prose follows the Google developer documentation style guide. Code comments explain reasons or constraints the code cannot show.
 - A behavior change needs a regression test that fails without it, through the public facade, including failure and untidy input: CRLF, unusual list markers, Unicode, composition, stale generations.
@@ -49,7 +49,7 @@ Choose checks from the changed behavior with the table in [bounded verification]
 - Use feature branches and scoped Conventional Commits, and preserve unrelated changes. `main` takes squash-merged pull requests with passing CI and resolved conversations.
 - CI uses GitHub-hosted runners only, because the repository is public.
 - Change the version or push a tag only in an authorized release.
-- Inkkit is in early development. Releases use patch increments within the current minor version. A minor or major increment needs an explicit instruction naming the target version; general implementation or release approval does not authorize it.
+- InkKit is in early development. Releases use patch increments within the current minor version. A minor or major increment needs an explicit instruction naming the target version; general implementation or release approval does not authorize it.
 - Adopting a release in a host is separate work in that host's repository, after publication. Temporary `file:` dependencies never reach a host's merged lockfile.
 - Record a decision on its GitHub issue; version milestones hold release scope.
 
