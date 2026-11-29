@@ -1,26 +1,4 @@
 {
   "title": "InkKit",
-  "pages": [
-    "---Get started---",
-    "index",
-    "quickstart",
-    "compatibility",
-    "---Concepts---",
-    "concepts/host",
-    "concepts/documents",
-    "concepts/preservation",
-    "concepts/markdown",
-    "concepts/formats",
-    "---Guides---",
-    "guides/web-view",
-    "guides/storage",
-    "guides/controls",
-    "guides/clipboard",
-    "guides/appearance",
-    "---Reference---",
-    "reference/editor",
-    "reference/types",
-    "reference/tokens",
-    "reference/errors"
-  ]
+  "pages": ["(home)", "guides", "reference"]
 }

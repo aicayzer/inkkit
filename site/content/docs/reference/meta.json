@@ -1,0 +1,5 @@
+{
+  "root": true,
+  "title": "Reference",
+  "pages": ["editor", "types", "tokens", "errors"]
+}

@@ -131,7 +131,7 @@ function problems(entries) {
   }
   const closedLists = [
     ['editorErrorCodes', 'content/docs/reference/errors.mdx'],
-    ['formatLossCodes', 'content/docs/concepts/formats.mdx'],
+    ['formatLossCodes', 'content/docs/(home)/concepts/formats.mdx'],
   ]
   const types = readFileSync(resolve(root, 'src/types.ts'), 'utf8')
   for (const [list, page] of closedLists) {

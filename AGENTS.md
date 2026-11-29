@@ -8,7 +8,7 @@ Checks, CI lanes and releases are in [development](docs/maintainers/development.
 
 InkKit owns what happens to the document inside the editor root:
 
-- Markdown parsing, the supported dialect and source preservation ([preservation](site/content/docs/concepts/preservation.mdx), [Markdown support](site/content/docs/concepts/markdown.mdx)).
+- Markdown parsing, the supported dialect and source preservation ([preservation](<site/content/docs/(home)/concepts/preservation.mdx>), [Markdown support](<site/content/docs/(home)/concepts/markdown.mdx>)).
 - Editing behavior in formatted, source and TXT modes: formatting, tables, footnotes, references, callouts, comments, image placement, find and replace, undo history, and the composition, generation and read-only guards.
 - Paste and drop import and its safety: web HTML, spreadsheets, plain text and link schemes.
 - What it draws: code highlighting, diagram validation and Pele previews, file and media cards, and their labels, focus and keyboard access.

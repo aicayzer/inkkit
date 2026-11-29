@@ -1,0 +1,13 @@
+{
+  "root": true,
+  "title": "Guides",
+  "pages": [
+    "---Connect your app---",
+    "web-view",
+    "storage",
+    "---Shape the editor---",
+    "controls",
+    "clipboard",
+    "appearance"
+  ]
+}
