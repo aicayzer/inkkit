@@ -17,9 +17,9 @@
     --inkkit-padding-inline: 1.75rem;
   }
 }
-/* On a phone the Playground's editor has no label row above it. */
+/* Below 1024px the editor has no label row above it. */
 @media (max-width: 1023px) {
-  .inkkit-live[data-full] {
+  .inkkit-live {
     --inkkit-padding-top: 1.25rem;
   }
 }
@@ -28,23 +28,31 @@
   overflow-y: auto;
 }
 
-/* A line the last edit rewrote lights up, then fades. */
+/* The lines the last edit rewrote light up, then keep a mark in the gutter
+   until the next edit. */
 .inkkit-markdown-line[data-changed] {
-  animation: inkkit-line-changed 2.2s ease-out;
+  box-shadow: inset 2px 0 0 var(--color-fd-foreground);
+  animation: inkkit-line-changed 2.6s ease-out;
+}
+.inkkit-markdown-line[data-changed] > .inkkit-markdown-number {
+  color: var(--color-fd-foreground);
 }
 @keyframes inkkit-line-changed {
   0%,
-  25% {
-    background: color-mix(in oklab, var(--color-fd-foreground) 9%, transparent);
-    box-shadow: inset 2px 0 0 var(--color-fd-foreground);
+  35% {
+    background: color-mix(
+      in oklab,
+      var(--color-fd-foreground) 14%,
+      transparent
+    );
   }
   100% {
     background: transparent;
-    box-shadow: inset 2px 0 0 transparent;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .inkkit-markdown-line[data-changed] {
     animation: none;
+    background: color-mix(in oklab, var(--color-fd-foreground) 8%, transparent);
   }
 }

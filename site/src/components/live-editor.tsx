@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { InkKitEditor } from '@withmarfa/inkkit'
 import '@withmarfa/inkkit/style.css'
 import '@withmarfa/inkkit/themes/standard.css'
@@ -59,35 +59,99 @@ function useSiteIsDark() {
   return dark
 }
 
+/** A text's lines as the Markdown pane numbers them: a final newline adds no line. */
+function linesOf(text: string): string[] {
+  return (text.endsWith('\n') ? text.slice(0, -1) : text).split('\n')
+}
+
+/** What one edit did to the saved lines, counted from the same diff that lights them. */
+type Change = {
+  /** The lines of the new text that differ, by index. */
+  lines: number[]
+  /** How many lines of the old text they replace. */
+  replaced: number
+  unchanged: number
+}
+
 /**
  * The lines of `next` that differ from `previous`: everything between the
  * longest shared start and the longest shared end.
  */
-function changedLines(previous: string[], next: string[]): number[] {
+function diff(previous: string, next: string): Change | undefined {
+  if (previous === next) return undefined
+  const a = linesOf(previous)
+  const b = linesOf(next)
   let start = 0
-  while (
-    start < previous.length &&
-    start < next.length &&
-    previous[start] === next[start]
-  )
-    start++
+  while (start < a.length && start < b.length && a[start] === b[start]) start++
   let end = 0
   while (
-    end < previous.length - start &&
-    end < next.length - start &&
-    previous[previous.length - 1 - end] === next[next.length - 1 - end]
+    end < a.length - start &&
+    end < b.length - start &&
+    a[a.length - 1 - end] === b[b.length - 1 - end]
   )
     end++
   const lines: number[] = []
-  for (let index = start; index < next.length - end; index++) lines.push(index)
-  return lines
+  for (let index = start; index < b.length - end; index++) lines.push(index)
+  return { lines, replaced: a.length - end - start, unchanged: start + end }
+}
+
+const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+/** "2 lines rewritten, 14 unchanged", or added or removed when that is all an edit did. */
+function describe(change: Change) {
+  const written = change.lines.length
+  const what =
+    change.replaced === 0
+      ? `${count(written, 'line')} added`
+      : written === 0
+        ? `${count(change.replaced, 'line')} removed`
+        : `${count(written, 'line')} rewritten`
+  return `${what}, ${change.unchanged} unchanged`
+}
+
+/**
+ * A theme in miniature: its own background, a line of text in its text color
+ * and a shorter one in its accent.
+ */
+function ThemeSwatch({ theme, dark }: { theme: Theme; dark: boolean }) {
+  return (
+    <span
+      aria-hidden
+      data-inkkit-theme={theme}
+      style={{
+        colorScheme: dark ? 'dark' : 'light',
+        background: 'var(--inkkit-background-color)',
+      }}
+      className="flex h-3.5 w-[1.125rem] shrink-0 flex-col justify-center gap-[3px] rounded-[3px] px-[3px] ring-1 ring-fd-foreground/20"
+    >
+      <span
+        style={{ background: 'var(--inkkit-text-color)' }}
+        className="h-[2px] w-full rounded-full"
+      />
+      <span
+        style={{ background: 'var(--inkkit-accent-color)' }}
+        className="h-[2px] w-2/3 rounded-full"
+      />
+    </span>
+  )
+}
+
+type Option<T extends string> = {
+  value: T
+  label: string
+  /** Drawn before the label. */
+  lead?: ReactNode
+  /** A small count after the label, such as edits not yet seen. */
+  badge?: number
 }
 
 export function Segmented<T extends string>(props: {
   label: string
   value: T
-  options: readonly { value: T; label: string }[]
+  options: readonly Option<T>[]
   onChange: (value: T) => void
+  /** Narrower options on a phone, where the switch shares a row. */
+  dense?: boolean
   className?: string
 }) {
   return (
@@ -106,49 +170,57 @@ export function Segmented<T extends string>(props: {
           aria-checked={props.value === option.value}
           onClick={() => props.onChange(option.value)}
           className={
-            'flex-1 rounded-md px-3 py-1 text-[0.8125rem] font-medium whitespace-nowrap transition-colors ' +
+            'relative flex flex-1 items-center justify-center gap-2 rounded-md py-1 text-[0.8125rem] font-medium whitespace-nowrap transition-colors ' +
+            (props.dense ? 'px-2 sm:px-3 ' : 'px-3 ') +
             (props.value === option.value
               ? 'bg-fd-background text-fd-foreground shadow-[0_1px_2px_rgb(0_0_0/0.08)] dark:bg-fd-accent'
               : 'text-fd-muted-foreground hover:text-fd-foreground')
           }
         >
+          {option.lead}
           {option.label}
+          {option.badge ? (
+            <span className="absolute -end-1.5 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-fd-foreground px-1 text-[0.625rem] leading-none font-semibold text-fd-background tabular-nums ring-2 ring-fd-card">
+              <span className="sr-only">, </span>
+              {option.badge}
+              <span className="sr-only"> lines changed</span>
+            </span>
+          ) : null}
         </button>
       ))}
     </div>
   )
 }
 
-/** A compact menu for narrow screens, where a row of options would not fit. */
+/**
+ * A compact menu for narrow screens, where a row of options would not fit: the
+ * platform's own menu, under a face that can show a swatch and hide its text.
+ */
 function Picker<T extends string>(props: {
   label: string
   value: T
-  options: readonly { value: T; label: string }[]
+  options: readonly Option<T>[]
   onChange: (value: T) => void
+  /** Classes for the face's text, such as hiding it on a phone. */
+  textClassName?: string
   className?: string
 }) {
+  const current = props.options.find((o) => o.value === props.value)
   return (
     <label
       className={
-        'relative flex shrink-0 items-center ' + (props.className ?? '')
+        'relative flex h-8 min-w-0 shrink-0 items-center gap-1.5 rounded-lg bg-fd-muted ps-2.5 pe-2 text-[0.8125rem] font-medium text-fd-foreground focus-within:ring-2 focus-within:ring-fd-ring ' +
+        (props.className ?? '')
       }
     >
-      <span className="sr-only">{props.label}</span>
-      <select
-        value={props.value}
-        onChange={(event) => props.onChange(event.target.value as T)}
-        className="appearance-none rounded-lg bg-fd-muted py-1.5 ps-3 pe-8 text-[0.8125rem] font-medium text-fd-foreground"
-      >
-        {props.options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+      {current?.lead}
+      <span className={'truncate ' + (props.textClassName ?? '')}>
+        {current?.label}
+      </span>
       <svg
         aria-hidden
         viewBox="0 0 16 16"
-        className="pointer-events-none absolute end-2.5 size-3 text-fd-muted-foreground"
+        className="size-3 shrink-0 text-fd-muted-foreground"
       >
         <path
           d="M4 6l4 4 4-4"
@@ -157,6 +229,18 @@ function Picker<T extends string>(props: {
           strokeWidth="1.5"
         />
       </svg>
+      <select
+        aria-label={props.label}
+        value={props.value}
+        onChange={(event) => props.onChange(event.target.value as T)}
+        className="absolute inset-0 cursor-pointer appearance-none opacity-0"
+      >
+        {props.options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
     </label>
   )
 }
@@ -179,14 +263,43 @@ function CopyButton({ text }: { text: string }) {
           .then(() => setCopied(true))
           .catch(() => {})
       }}
-      className="inline-flex size-7 items-center justify-center rounded-md text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-foreground"
+      className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-foreground"
     >
       {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
     </button>
   )
 }
 
-/** The Markdown your app would save, with the lines the last edit rewrote lit for a moment. */
+/** What the last edit did, or how to make one. */
+function Status({ change }: { change: Change | undefined }) {
+  return (
+    <span
+      role="status"
+      className="min-w-0 truncate text-xs text-fd-muted-foreground"
+    >
+      {change ? (
+        <span className="inline-flex items-center gap-2 text-fd-foreground">
+          <span aria-hidden className="h-3 w-0.5 rounded-full bg-current" />
+          {describe(change)}
+        </span>
+      ) : (
+        <>
+          <span className="max-lg:hidden">
+            Edit on the left to see what changes
+          </span>
+          <span className="lg:hidden">
+            Edit in Formatted to see what changes
+          </span>
+        </>
+      )}
+    </span>
+  )
+}
+
+/**
+ * The Markdown your app would save. The lines the last edit rewrote light up
+ * for a moment and keep a mark in the gutter until the next edit.
+ */
 function MarkdownView({
   text,
   stamps,
@@ -194,13 +307,10 @@ function MarkdownView({
   text: string
   stamps: ReadonlyMap<number, number>
 }) {
-  const lines = text.endsWith('\n')
-    ? text.slice(0, -1).split('\n')
-    : text.split('\n')
   return (
-    <pre className="inkkit-markdown m-0 min-w-0 py-5 font-mono text-[0.8125rem] leading-[1.7]">
+    <pre className="inkkit-markdown m-0 min-w-0 pt-2 pb-5 font-mono lg:pt-5 text-[0.8125rem] leading-[1.7]">
       <code className="grid">
-        {lines.map((line, index) => {
+        {linesOf(text).map((line, index) => {
           const stamp = stamps.get(index)
           return (
             <span
@@ -210,7 +320,7 @@ function MarkdownView({
             >
               <span
                 aria-hidden
-                className="select-none pe-4 text-end text-fd-muted-foreground/50"
+                className="inkkit-markdown-number select-none pe-4 text-end text-fd-muted-foreground/50"
               >
                 {index + 1}
               </span>
@@ -242,6 +352,9 @@ export function LiveEditor({ full = false }: { full?: boolean }) {
   const [pane, setPane] = useState<Pane>('formatted')
   const [markdown, setMarkdown] = useState(samples[0]!.text)
   const [stamps, setStamps] = useState<ReadonlyMap<number, number>>(new Map())
+  const [change, setChange] = useState<Change>()
+  // Lines changed since the reader last saw the Markdown, for the switch's badge.
+  const [unseen, setUnseen] = useState(0)
   const dark = useSiteIsDark()
 
   // What the reader last saw in the Markdown pane. On a phone only one pane
@@ -250,20 +363,26 @@ export function LiveEditor({ full = false }: { full?: boolean }) {
   const markdownVisible = useRef(false)
 
   function light(text: string) {
-    const stamp = ++flashes.current
-    const next = new Map<number, number>()
-    for (const line of changedLines(seen.current.split('\n'), text.split('\n')))
-      next.set(line, stamp)
-    setStamps(next)
+    const found = diff(seen.current, text)
     seen.current = text
+    setUnseen(0)
+    if (!found) return
+    const stamp = ++flashes.current
+    setStamps(new Map(found.lines.map((line) => [line, stamp])))
+    setChange(found)
   }
 
-  function show(text: string, flash: boolean) {
-    if (!flash) {
+  function show(text: string, edited: boolean) {
+    if (!edited) {
       setStamps(new Map())
+      setChange(undefined)
+      setUnseen(0)
       seen.current = text
     } else if (markdownVisible.current) {
       light(text)
+    } else {
+      const found = diff(seen.current, text)
+      setUnseen(found ? Math.max(found.lines.length, found.replaced) : 0)
     }
     lastText.current = text
     setMarkdown(text)
@@ -331,19 +450,29 @@ export function LiveEditor({ full = false }: { full?: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  function choose(next: Sample) {
+  function choose(id: string) {
+    const next = samples.find((s) => s.id === id)!
     setSample(next)
     load(next)
   }
 
-  // The full Playground puts this switch under its toolbar instead.
-  const paneSwitch = full ? null : (
+  const sampleOptions = samples.map((s) => ({ value: s.id, label: s.label }))
+  const themeOptions = themes.map((t) => ({
+    ...t,
+    lead: <ThemeSwatch theme={t.value} dark={dark} />,
+  }))
+  const paneSwitch = (
     <Segmented
       label="View"
       value={pane}
       onChange={setPane}
-      options={panes}
-      className="lg:hidden"
+      options={panes.map((p) =>
+        p.value === 'markdown' && pane !== 'markdown'
+          ? { ...p, badge: unseen }
+          : p,
+      )}
+      dense={full}
+      className={full ? 'ms-auto lg:hidden' : 'lg:hidden'}
     />
   )
 
@@ -357,58 +486,53 @@ export function LiveEditor({ full = false }: { full?: boolean }) {
       }
     >
       {full ? (
-        <div className="border-b">
-          <div className="flex items-center gap-2 px-3 py-2 md:px-4">
-            <Segmented
-              label="Sample"
-              value={sample.id}
-              onChange={(id) => choose(samples.find((s) => s.id === id)!)}
-              options={samples.map((s) => ({ value: s.id, label: s.label }))}
-              className="max-md:hidden"
-            />
-            <Picker
-              label="Sample"
-              value={sample.id}
-              onChange={(id) => choose(samples.find((s) => s.id === id)!)}
-              options={samples.map((s) => ({ value: s.id, label: s.label }))}
-              className="md:hidden"
-            />
-            <div className="flex-1" />
-            <Segmented
-              label="Theme"
-              value={theme}
-              onChange={setTheme}
-              options={themes}
-              className="max-md:hidden"
-            />
-            <Picker
-              label="Theme"
-              value={theme}
-              onChange={setTheme}
-              options={themes}
-              className="md:hidden"
-            />
-            <button
-              type="button"
-              aria-label="Reset the sample"
-              title="Reset"
-              onClick={() => load(sample)}
-              className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-foreground"
-            >
-              <RotateCcw className="size-4" strokeWidth={1.75} />
-            </button>
-          </div>
-          <div className="px-3 pb-2 md:px-4 lg:hidden">
-            <Segmented
-              label="View"
-              value={pane}
-              onChange={setPane}
-              options={panes}
-              className="w-full"
-            />
-          </div>
+        <div className="flex shrink-0 items-center gap-1.5 border-b px-3 py-2 sm:gap-2 md:px-4">
+          <Segmented
+            label="Sample"
+            value={sample.id}
+            onChange={choose}
+            options={sampleOptions}
+            className="max-md:hidden"
+          />
+          <Picker
+            label="Sample"
+            value={sample.id}
+            onChange={choose}
+            options={sampleOptions}
+            className="shrink md:hidden"
+          />
+          <Picker
+            label="Theme"
+            value={theme}
+            onChange={setTheme}
+            options={themeOptions}
+            textClassName="max-sm:sr-only"
+            className="lg:hidden"
+          />
+          <div className="flex-1 max-lg:hidden" />
+          {paneSwitch}
+          <Segmented
+            label="Theme"
+            value={theme}
+            onChange={setTheme}
+            options={themeOptions}
+            className="max-lg:hidden"
+          />
+          <button
+            type="button"
+            aria-label="Reset the sample"
+            title="Reset"
+            onClick={() => load(sample)}
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-foreground"
+          >
+            <RotateCcw className="size-4" strokeWidth={1.75} />
+          </button>
         </div>
-      ) : null}
+      ) : (
+        <div className="flex shrink-0 justify-center border-b px-3 py-2.5 lg:hidden">
+          {paneSwitch}
+        </div>
+      )}
 
       <div
         className={
@@ -428,19 +552,12 @@ export function LiveEditor({ full = false }: { full?: boolean }) {
             (pane === 'formatted' ? '' : 'max-lg:hidden')
           }
         >
-          <div
-            className={
-              'flex h-11 shrink-0 items-center justify-between px-5 sm:px-7 ' +
-              (full ? 'max-lg:hidden' : '')
-            }
-          >
-            <span className="text-xs font-medium text-fd-muted-foreground max-lg:hidden">
+          <div className="flex h-11 shrink-0 items-center px-5 max-lg:hidden sm:px-7">
+            <span className="text-xs font-medium text-fd-muted-foreground">
               Formatted
             </span>
-            {paneSwitch}
           </div>
           <div
-            data-full={full ? '' : undefined}
             className={
               'inkkit-live min-h-0 flex-1 ' +
               (failed ? 'hidden' : ready ? '' : 'invisible')
@@ -466,11 +583,11 @@ export function LiveEditor({ full = false }: { full?: boolean }) {
             (pane === 'markdown' ? '' : 'max-lg:hidden')
           }
         >
-          <div className="flex h-11 shrink-0 items-center justify-between gap-2 px-4">
+          <div className="flex h-11 shrink-0 items-center gap-3 ps-5 pe-3 lg:ps-4">
             <span className="text-xs font-medium text-fd-muted-foreground max-lg:hidden">
               Markdown
             </span>
-            {paneSwitch}
+            <Status change={change} />
             <span className="ms-auto">
               <CopyButton text={markdown} />
             </span>
