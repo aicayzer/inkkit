@@ -2,7 +2,7 @@
 
 The development playground is an internal fixture and inspection tool. It uses the public facade and reusable controlled image adapters. It is not a separate showcase or a client app, and its automation helpers are not package exports.
 
-The playground on the documentation site's home page is separate: it is `site/src/components/playground.tsx`, built into the site from this repository's package.
+The playground on the documentation site is separate: it is `site/src/components/live-editor.tsx`, built into the site from this repository's package.
 
 ```sh
 pnpm dev
@@ -15,7 +15,7 @@ Vite prints the local URL; it does not open a browser. The build produces the si
 
 **Theme** selects **Default styles**, **Standard**, **Calm** or **Essential**. Default styles keeps the base stylesheet appearance for existing regression checks; it is not a fourth preset. **Appearance** selects System, Light or Dark. The controls change only CSS attributes and public tokens, preserving the mounted editors, document bytes, revision and undo history. Both editors receive the same preview when the second editor is enabled.
 
-The official documentation playground uses the same package CSS, with Standard selected initially. It keeps its own small set of host controls: editing actions, Formatted and Source views, Theme, and Focus. Its colour scheme follows the documentation site. The homepage preview has Formatted and Source views and an Open playground link.
+The official documentation playground uses the same package CSS, with Standard selected initially. It keeps its own small set of host controls: a sample picker, Formatted and Markdown views, Theme and Reset. The Markdown view shows the text the editor saves and marks the lines the last edit rewrote. Its colour scheme follows the documentation site. The landing page shows the same editor in a window of fixed height, with an Open the Playground link.
 
 ## Reproducible fixtures
 

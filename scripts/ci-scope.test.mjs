@@ -24,8 +24,8 @@ test('prose skips editor and website builds', () => {
 test('site pages and code build the site without editor tests', () => {
   assert.deepEqual(
     scope([
-      'site/content/docs/quickstart.mdx',
-      'site/src/components/playground.tsx',
+      'site/content/docs/docs/quickstart.mdx',
+      'site/src/components/live-editor.tsx',
       'site/scripts/reference.mjs',
     ]),
     { ...none, site: true },
