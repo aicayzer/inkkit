@@ -221,7 +221,7 @@ const tokenGroups = [
   {
     title: 'Wiki links',
     about:
-      'Wiki links, found and missing. Each part of the look has its own token.',
+      'Wiki links, found and missing, and their icon. They follow the accent color, not the link tokens.',
     match: /^--inkkit-wiki-link-/,
   },
   {

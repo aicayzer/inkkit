@@ -1,11 +1,11 @@
 ---
 title: Markdown support
-description: Which Markdown InkKit draws as formatted text and which stays editable source, what saving keeps byte for byte, and when an edit is refused.
+description: Which Markdown InkKit draws as formatted text and which stays editable source, what saving keeps byte for byte, when an edit is refused, and what a conversion to or from RTF loses.
 job: A developer checks how InkKit shows, saves and converts each kind of Markdown their documents hold.
 kind: reference
 ---
 
-Look up how formatted mode shows each kind of Markdown, what saving keeps as written, and what a conversion between Markdown and RTF loses. InkKit draws CommonMark, GitHub Flavored Markdown and common extensions. Anything else stays in the document as literal source the person can edit, and saves exactly as written.
+InkKit draws CommonMark, GitHub Flavored Markdown and common extensions. Anything else stays in the document as literal source the person can edit, and saves exactly as written.
 
 Here the first line is formatted, and the HTML block stays source:
 
@@ -68,7 +68,7 @@ Highlighting uses highlight.js language names, such as `csharp`, `cpp`, `shell` 
 
 ## What saving keeps
 
-An unedited document saves byte for byte, and an edit rewrites only the blocks it touches ([an example](/docs/load-and-save#what-an-edit-rewrites)).
+[What an edit rewrites](/docs/load-and-save#what-an-edit-rewrites) shows these rules on an example.
 
 ### Stays as written
 
@@ -88,7 +88,7 @@ A new block, or an edit its own source can't express, is written in canonical fo
 
 ## Refused edits
 
-In formatted mode, InkKit writes the Markdown for every edit and reads it back before showing it. If the result reads as a different document, InkKit refuses the edit with `preservation`, and the document, selection, revision and undo history stay as they were. Who made the edit decides where the refusal arrives:
+In formatted mode, InkKit writes the Markdown for every edit and reads it back before showing it. If the result reads as a different document, InkKit refuses the edit with `preservation`, and the document, selection, revision and undo history stay as they were. No `changed` event is sent. Who made the edit decides where the refusal arrives:
 
 | The edit came from | The refusal arrives as |
 | --- | --- |

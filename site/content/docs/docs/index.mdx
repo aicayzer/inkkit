@@ -1,35 +1,11 @@
 ---
 title: Overview
-description: What InkKit is, what it does and what your app does, and which page to read for each job.
-job: A developer or agent learns what InkKit does and which page covers their job.
+description: See what InkKit handles inside the editor and what your app builds around it, with the page for each job.
+job: A developer learns which parts of an editor InkKit handles for their app.
 kind: concept
 ---
 
-InkKit is a Markdown editor for web pages and for apps that host a web view. People edit formatted text, and your app saves Markdown that changes only where they edited.
-
-## Mount, load and save
-
-A working editor that keeps a note in `localStorage`, saved as written after every change:
-
-```ts
-import { InkKitEditor } from '@withmarfa/inkkit'
-import '@withmarfa/inkkit/style.css'
-
-const editor = await InkKitEditor.mount(
-  document.getElementById('editor')!,
-  { changed: () => localStorage.setItem('note', editor.snapshot(1).text) },
-  { keymap: { bold: ['Mod-b'], italic: ['Mod-i'] } },
-)
-
-editor.loadDocument({
-  documentId: 'note',
-  generation: 1,
-  format: 'md',
-  text: localStorage.getItem('note') ?? '',
-})
-```
-
-The [Quickstart](/docs/quickstart) builds this step by step and makes the save wait while someone is still composing text. InkKit is before 1.0, so [pin an exact version](/docs/compatibility#versions).
+InkKit is a Markdown editor for web pages and for apps that host a web view. People edit formatted text, and your app saves Markdown that changes only where they edited. The [Quickstart](/docs/quickstart) builds a working editor. InkKit is before 1.0, so [pin an exact version](/docs/compatibility#versions).
 
 ## What InkKit does and what your app does
 
@@ -48,15 +24,11 @@ If two apps would build a need the same way without storage or platform knowledg
 - **Collaboration.** One editor holds one document, edited by one person.
 - **Plugins.** InkKit is built on [Milkdown](https://milkdown.dev) and [ProseMirror](https://prosemirror.net) but loads none of your plugins or node types.
 - **Framework components.** For React or Vue, write a small wrapper: mount in an effect and await `destroy()` when the component goes away.
-- **File conversion.** Your app reads and writes files and converts between RTF and InkKit's JSON form ([Formats](/docs/formats)).
+- **File conversion.** Your app converts RTF files to and from InkKit's JSON form; on Apple platforms the `InkKitRTF` Swift package does it ([Formats](/docs/formats)).
 
-## Where to go
+## Next steps
 
 - **Host InkKit in a native app:** [Embed in a web view](/docs/web-view).
-- **Save without losing a person's text:** [Load and save](/docs/load-and-save).
-- **Show images, files and wiki links:** [Storage](/docs/storage).
-- **Build a toolbar, shortcuts or a find bar:** [Controls](/docs/controls).
-- **Match your app's look and language:** [Appearance](/docs/appearance).
 - **Handle a failure by its code:** [Errors](/reference/errors).
 - **Look up a method or option:** [Editor API](/reference/editor).
 

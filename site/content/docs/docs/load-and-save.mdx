@@ -1,7 +1,7 @@
 ---
 title: Load and save documents
 sidebar_label: Load and save
-description: How a document moves from load to save to close, what an edit rewrites in the saved Markdown, and how generations keep a late call away from the wrong document.
+description: The rules that keep your app from losing or overwriting a person's text, from load to save to close.
 job: A host developer learns the rules that keep their app from losing or overwriting a person's text.
 kind: concept
 ---
@@ -87,7 +87,7 @@ Some __important__ *text*.
 
 The heading, the blank lines and the `*` bullets stay. The edited paragraph keeps `__important__` and writes only the new italic, in canonical form. [What saving keeps](/reference/markdown#what-saving-keeps) lists every case.
 
-InkKit reads back the Markdown of every formatted edit before it shows it. An edit that would save as a different document is refused with `preservation`, and nothing changes; the person can still make it in source mode. [Refused edits](/reference/markdown#refused-edits) says where the refusal reaches your app.
+An edit that would save as a different document is refused with `preservation` and changes nothing. [Refused edits](/reference/markdown#refused-edits) says where the refusal reaches your app.
 
 ## Generations name loads
 
