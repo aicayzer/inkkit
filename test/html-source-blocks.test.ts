@@ -100,3 +100,21 @@ test('an HTML block never becomes elements', () =>
       expect(quiet(root)).toBeGreaterThan(0)
     },
   ))
+
+test('the quiet mark follows its block through edits and caret moves', () =>
+  note(
+    'Intro text.\n\n<Tip>\n\nOutro.\n\n> <div>\n',
+    ({ editor, root, caretAfter }) => {
+      expect(quiet(root)).toBe(1)
+      caretAfter('Outro')
+      expect(quiet(root)).toBe(1)
+      caretAfter('Intro')
+      editor.insertText(' longer', 1)
+      expect(quiet(root)).toBe(1)
+      expect(root.querySelector('.inkkit-html-source')?.textContent).toBe(
+        '<Tip>',
+      )
+      editor.undo(1)
+      expect(quiet(root)).toBe(1)
+    },
+  ))
