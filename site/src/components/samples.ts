@@ -83,7 +83,7 @@ Inline code like \`loadDocument()\` reads as code, and a fenced block keeps its 
 const diagram = `# How a note is saved
 
 \`\`\`mermaid
-flowchart LR
+flowchart TD
   Open[Open a note] --> Edit
   Edit --> Changed{Changed?}
   Changed -- Yes --> Save[Rewrite those blocks]

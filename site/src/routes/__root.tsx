@@ -5,7 +5,12 @@ import {
   Scripts,
 } from '@tanstack/react-router'
 import { RootProvider } from 'fumadocs-ui/provider/tanstack'
-import { Analytics, PointerFocus, translations } from '@withmarfa/docs-kit'
+import {
+  Analytics,
+  PointerFocus,
+  SearchDialog,
+  translations,
+} from '@withmarfa/docs-kit'
 import appCss from '@/styles/app.css?url'
 import { appName } from '@/lib/shared'
 
@@ -37,7 +42,19 @@ export const Route = createRootRoute({
         <HeadContent />
       </head>
       <body className="flex min-h-screen flex-col">
-        <RootProvider i18n={{ translations }}>
+        <RootProvider
+          i18n={{ translations }}
+          search={{
+            SearchDialog,
+            links: [
+              ['Quickstart', '/docs/quickstart'],
+              ['Load and save', '/docs/load-and-save'],
+              ['Embed in a web view', '/docs/web-view'],
+              ['Editor API', '/reference/editor'],
+              ['Errors', '/reference/errors'],
+            ],
+          }}
+        >
           <Outlet />
         </RootProvider>
         <Scripts />
