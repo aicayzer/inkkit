@@ -181,3 +181,48 @@ test('undo and redo of a split restore the same bytes', () =>
       expect(editor.snapshot().text).toBe(split)
     },
   ))
+
+// A definition inside a block InkKit keeps as source still gives its label a
+// meaning when the document is read again, so the brackets stay escaped.
+const insideLiterals: Array<[string, string]> = [
+  ['a quote', 'Intro then \\[S1] more words.\n\n> [S1]: /x\n> <div>y</div>\n'],
+  [
+    'a list item',
+    'Intro then \\[S1] more words.\n\n- [S1]: /x\n  <div>y</div>\n',
+  ],
+  ['a list', 'Intro then \\[S1] more words.\n\n- [S1]: /x\n- <div>y</div>\n'],
+  [
+    'a quote with an indent and different case',
+    'Intro then \\[S1] more words.\n\n>   [s1]: /x\n> <div>y</div>\n',
+  ],
+]
+
+for (const [name, source] of insideLiterals)
+  test(`brackets with a definition of the same label inside ${name} kept as source stay escaped`, () =>
+    note(source, ({ editor, caretAfter, reopen, errors }) => {
+      caretAfter('then')
+      editor.keyDown({ key: 'Enter' }, 1)
+      expect(errors).toEqual([])
+      const text = editor.snapshot().text
+      expect(text.startsWith('Intro then\n\n')).toBe(true)
+      expect(text).toContain('\\[S1]')
+      expect(text.endsWith(source.slice(source.indexOf('\n\n') + 2))).toBe(true)
+      expect(reopen()).toBe(text)
+    }))
+
+const insideQuote = '> [S2]: /x\n> <div>y</div>\n'
+
+test('brackets stay plain beside a block kept as source that defines another label', () =>
+  note(
+    `Intro then [S1] more words.\n\n${insideQuote}`,
+    ({ editor, caretAfter, reopen, errors }) => {
+      caretAfter('then')
+      editor.keyDown({ key: 'Enter' }, 1)
+      expect(errors).toEqual([])
+      const text = editor.snapshot().text
+      expect(withoutEncodedSpace(text)).toBe(
+        `Intro then\n\n[S1] more words.\n\n${insideQuote}`,
+      )
+      expect(reopen()).toBe(text)
+    },
+  ))

@@ -22,6 +22,25 @@ function decoded(piece: string): string {
   return piece
 }
 
+// Blocks kept as source can hold a definition too, which still gives its label
+// a meaning when the document is read again. Their text is scanned for a
+// label after any quote marker, list marker or indent; a line that might be a
+// definition counts as one, because an escape that is not needed costs less
+// than a link that forms.
+const containerPrefix =
+  /^(?:[ \t]*(?:>|(?:[-+*]|\d{1,9}[.)])(?=[ \t]|$)))*[ \t]*/
+const definitionLabel = /^\[((?:[^[\]\\]|\\[\s\S])+)\]:/gm
+
+function addLiteralLabels(text: string, into: Set<string>) {
+  if (!text.includes(']:')) return
+  const stripped = text
+    .split(/\r\n|\r|\n/)
+    .map((line) => line.replace(containerPrefix, ''))
+    .join('\n')
+  for (const match of stripped.matchAll(definitionLabel))
+    into.add(normaliseLabel(match[1]!))
+}
+
 // The definitions that can give a label a meaning: those in the tree being
 // written and those in the document being saved, which a block written alone
 // does not hold. Each is read once something needs it.
@@ -37,13 +56,23 @@ function defined(label: string): boolean {
     const visit = (node: Nodes) => {
       if (node.type === 'definition')
         treeLabels!.add(normaliseLabel(node.identifier))
+      else if (node.type === 'inkkitLiteral')
+        addLiteralLabels(String(node.value ?? ''), treeLabels!)
       else if ('children' in node) node.children.forEach(visit)
     }
     if (tree) visit(tree)
   }
   if (treeLabels.has(key)) return true
   if (!saved) return false
-  savedLabels ??= new Set(referenceDefinitions(saved).keys())
+  if (!savedLabels) {
+    const labels = new Set(referenceDefinitions(saved).keys())
+    saved.descendants((node) => {
+      if (node.type.name === 'literal_markdown')
+        addLiteralLabels(node.textContent, labels)
+      return !node.isTextblock
+    })
+    savedLabels = labels
+  }
   return savedLabels.has(key)
 }
 
