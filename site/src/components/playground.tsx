@@ -91,6 +91,10 @@ export function Playground() {
         root.current,
         {
           changed() {},
+          // InkKit draws a code block's Copy button only when the host can copy.
+          copy(text) {
+            void navigator.clipboard?.writeText(text).catch(() => {})
+          },
           commandStateChanged(state) {
             setView(state.mode)
           },
