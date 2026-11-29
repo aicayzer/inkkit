@@ -9,7 +9,7 @@ Use the `-light` files on light backgrounds and the `-dark` files on dark backgr
 
 The palette is neutral: `#171717` ink, `#F5F5F5` light lettering, and `#FAFAFA` light banner background. The dark banner uses `#171717`. Do not add cream or blue accents.
 
-These PNGs preserve the supplied artwork and its transparency. They are raster exports, not editable type or vector masters. Use the same file for each placement rather than redrawing the letters. The wordmark reads **Inkkit**; the package remains `@aicayzer/inkkit`.
+These PNGs preserve the supplied artwork and its transparency. They are raster exports, not editable type or vector masters. Use the same file for each placement rather than redrawing the letters. The artwork spells the name **Inkkit**, with a lowercase second k. Prose spells it InkKit, and the package is `@withmarfa/inkkit`.
 
 ## Documentation styling
 
