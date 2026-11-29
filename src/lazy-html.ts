@@ -14,19 +14,31 @@ const lazyTag = (html: Html) => continuesParagraph(html.value)
 
 function join(paragraph: Paragraph, html: Html) {
   const last = paragraph.children.at(-1)
-  const start = html.position!.start
+  // commonmark.js puts the spaces before the tag in the text, so the tag
+  // itself is the same `<u>` or `</sup>` that marks are paired from.
+  const indent = /^[ \t]*/.exec(html.value)![0]
+  const at = html.position!.start
+  const start = {
+    ...at,
+    column: at.column + indent.length,
+    offset: at.offset === undefined ? undefined : at.offset + indent.length,
+  }
   if (last?.type === 'text') {
-    last.value += '\n'
+    last.value += '\n' + indent
     if (last.position) last.position = { ...last.position, end: start }
   } else if (last?.type !== 'break') {
     const text: Text = {
       type: 'text',
-      value: '\n',
+      value: '\n' + indent,
       position: { start: paragraph.position!.end, end: start },
     }
     paragraph.children.push(text)
   }
-  paragraph.children.push({ ...html, value: html.value.trimEnd() })
+  paragraph.children.push({
+    ...html,
+    value: html.value.trim(),
+    position: { start, end: html.position!.end },
+  })
   paragraph.position = {
     ...paragraph.position!,
     end: html.position!.end,
