@@ -2,7 +2,7 @@
 
 ## YAML reader chunk, 29 November 2026
 
-Reading front matter as properties needs the `yaml` package, which Inkkit now loads as its own chunk the first time a document with YAML front matter is shown as properties. `pnpm build` on an Apple M4 running macOS 27.0 printed these sizes for `dist/chunks`, before (`d9426aa`) and after the change. The bundler also moved shared Milkdown and ProseMirror code into a `lib` chunk that `core` imports, so the comparison is of the chunks every host loads.
+Reading front matter as properties needs the `yaml` package, which InkKit now loads as its own chunk the first time a document with YAML front matter is shown as properties. `pnpm build` on an Apple M4 running macOS 27.0 printed these sizes for `dist/chunks`, before (`d9426aa`) and after the change. The bundler also moved shared Milkdown and ProseMirror code into a `lib` chunk that `core` imports, so the comparison is of the chunks every host loads.
 
 | Chunk                           |          Before, raw / gzip |           After, raw / gzip |
 | ------------------------------- | --------------------------: | --------------------------: |
