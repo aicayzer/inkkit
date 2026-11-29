@@ -680,6 +680,7 @@ export interface CommandState extends DocumentVersion {
     insertFootnote: boolean
     editReferenceDefinition: boolean
     format: Record<FormatCommand, boolean>
+    /** Whether `table(command)` applies at the selection now, for every command. */
     table: Record<TableCommand, boolean>
     moveBlockUp: boolean
     moveBlockDown: boolean
@@ -701,7 +702,8 @@ export interface EditorEvents<F extends DocumentFormat = TextDocumentFormat> {
   linkMenu?(link: LinkMenuTarget, point: ClientPoint): void
   /** The Copy button on a code block was clicked. Without this handler, no button is drawn. */
   copy?(text: string): void
-  /** A failure that no call is waiting for, such as one in an edit the person made. */
+  /** A failure that no call is waiting for, such as one in an edit the person made, or a step of
+   *  `destroy` that failed. */
   error?(error: InkKitError): void
   /** The person copied or cut a selection that holds an image or a diagram. Resolve after the
    *  native clipboard write succeeds; a cut removes the selection only then. */

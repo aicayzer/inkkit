@@ -477,7 +477,8 @@ export interface FindSession {
   /** Sets the query, highlights its matches and selects one. A new query selects the first match
    *  at or after the selection, or the last one before it with `direction: 'previous'`. With the
    *  same query, the selection moves to the next or previous match and wraps at the ends; without
-   *  a direction, a selection on a match stays there. Returns whether there is a match. */
+   *  a direction, a selection on a match stays there. Returns whether there is a match. Throws
+   *  `invalid-argument` for any `direction` but `next`, `previous`, `null` or omitted. */
   find(
     query: string,
     options?: { direction?: 'next' | 'previous' },
@@ -502,7 +503,8 @@ export interface FindSession {
   ): number
   /** Clears the query and the highlights. */
   clear(expectedGeneration?: number): void
-  /** Stops the session: it clears the highlights and its handler is not called again. */
+  /** Stops the session: it clears the highlights and its handler is not called again. Closing
+   *  twice, or after the editor is destroyed, does nothing. */
   close(): void
 }
 /** A rectangle in CSS pixels in the web view's client coordinate space. */
@@ -622,7 +624,7 @@ export interface Heading extends Readonly<DocumentVersion> {
   readonly level: number
   readonly text: string
 }
-/** A command for `table`. `insert` makes a table; the others work on the table at the selection. */
+/** A command for `table`. `insert` makes a table where the selection is not in one; the others work on the table at the selection. */
 export type TableCommand =
   | 'insert'
   | 'addRowBefore'
