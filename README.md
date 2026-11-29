@@ -15,12 +15,12 @@ A Markdown editor for web pages and for apps that host a web view. People edit f
 ## Get started
 
 ```sh
-npm install @aicayzer/inkkit
+npm install @withmarfa/inkkit
 ```
 
 ```ts
-import { InkKitEditor } from '@aicayzer/inkkit'
-import '@aicayzer/inkkit/style.css'
+import { InkKitEditor } from '@withmarfa/inkkit'
+import '@withmarfa/inkkit/style.css'
 
 const editor = await InkKitEditor.mount(document.getElementById('editor')!, {
   changed() {},
@@ -41,7 +41,7 @@ const { text } = editor.snapshot(1)
 
 ## Documentation
 
-[inkkit.cyzr.me](https://inkkit.cyzr.me) covers how Inkkit works, compatibility, integration guides and the API reference.
+[inkkit.withmarfa.com](https://inkkit.withmarfa.com) covers how Inkkit works, compatibility, integration guides and the API reference.
 
 ## License
 

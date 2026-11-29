@@ -1,6 +1,6 @@
 # Inkkit
 
-Inkkit is an MIT TypeScript Markdown editor for the web and for apps that host a web view, published to npm as `@aicayzer/inkkit`. It is built on Milkdown and ProseMirror. Native apps bundle it into one offline page in a `WKWebView`; each app is a separate repository.
+Inkkit is an MIT TypeScript Markdown editor for the web and for apps that host a web view, published to npm as `@withmarfa/inkkit`. It is built on Milkdown and ProseMirror. Native apps bundle it into one offline page in a `WKWebView`; each app is a separate repository.
 
 Checks, CI lanes and releases are in [development](docs/maintainers/development.md) and [releasing](docs/maintainers/releasing.md). This file holds the rules those pages do not.
 
@@ -27,7 +27,7 @@ To place a new case: if two hosts would build it the same way and it needs no st
 
 ## Rules that follow from the boundary
 
-- Keep native storage, app names and app UI out of the facade. Hosts import only the documented entries in `package.json` `exports`: `@aicayzer/inkkit`, `@aicayzer/inkkit/core` and the stylesheets. Internal classes and markup are not a styling API.
+- Keep native storage, app names and app UI out of the facade. Hosts import only the documented entries in `package.json` `exports`: `@withmarfa/inkkit`, `@withmarfa/inkkit/core` and the stylesheets. Internal classes and markup are not a styling API.
 - The package bundles every runtime dependency, so hosts run the tree Inkkit tested. A dependency update is a lockfile change in a pull request ([dependencies](docs/maintainers/development.md#dependencies)).
 - Keep image and file references opaque. Never infer a storage path, fetch from the network or export a private display URL.
 - Everything runs offline from one bundled page. Prefer maintained libraries that bundle offline and do not rewrite source. Only the main entry (`src/index.ts`, through `src/pele.ts`) registers Pele and DOMPurify; the `core` entry must bundle without either.

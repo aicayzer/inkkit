@@ -47,4 +47,4 @@ jobs:
           node --version
           npm --version
           version="${GITHUB_REF_NAME#v}"
-          npm publish "./release/$version/aicayzer-inkkit-$version.tgz" --access public --provenance
+          npm publish "./release/$version/withmarfa-inkkit-$version.tgz" --access public --provenance

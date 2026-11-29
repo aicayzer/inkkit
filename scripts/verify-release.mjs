@@ -38,9 +38,9 @@ try {
     throw new Error('Tested archive does not match its package evidence')
 
   const metadata = await (
-    await download(`https://registry.npmjs.org/@aicayzer%2finkkit/${version}`)
+    await download(`https://registry.npmjs.org/@withmarfa%2finkkit/${version}`)
   ).json()
-  if (metadata.name !== '@aicayzer/inkkit' || metadata.version !== version)
+  if (metadata.name !== '@withmarfa/inkkit' || metadata.version !== version)
     throw new Error('Unexpected registry package version')
   const tarballUrl = new URL(metadata.dist.tarball)
   if (

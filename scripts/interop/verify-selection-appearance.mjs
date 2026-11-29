@@ -51,7 +51,7 @@ writeFileSync(
   config,
   `import {defineConfig} from ${JSON.stringify(join(root, 'node_modules/vite/dist/node/index.js'))};
 import {viteSingleFile} from ${JSON.stringify(join(root, 'node_modules/vite-plugin-singlefile/dist/esm/index.js'))};
-export default defineConfig({root:${JSON.stringify(fixture)},plugins:[viteSingleFile()],resolve:{alias:[{find:'@aicayzer/inkkit/core',replacement:${JSON.stringify(join(unpack, 'package/dist/core.js'))}},{find:'@aicayzer/inkkit/style.css',replacement:${JSON.stringify(join(unpack, 'package/dist/style.css'))}}]},build:{target:'safari26',modulePreload:false,cssCodeSplit:false}});`,
+export default defineConfig({root:${JSON.stringify(fixture)},plugins:[viteSingleFile()],resolve:{alias:[{find:'@withmarfa/inkkit/core',replacement:${JSON.stringify(join(unpack, 'package/dist/core.js'))}},{find:'@withmarfa/inkkit/style.css',replacement:${JSON.stringify(join(unpack, 'package/dist/style.css'))}}]},build:{target:'safari26',modulePreload:false,cssCodeSplit:false}});`,
 )
 run(join(root, 'node_modules/.bin/vite'), ['build', '--config', config])
 const bundle = join(fixture, 'dist/index.html')

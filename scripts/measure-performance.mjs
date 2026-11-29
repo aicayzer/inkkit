@@ -21,7 +21,7 @@ execFileSync(
 const bundle = join(consumer, 'dist/index.html')
 const version = JSON.parse(
   await readFile(
-    join(consumer, 'node_modules/@aicayzer/inkkit/package.json'),
+    join(consumer, 'node_modules/@withmarfa/inkkit/package.json'),
     'utf8',
   ),
 ).version
