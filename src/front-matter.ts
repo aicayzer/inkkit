@@ -430,11 +430,18 @@ export function frontMatter(runtime: FrontMatterRuntime) {
       if (!view || view.composing || !reader || !runtime.active()) return
       const plugin = frontMatterKey.getState(view.state)
       if (plugin?.display !== 'properties' || plugin.ready) return
-      view.dispatch(
-        view.state.tr
-          .setMeta(frontMatterKey, {})
-          .setMeta('addToHistory', false),
-      )
+      try {
+        view.dispatch(
+          view.state.tr
+            .setMeta(frontMatterKey, {})
+            .setMeta('addToHistory', false),
+        )
+      } catch (error) {
+        fail(
+          'The front matter could not be shown as properties, so it shows as source',
+          error,
+        )
+      }
     }
 
     const request = () => {
@@ -450,14 +457,7 @@ export function frontMatter(runtime: FrontMatterRuntime) {
           pending = false
           // Properties are read from the document as it is now, so a document or a
           // preference that changed meanwhile draws nothing for the old one.
-          try {
-            redraw()
-          } catch (error) {
-            fail(
-              'The front matter could not be shown as properties, so it shows as source',
-              error,
-            )
-          }
+          redraw()
         },
         (error: unknown) => {
           pending = false

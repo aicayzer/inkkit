@@ -496,8 +496,8 @@ export interface DisplayPreferences {
    *  shows that way, so front matter shows as source until the reader has loaded. The list then
    *  replaces it without a change to the document, its revision, history or snapshot. It waits
    *  while the caret is in the block and during a text composition, and appears when the caret
-   *  leaves or the composition ends. YAML that is not a readable mapping, or that expands to more
-   *  than 5,000 values through aliases, stays as source. A reader that fails to load leaves the
+   *  leaves or the composition ends. YAML that is not a readable mapping, or that holds more than
+   *  5,000 values (each alias counts as the values it expands to), stays as source. A reader that fails to load leaves the
    *  front matter as source and reports one `InkKitError` with the code `internal` to
    *  `events.error`, with the failure as its `cause`. The editor stays fully usable, and the next
    *  document or display preference tries the reader again. */
