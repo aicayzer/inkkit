@@ -69,6 +69,7 @@ import {
   undoTypedRule,
   quoteBackspace,
   calloutEnter,
+  lazyTagEnter,
   taskItemEnter,
   listItemEnter,
   listItemBackspace,
@@ -220,6 +221,7 @@ export async function createMilkdownEditor(
     .use(taskListPlugin((operation) => runtime.mutate(operation)))
     .use(undoTypedRule)
     .use(quoteBackspace)
+    .use(lazyTagEnter)
     .use(calloutEnter)
     .use(literalEnter)
     .use(htmlSourceBlocks)

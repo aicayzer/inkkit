@@ -21,6 +21,7 @@ import { liftListItem, splitListItem } from '@milkdown/kit/prose/schema-list'
 import { $prose } from '@milkdown/kit/utils'
 import { textInputPlugin } from './text-input'
 import { formatInput } from './format-input'
+import { continuesParagraph } from './html-syntax'
 
 const quotes = new Set(['blockquote', 'inkkit_callout'])
 
@@ -79,6 +80,43 @@ export const quoteBackspace = $prose(() =>
       if (!range || target == null) return false
       dispatch?.(liftQuote(state, range, target).scrollIntoView())
       return true
+    },
+  }),
+)
+
+// A tag alone on the line after a paragraph's text belongs to that paragraph. Split before it, the
+// new paragraph would begin with the tag, which Markdown reads as an HTML block. Enter at the end
+// of the text before such tag lines goes after them, so the tags stay with the paragraph they
+// continue.
+export const lazyTagEnter = $prose(() =>
+  keymap({
+    Enter: (state, dispatch, view) => {
+      const { $from, empty } = state.selection
+      const paragraph = $from.parent
+      if (!empty || paragraph.type.name !== 'paragraph') return false
+      const after = paragraph.content.cut($from.parentOffset)
+      let tagLines = 0
+      let expecting: 'break' | 'tag' = 'break'
+      let valid = after.childCount > 0
+      after.forEach((child) => {
+        if (expecting === 'break') {
+          valid &&= child.type.name === 'hardbreak'
+          expecting = 'tag'
+        } else if (child.isText && !/\S/.test(child.text!)) {
+          // The spaces before the tag.
+        } else {
+          valid &&=
+            child.type.name === 'html' &&
+            continuesParagraph(String(child.attrs.value))
+          expecting = 'break'
+          tagLines++
+        }
+      })
+      if (!valid || !tagLines || expecting !== 'break') return false
+      view?.dispatch(
+        state.tr.setSelection(TextSelection.create(state.doc, $from.end())),
+      )
+      return false
     },
   }),
 )
