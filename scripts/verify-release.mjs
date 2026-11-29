@@ -2,10 +2,11 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { createHash } from 'node:crypto'
 import { gunzipSync } from 'node:zlib'
+import { releaseVersion } from './check-release-source.mjs'
 import { checkConsumer, runtimeChecks, sha256 } from './test-package.mjs'
 
 const [version, testedPath, ciPath] = process.argv.slice(2)
-if (!/^\d+\.\d+\.\d+$/.test(version ?? '') || !testedPath || !ciPath) {
+if (!releaseVersion.test(version ?? '') || !testedPath || !ciPath) {
   throw new Error(
     'Usage: node scripts/verify-release.mjs VERSION TESTED_ARCHIVE CI_ARCHIVE',
   )

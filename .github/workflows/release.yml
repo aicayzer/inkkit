@@ -10,6 +10,8 @@ concurrency:
 jobs:
   tag:
     runs-on: ubuntu-latest
+    outputs:
+      dist_tag: ${{ steps.source.outputs.dist_tag }}
     steps:
       # Full history includes main and any explicit maintenance release branch.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -17,7 +19,10 @@ jobs:
           fetch-depth: 0
       - name: Check the tag names the package version
         run: node -e "const p=require('./package.json');if(process.env.GITHUB_REF_NAME!=='v'+p.version){console.error('::error::Tag '+process.env.GITHUB_REF_NAME+' does not match package.json version '+p.version);process.exit(1)}"
+      # Also decides the npm dist-tag: a prerelease is next, a stable version
+      # on main is latest and one from release/<version> is maintenance.
       - name: Check the release source
+        id: source
         run: node scripts/check-release-source.mjs
 
   checks:
@@ -43,11 +48,14 @@ jobs:
         with:
           node-version: '26'
       - name: Publish through npm trusted publishing
+        env:
+          DIST_TAG: ${{ needs.tag.outputs.dist_tag }}
         run: |
           node --version
           npm --version
+          case "$DIST_TAG" in
+            latest | next | maintenance) ;;
+            *) echo "::error::Unexpected dist-tag '$DIST_TAG'"; exit 1 ;;
+          esac
           version="${GITHUB_REF_NAME#v}"
-          # npm refuses a prerelease without a dist-tag; keep it off latest.
-          dist_tag=latest
-          case "$version" in *-*) dist_tag=next ;; esac
-          npm publish "./release/$version/withmarfa-inkkit-$version.tgz" --access public --provenance --tag "$dist_tag"
+          npm publish "./release/$version/withmarfa-inkkit-$version.tgz" --access public --provenance --tag "$DIST_TAG"

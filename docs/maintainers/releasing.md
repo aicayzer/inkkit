@@ -20,7 +20,7 @@ These checks live in the tagged commit's own `release.yml`, and two settings out
 
 ### Focused maintenance releases
 
-When `main` already contains features excluded from an authorized maintenance release, create `release/<version>` from the last published version. Merge only the reviewed correction, regression coverage, release metadata and required release tooling through a green pull request into that branch. The release tag must point to its exact tip. All normal CI, native verification, package-integrity and trusted-publishing gates still apply. Forward-port the correction and any release-tooling changes to `main` through a separate reviewed pull request so subsequent releases retain the fix. Keep future feature milestones separate from the maintenance version.
+When `main` already contains features excluded from an authorized maintenance release, create `release/<version>` from the last published version. Merge only the reviewed correction, regression coverage, release metadata and required release tooling through a green pull request into that branch. The release tag must point to its exact tip. All normal CI, native verification, package-integrity and trusted-publishing gates still apply. Forward-port the correction and any release-tooling changes to `main` through a separate reviewed pull request so subsequent releases retain the fix. Keep future feature milestones separate from the maintenance version. The tag job picks the npm dist-tag: a stable version on `main` publishes as `latest`, one from `release/<version>` as `maintenance` so it never moves `latest` back, and a prerelease as `next`.
 
 ### Every release
 
