@@ -113,7 +113,7 @@ if (converted.format === 'rtf') {
 
 **Tell the person what was lost before you save over the original.** Each entry in `lost` names a kind of content the conversion couldn't keep and how many places lost it. [Markdown support](/reference/markdown#what-a-conversion-loses) lists every code.
 
-Converting to the same format returns a copy, and your app converts TXT. The call throws what `snapshot()` throws, `invalid-argument` for any other pair or a format you didn't offer, and `preservation` when the result can't be saved, such as a table too large for RTF.
+Converting to the same format returns a copy. The call throws what `snapshot()` throws, `invalid-argument` for a format you didn't offer or a conversion to or from TXT, which your app does itself, and `preservation` when the result can't be saved, such as a table too large for RTF.
 
 ## Next steps
 

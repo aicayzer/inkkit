@@ -54,7 +54,7 @@ root.remove()
 await writeFile('b.md', final.text)
 ```
 
-**If a snapshot throws, write nothing and don't count the document as saved.** The edits stay in the editor; [Errors](/reference/errors) says when to try again.
+**If a snapshot throws, write nothing and don't count the document as saved or unchanged.** The edits stay in the editor; [Errors](/reference/errors) says when to try again.
 
 ## Generations name loads
 
