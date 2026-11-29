@@ -41,7 +41,7 @@ Choose checks from the changed behavior with the table in [bounded verification]
 ## Conventions
 
 - Public-facing prose uses **InkKit**. Keep package names and API identifiers such as `InkKitEditor` and `InkKitError` unchanged. Use the [brand assets and palette](docs/images/brand/README.md).
-- `site/` is the documentation site at inkkit.withmarfa.com, written for agents first; its pages are in `site/content/docs/` and follow the [Marfa docs style guide](https://github.com/withmarfa/docs/blob/main/STYLE.md). Maintainer guides live in `docs/maintainers/` and release notes in `docs/releases/`. Give each fact one page and link to it from others.
+- `site/` is the documentation site at inkkit.withmarfa.com, written for agents first; its pages are in `site/content/docs/` and follow the [Marfa docs style guide](https://github.com/withmarfa/docs/blob/main/STYLE.md). Maintainer guides live in `docs/maintainers/` and release notes in `docs/releases/`. Give each fact one page and link to it from others. Work in `site/` also follows [`site/AGENTS.md`](site/AGENTS.md).
 - Repository prose follows the Google developer documentation style guide, in American English. Code comments explain reasons or constraints the code cannot show.
 - No personal details in the repository: no absolute paths, account names, or a real person's address or machine as test data or an example.
 - A behavior change needs a regression test that fails without it, through the public facade, including failure and untidy input: CRLF, unusual list markers, Unicode, composition, stale generations.
