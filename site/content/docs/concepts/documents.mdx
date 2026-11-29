@@ -75,7 +75,19 @@ Leaving the generation out means the current one. Across a native bridge, always
 
 ## Unsaved changes and read-only
 
-A snapshot's `dirty` compares the text with the last load, not with your last save. To show unsaved changes, keep the `generation` and `revision` you last wrote, or the new `generation` and revision 0 after a load or reload of text you read from the file. A snapshot with a different pair has unsaved changes.
+A snapshot's `dirty` compares the text with the last load, not with your last save, so it stays `true` after you save. To show unsaved changes, keep the version the file holds and compare each snapshot with it:
+
+```ts
+import type { DocumentVersion } from '@withmarfa/inkkit'
+
+// Set it after you write a snapshot, and to the new generation and revision 0
+// after you load or reload text read from the file.
+let onDisk = { generation: 1, revision: 0 }
+
+// Pass any snapshot, such as the one your changed handler receives.
+const unsaved = (snapshot: DocumentVersion) =>
+  snapshot.generation !== onDisk.generation || snapshot.revision !== onDisk.revision
+```
 
 `setEditable(false)` stops every change. Selection, copy, find, snapshots and loads still work, and calls that would edit throw `read-only`.
 

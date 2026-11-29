@@ -60,19 +60,20 @@ An RTF document has no headings, code blocks, quotes, tasks, highlights, images 
 
 ## Convert RTF on Apple platforms
 
-The `InkKitRTF` Swift package in the InkKit repository converts both ways with `RTFConverter`. Use the release that matches the npm package you bundle. Its `RichTextDocument` encodes to the JSON the editor loads, which the shim in [Embed in a web view](/guides/web-view) passes across the bridge:
+The `InkKitRTF` Swift package in the InkKit repository converts both ways with `RTFConverter`. Use the release that matches the npm package you bundle. Its `RichTextDocument` reads and writes the JSON the editor loads, which the shim in [Embed in a web view](/guides/web-view) passes across the bridge:
 
 ```swift
 import InkKitRTF
 
 // Open: RTF to the JSON the shim passes to loadDocument.
-let document = try RTFConverter.document(contentsOf: fileURL)
-let json = try JSONEncoder().encode(document)
+let json = try RTFConverter.document(contentsOf: fileURL).jsonData()
 
 // Save: the JSON of snapshot(generation).document back to RTF.
-let edited = try JSONDecoder().decode(RichTextDocument.self, from: snapshotJSON)
+let edited = try RichTextDocument(json: snapshotJSON)
 try RTFConverter.rtfData(from: edited).write(to: fileURL, options: .atomic)
 ```
+
+Use `jsonData()` and `RichTextDocument(json:)` rather than `JSONEncoder` and `JSONDecoder`: they write the canonical JSON and validate what they read.
 
 The converter never drops content. Reading throws `RTFConversionError.notRTF` or `.unreadable` for a file it can't read, and `.unsupportedContent` with each kind of content the model can't hold:
 
@@ -80,9 +81,9 @@ The converter never drops content. Reading throws `RTFConversionError.notRTF` or
 - **Tables:** merged cells (`mergedTableCells`), a table in a table (`nestedTable`), a list in a table or a table in a list (`listInTableCell`), a table over the size limits (`largeTable`) and, on iOS, any table (`table`).
 - **Text Apple's reader would show by mistake:** hidden text (`hiddenText`) and tracked deletions (`trackedChanges`).
 
-Word's cross-reference links keep their text without the link. Decoding refuses JSON with a key the model doesn't have, because writing the document again would lose it.
+Word's cross-reference links keep their text without the link.
 
-Writing throws `.invalidDocument` for a document that breaks the model's rules and `.writeFailed` when the system can't write it. iOS can't write tables, so there it throws `.unsupportedContent([.table])` for a document that holds one, including a table the person inserted.
+`RichTextDocument(json:)` and writing throw `.invalidDocument` for a document that breaks the model's rules, including JSON with a key the model doesn't have, because writing it would lose that key. Writing throws `.writeFailed` when the system can't write it. iOS can't write tables, so there it throws `.unsupportedContent([.table])` for a document that holds one, including a table the person inserted.
 
 ## Convert between Markdown and rich text
 

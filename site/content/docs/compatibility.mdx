@@ -36,7 +36,7 @@ Import from one entry throughout your app: if any module imports `@withmarfa/ink
 ## Package format
 
 - **ES modules only,** targeting ES2022. `require()` can't load it.
-- **Exported paths:** `@withmarfa/inkkit`, `@withmarfa/inkkit/core`, `@withmarfa/inkkit/style.css` and the themes under `@withmarfa/inkkit/themes/`. TypeScript declarations are included.
+- **Exported paths:** `@withmarfa/inkkit`, `@withmarfa/inkkit/core`, `@withmarfa/inkkit/style.css`, and the themes `@withmarfa/inkkit/themes/standard.css`, `calm.css` and `essential.css`. TypeScript declarations are included.
 - **Every runtime dependency is bundled,** so your dependency audit doesn't see them, and a fix in one reaches you only through an InkKit release.
 - **The page must declare UTF-8,** such as with `<meta charset="utf-8">`. Without it, WebKit can read a single-file page as Latin-1 and the script doesn't load.
 - **The `InkKitRTF` Swift package,** which [converts RTF](/guides/formats#convert-rtf-on-apple-platforms), needs iOS 27 or macOS 27.

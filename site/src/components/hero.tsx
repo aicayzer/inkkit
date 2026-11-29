@@ -6,9 +6,9 @@ export function Hero() {
         Markdown that stays exactly as written.
       </h1>
       <p className="mt-4 max-w-[38rem] text-lg leading-relaxed text-fd-muted-foreground text-pretty">
-        InkKit is a formatted Markdown editor for web pages and web views.
-        People edit; your app saves the original file, untouched where they
-        didn&apos;t change it.
+        InkKit is a Markdown editor for web pages and web views. People edit
+        formatted text, and your app saves the Markdown, unchanged wherever
+        they didn&apos;t edit it.
       </p>
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <a
@@ -17,8 +17,8 @@ export function Hero() {
         >
           Get started
         </a>
-        <code className="rounded-lg border bg-fd-card px-3 py-2 font-mono text-[0.8125rem] text-fd-muted-foreground">
-          npm install @withmarfa/inkkit
+        <code className="rounded-lg border bg-fd-card px-3 py-2 font-mono text-xs text-fd-muted-foreground sm:text-[0.8125rem]">
+          npm install --save-exact @withmarfa/inkkit
         </code>
       </div>
     </div>

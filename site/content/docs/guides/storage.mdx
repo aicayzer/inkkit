@@ -14,7 +14,9 @@ InkKit stores nothing. You pass adapters in the options of `InkKitEditor.mount`,
 | `![alt](path)`, `![[name]]` | `files` | Shows images, audio, video and PDFs, or a file card for any other file. |
 | `[[Note]]` | `wikiLinks` | Opens the note and suggests names after `[[`. |
 
-Every call except `images.presentation` receives a context with the `documentId` and `generation` it belongs to. Compare them with your current document before you store or open anything, because the document may have changed since the call began. When an adapter throws or rejects while the person edits, `events.error` receives `image-unavailable` or `file-unavailable` with your error as `cause`. During copy and print, the [clipboard and print calls](/guides/clipboard) report it instead.
+Every call except `images.presentation` receives a context with the `documentId` and `generation` it belongs to. Compare them with your current document before you store or open anything, because the document may have changed since the call began.
+
+When an adapter throws or rejects while the person edits, `events.error` receives `image-unavailable` or `file-unavailable` with your error as `cause`. During copy and print, the [clipboard and print calls](/guides/clipboard) report it instead.
 
 ## Show and store images
 
@@ -91,5 +93,5 @@ For images dropped onto your own window, store them first. Then call `editor.ins
 ## Next steps
 
 - [Copy, paste and print](/guides/clipboard): how pasted images reach `importImage`, and exported images reach the clipboard.
-- [Markdown support](/reference/markdown) for which Markdown each adapter turns on.
-- [Types](/reference/types#imageadapter) for every adapter member.
+- [Markdown support](/reference/markdown): which Markdown each adapter turns on.
+- [Types](/reference/types#imageadapter): every adapter member.
