@@ -52,15 +52,26 @@ export function Hero() {
         formatted text; your app saves Markdown that changes only where they
         edited.
       </p>
-      <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-        <Link
-          href="/docs/quickstart"
-          className="inline-flex h-10 items-center rounded-lg bg-fd-primary px-5 text-sm font-medium text-fd-primary-foreground transition-opacity hover:opacity-90"
-        >
-          Get started
-        </Link>
-        <InstallCommand />
-      </div>
+      <Actions className="mt-8" />
+    </div>
+  )
+}
+
+/** Get started and the install command, side by side. */
+function Actions({ className }: { className?: string }) {
+  return (
+    <div
+      className={
+        'flex flex-wrap items-center justify-center gap-3 ' + (className ?? '')
+      }
+    >
+      <Link
+        href="/docs/quickstart"
+        className="inline-flex h-10 items-center rounded-lg bg-fd-primary px-5 text-sm font-medium text-fd-primary-foreground transition-opacity hover:opacity-90"
+      >
+        Get started
+      </Link>
+      <InstallCommand />
     </div>
   )
 }
@@ -68,7 +79,7 @@ export function Hero() {
 /** The live editor on the landing page, with the way to the full Playground. */
 export function Showcase() {
   return (
-    <div className="not-prose mx-auto mt-14 max-w-6xl sm:mt-20">
+    <div className="not-prose mx-auto mt-12 max-w-6xl sm:mt-16">
       <LiveEditor />
       <div className="mt-4 flex justify-center">
         <Link
@@ -86,15 +97,27 @@ export function Showcase() {
 /** Three short points side by side, each a bold title, a line and a link. */
 export function Reasons({ children }: { children: ReactNode }) {
   return (
-    <div className="not-prose mx-auto mt-24 max-w-5xl sm:mt-32 [&_ul]:grid [&_ul]:gap-10 sm:[&_ul]:grid-cols-3 sm:[&_ul]:gap-8 [&_li]:text-[0.9375rem] [&_li]:leading-relaxed [&_li]:text-fd-muted-foreground [&_strong]:mb-2 [&_strong]:block [&_strong]:text-base [&_strong]:font-semibold [&_strong]:text-fd-foreground [&_a]:mt-3 [&_a]:block [&_a]:text-sm [&_a]:font-medium [&_a]:text-fd-foreground [&_a]:after:content-['_→'] [&_code]:text-[0.8125rem]">
+    <div className="not-prose mx-auto mt-16 max-w-6xl sm:mt-24 [&_ul]:grid [&_ul]:gap-10 sm:[&_ul]:grid-cols-3 sm:[&_ul]:gap-8 [&_li]:text-[0.9375rem] [&_li]:leading-relaxed [&_li]:text-fd-muted-foreground [&_strong]:mb-2 [&_strong]:block [&_strong]:text-base [&_strong]:font-semibold [&_strong]:text-fd-foreground [&_a]:mt-3 [&_a]:block [&_a]:text-sm [&_a]:font-medium [&_a]:text-fd-foreground [&_a]:after:content-['_→'] [&_code]:text-[0.8125rem]">
       {children}
+    </div>
+  )
+}
+
+/** The page's close: the same way in as the opening, said once more, quietly. */
+export function Close() {
+  return (
+    <div className="not-prose mx-auto mt-20 flex max-w-6xl flex-col items-center text-center sm:mt-28">
+      <p className="text-xl font-semibold tracking-[-0.02em] sm:text-2xl">
+        Add InkKit to your app.
+      </p>
+      <Actions className="mt-6" />
     </div>
   )
 }
 
 export function SiteFooter() {
   return (
-    <footer className="mt-28 border-t">
+    <footer className="mt-20 border-t sm:mt-28">
       <div className="mx-auto flex max-w-[90rem] flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-fd-muted-foreground md:px-6">
         <p>
           InkKit is open source under the MIT license, made by{' '}
