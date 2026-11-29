@@ -8,7 +8,7 @@ import {
   rm,
 } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join, relative, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { gunzipSync } from 'node:zlib'
@@ -72,16 +72,31 @@ export async function checkConsumer(packageSpec, version) {
 }
 
 // Node and webpack resolve relative ES module imports only with their
-// extension, as the package is "type": "module".
-async function checkRelativeImports(dist) {
-  for (const file of await readdir(dist)) {
-    if (!/\.(?:js|d\.ts)$/.test(file)) continue
-    const text = await readFile(join(dist, file), 'utf8')
+// extension, as the package is "type": "module". A declaration may not name a
+// package a host does not install.
+async function checkDeclarationImports(dist) {
+  for (const entry of await readdir(dist, {
+    recursive: true,
+    withFileTypes: true,
+  })) {
+    if (!entry.isFile() || !/\.(?:js|d\.ts)$/.test(entry.name)) continue
+    const file = join(entry.parentPath, entry.name)
+    // Bundled libraries keep JSDoc such as `import("./type")` in comments.
+    const text = (await readFile(file, 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '')
     for (const [, , specifier] of text.matchAll(
       /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.{1,2}\/[^'"]*)\1/g,
     ))
       if (!specifier.endsWith('.js'))
-        throw new Error(`${file} imports ${specifier} without its extension`)
+        throw new Error(
+          `${relative(dist, file)} imports ${specifier} without its extension`,
+        )
+    if (entry.name.endsWith('.d.ts'))
+      for (const [, specifier] of text.matchAll(
+        /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)['"]([^./'"][^'"]*)['"]/g,
+      ))
+        throw new Error(
+          `${relative(dist, file)} imports ${specifier}, which hosts do not install`,
+        )
   }
 }
 
@@ -293,7 +308,7 @@ async function buildConsumer(packageSpec, version, entry) {
       throw new Error(
         'The compatible full-entry notice filename has stale contents',
       )
-    await checkRelativeImports(
+    await checkDeclarationImports(
       join(temp, 'node_modules/@withmarfa/inkkit/dist'),
     )
     await writeFile(
