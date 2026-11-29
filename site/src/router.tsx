@@ -13,7 +13,7 @@ export function getRouter() {
         layout={layoutOptions()}
         header={DocsHomeHeader}
         message="There's no page at this address. It may have moved, so start from the home page or the Quickstart."
-        secondaryHref="/quickstart"
+        secondaryHref="/docs/quickstart"
         secondaryLabel="Read the Quickstart"
       />
     ),

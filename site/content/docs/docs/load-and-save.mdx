@@ -1,6 +1,7 @@
 ---
-title: Documents and saving
-description: How a document moves from load to save to close, which parts InkKit handles and which your app builds, and what InkKit leaves out.
+title: Load and save documents
+sidebar_label: Load and save
+description: How a document moves from load to save to close, what an edit rewrites in the saved Markdown, and how generations keep a late call away from the wrong document.
 job: A host developer learns the rules that keep their app from losing or overwriting a person's text.
 kind: concept
 ---
@@ -56,6 +57,38 @@ await writeFile('b.md', final.text)
 
 **If a snapshot throws, write nothing and don't count the document as saved or unchanged.** The edits stay in the editor; [Errors](/reference/errors) says when to try again.
 
+## What an edit rewrites
+
+InkKit never regenerates your document. An unedited document saves byte for byte, and an edit rewrites only the blocks it touches, so a file doesn't churn in version control because someone opened it. An editor that saves by exporting its document tree writes every block in its own style instead: fix one typo, and every `*` bullet can become `-`, every `===` heading a `#` heading, and every `__bold__` a `**bold**`.
+
+Load this document, written with a setext heading, `__` and `*` bullets:
+
+```md
+Project notes
+=============
+
+Some __important__ text.
+
+* buy milk
+* call Sam
+```
+
+The person changes "call Sam" to "call Sam today" and makes "text" italic. The snapshot is:
+
+```md
+Project notes
+=============
+
+Some __important__ *text*.
+
+* buy milk
+* call Sam today
+```
+
+The heading, the blank lines and the `*` bullets stay. The edited paragraph keeps `__important__` and writes only the new italic, in canonical form. [What saving keeps](/reference/markdown#what-saving-keeps) lists every case.
+
+InkKit reads back the Markdown of every formatted edit before it shows it. An edit that would save as a different document is refused with `preservation`, and nothing changes; the person can still make it in source mode. [Refused edits](/reference/markdown#refused-edits) says where the refusal reaches your app.
+
 ## Generations name loads
 
 Every load carries your `documentId` and a `generation`, an integer greater than the loaded one, even for the same file. Pass the loaded generation as the last argument of every call that takes one. If another is loaded, the call throws `stale-document` (an async call rejects) and changes nothing:
@@ -88,22 +121,3 @@ const unsaved = (snapshot: DocumentVersion) =>
 ```
 
 `setEditable(false)` stops every edit; selection, copy, find, snapshots and loads still work, and edit calls throw `read-only`.
-
-## What InkKit does and what your app does
-
-| InkKit does | Your app does, through |
-| --- | --- |
-| Formatted and source editing with one undo history | Files, saving and sync: snapshots |
-| Tables, footnotes, callouts, code highlighting and diagram previews | Image and file bytes, references and wiki links: [adapters](/guides/storage) |
-| Safe paste, and copy and print output | The system clipboard and print dialogs: [events and snapshots](/guides/clipboard) |
-| Keyboard behavior inside the document | Toolbars, menus, shortcuts and the search field: [commands](/guides/controls) |
-| Default text and colors | Labels, themes and tokens: [an option and CSS](/guides/appearance) |
-
-If two apps would build a need the same way without storage or platform knowledge, InkKit handles it. Otherwise InkKit offers an adapter, event, option or token, and your app decides.
-
-## What InkKit leaves out
-
-- **Collaboration.** One editor holds one document, edited by one person.
-- **Plugins.** InkKit is built on [Milkdown](https://milkdown.dev) and [ProseMirror](https://prosemirror.net) but loads none of your plugins or node types.
-- **Framework components.** For React or Vue, write a small wrapper: mount in an effect and await `destroy()` when the component goes away.
-- **File conversion.** Your app reads and writes files and converts between RTF and InkKit's JSON form ([Edit plain text and rich text](/guides/formats)).

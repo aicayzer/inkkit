@@ -1,8 +1,11 @@
 import { createSearch } from '@withmarfa/docs-kit/server'
 import { source } from './source'
 
+const concepts = new Set(['docs/index.mdx', 'docs/load-and-save.mdx'])
+
 export const { searchServer } = createSearch(source, {
-  kindOf: (page) => (page.path.startsWith('guides/') ? 'guide' : 'reference'),
+  kindOf: (page) =>
+    page.path.startsWith('reference/') ? 'reference' : 'guide',
   kindWeights: { guide: 5, reference: 0 },
-  isConcept: (page) => page.path.startsWith('(home)/concepts/'),
+  isConcept: (page) => concepts.has(page.path),
 })

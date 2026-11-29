@@ -9,8 +9,8 @@ import {
 import { appName, githubUrl, npmUrl } from '@/lib/shared'
 
 export const SECTIONS = createSections([
-  { label: 'Home', href: '/' },
-  { label: 'Guides', href: '/guides/web-view', prefix: '/guides' },
+  { label: 'Docs', href: '/docs', prefix: '/docs' },
+  { label: 'Playground', href: '/playground', prefix: '/playground' },
   { label: 'Reference', href: '/reference/editor', prefix: '/reference' },
 ])
 

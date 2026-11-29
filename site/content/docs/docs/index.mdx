@@ -1,0 +1,65 @@
+---
+title: Overview
+description: What InkKit is, what it does and what your app does, and which page to read for each job.
+job: A developer or agent learns what InkKit does and which page covers their job.
+kind: concept
+---
+
+InkKit is a Markdown editor for web pages and for apps that host a web view. People edit formatted text, and your app saves Markdown that changes only where they edited.
+
+## Mount, load and save
+
+A working editor that keeps a note in `localStorage`, saved as written after every change:
+
+```ts
+import { InkKitEditor } from '@withmarfa/inkkit'
+import '@withmarfa/inkkit/style.css'
+
+const editor = await InkKitEditor.mount(
+  document.getElementById('editor')!,
+  { changed: () => localStorage.setItem('note', editor.snapshot(1).text) },
+  { keymap: { bold: ['Mod-b'], italic: ['Mod-i'] } },
+)
+
+editor.loadDocument({
+  documentId: 'note',
+  generation: 1,
+  format: 'md',
+  text: localStorage.getItem('note') ?? '',
+})
+```
+
+The [Quickstart](/docs/quickstart) builds this step by step and makes the save wait while someone is still composing text. InkKit is before 1.0, so [pin an exact version](/docs/compatibility#versions).
+
+## What InkKit does and what your app does
+
+| InkKit does | Your app does, through |
+| --- | --- |
+| Formatted and source editing with one undo history | Files, saving and sync: [snapshots](/docs/load-and-save) |
+| Tables, footnotes, callouts, code highlighting and diagram previews | Image and file bytes, references and wiki links: [adapters](/docs/storage) |
+| Safe paste, and copy and print output | The system clipboard and print dialogs: [events and snapshots](/docs/clipboard) |
+| Keyboard behavior inside the document | Toolbars, menus, shortcuts and the search field: [commands](/docs/controls) |
+| Default text and colors | Labels, themes and tokens: [an option and CSS](/docs/appearance) |
+
+If two apps would build a need the same way without storage or platform knowledge, InkKit handles it. Otherwise InkKit offers an adapter, event, option or token, and your app decides.
+
+## What InkKit leaves out
+
+- **Collaboration.** One editor holds one document, edited by one person.
+- **Plugins.** InkKit is built on [Milkdown](https://milkdown.dev) and [ProseMirror](https://prosemirror.net) but loads none of your plugins or node types.
+- **Framework components.** For React or Vue, write a small wrapper: mount in an effect and await `destroy()` when the component goes away.
+- **File conversion.** Your app reads and writes files and converts between RTF and InkKit's JSON form ([Formats](/docs/formats)).
+
+## Where to go
+
+- **Host InkKit in a native app:** [Embed in a web view](/docs/web-view).
+- **Save without losing a person's text:** [Load and save](/docs/load-and-save).
+- **Show images, files and wiki links:** [Storage](/docs/storage).
+- **Build a toolbar, shortcuts or a find bar:** [Controls](/docs/controls).
+- **Match your app's look and language:** [Appearance](/docs/appearance).
+- **Handle a failure by its code:** [Errors](/reference/errors).
+- **Look up a method or option:** [Editor API](/reference/editor).
+
+## For agents
+
+Every page has a Markdown copy at its address with `.md` added, such as `/docs/quickstart.md`. [llms.txt](https://inkkit.withmarfa.com/llms.txt) lists every page, and [llms-full.txt](https://inkkit.withmarfa.com/llms-full.txt) holds them all in one file.

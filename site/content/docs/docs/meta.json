@@ -1,14 +1,16 @@
 {
   "root": true,
-  "title": "Guides",
+  "title": "Docs",
   "pages": [
-    "---Connect your app---",
+    "index",
+    "quickstart",
     "web-view",
+    "load-and-save",
     "storage",
-    "---Shape the editor---",
     "controls",
     "clipboard",
     "appearance",
-    "formats"
+    "formats",
+    "compatibility"
   ]
 }

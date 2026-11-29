@@ -1,6 +1,6 @@
 ---
 title: Edit plain text and rich text
-sidebar_label: Edit plain and rich text
+sidebar_label: Formats
 description: Open plain text and RTF documents beside Markdown, convert RTF on Apple platforms, and convert a document between Markdown and RTF.
 job: A developer opens plain text and rich text documents in their editor and converts between formats.
 kind: how-to
@@ -60,7 +60,7 @@ An RTF document holds only what that tree holds. Commands for anything else, suc
 
 ## Convert RTF on Apple platforms
 
-The `InkKitRTF` Swift package in the InkKit repository converts both ways with `RTFConverter`. Use the release that matches the npm package you bundle. Its `RichTextDocument` reads and writes the JSON that the shim in [Embed in a web view](/guides/web-view) passes across the bridge:
+The `InkKitRTF` Swift package in the InkKit repository converts both ways with `RTFConverter`. Use the release that matches the npm package you bundle. Its `RichTextDocument` reads and writes the JSON that the shim in [Embed in a web view](/docs/web-view) passes across the bridge:
 
 ```swift
 import InkKitRTF
@@ -117,5 +117,5 @@ Converting to the same format returns a copy. Besides what `snapshot()` throws, 
 
 ## Next steps
 
-- [Embed in a web view](/guides/web-view) to call the editor from Swift.
-- [Documents and saving](/concepts/documents) for loads, snapshots and generations.
+- [Embed in a web view](/docs/web-view) to call the editor from Swift.
+- [Load and save](/docs/load-and-save) for loads, snapshots and generations.
