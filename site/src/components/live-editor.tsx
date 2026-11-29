@@ -173,7 +173,7 @@ export function Segmented<T extends string>(props: {
             'relative flex flex-1 items-center justify-center gap-2 rounded-md py-1 text-[0.8125rem] font-medium whitespace-nowrap transition-colors ' +
             (props.dense ? 'px-1.5 min-[375px]:px-2 sm:px-3 ' : 'px-3 ') +
             (props.value === option.value
-              ? 'bg-fd-background text-fd-foreground shadow-[0_1px_2px_rgb(0_0_0/0.08)] dark:bg-fd-accent'
+              ? 'bg-fd-background text-fd-foreground shadow-[0_1px_2px_rgb(0_0_0/0.08)] dark:bg-white/[0.12] dark:ring-1 dark:ring-white/10'
               : 'text-fd-foreground/60 hover:text-fd-foreground')
           }
         >

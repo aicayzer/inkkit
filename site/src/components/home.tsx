@@ -84,7 +84,7 @@ export function Showcase() {
       <div className="mt-4 flex justify-center">
         <Link
           href="/playground"
-          className="group inline-flex items-center gap-1.5 text-sm font-medium text-fd-muted-foreground transition-colors hover:text-fd-foreground"
+          className="group inline-flex h-9 items-center gap-1.5 rounded-lg border px-4 text-sm font-medium text-fd-foreground transition-colors hover:bg-fd-accent"
         >
           Open the Playground
           <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
