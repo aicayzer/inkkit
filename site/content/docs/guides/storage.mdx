@@ -39,7 +39,7 @@ const images: ImageAdapter = {
 }
 ```
 
-- **`presentation` is synchronous** and runs on every render, so answer from memory. `undefined` shows the alt text.
+- **`presentation` is synchronous** and runs on every render, so answer from memory: have a URL ready for every image a document holds before you load it. `undefined` shows the alt text.
 - **`importImage` returns the reference** InkKit writes into the Markdown. Stop when `context.signal` aborts. If it rejects, InkKit inserts a text placeholder in place of the image.
 - **`exportImage` returns the bytes** for copy and print.
 - **With `files` set, `files.resolve` shows every image,** including the ones `importImage` stored, and InkKit never calls `presentation`.

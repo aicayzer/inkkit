@@ -11,16 +11,16 @@ InkKit holds one document and never writes it. Your app loads the text, saves fr
 
 | Step | Your app calls | What happens |
 | --- | --- | --- |
-| Load | `loadDocument(input)` | The document opens in formatted mode (TXT is always source) with an empty undo history. A pending image import is canceled. A load that fails changes nothing. |
-| Edit | Nothing | Each edit adds 1 to `revision`, which a load sets to 0, then InkKit calls your `changed` handler. Schedule a save there. |
+| Load | `loadDocument(input)` | Opens the document in formatted mode (TXT in source) with no undo history, and cancels a pending image import. A failed load changes nothing. |
+| Edit | Nothing | Each edit adds 1 to `revision` (0 after a load), then InkKit calls your `changed` handler. Schedule a save there. |
 | Save | `snapshot(generation)` | Returns the exact text to write. |
-| Reload | `reloadDocument(input, generation)` | Loads a newer version of the same file, such as after another app changed it. Keeps the selection, focus, scroll and source mode; discards unsaved edits and undo history. |
-| Switch | `snapshot`, then `loadDocument` | Take the last text, then load the next document straight away, so no edit lands in between. |
-| Close | `snapshot`, then `await destroy()` | Take the last text, release the editor, then remove its element. |
+| Reload | `reloadDocument(input, generation)` | Loads a newer version of the same file. Keeps selection, focus, scroll and source mode; drops unsaved edits and undo history. |
+| Switch | `snapshot`, then `loadDocument` | Load the next document at once, so no edit lands in between. |
+| Close | `snapshot`, then `await destroy()` | Release the editor, then remove its element. |
 
 ## A worked example
 
-One editor opens `a.md`, saves an edit, picks up a change made by another app, switches to `b.md` and closes:
+One editor through every step, with `a.md` and `b.md`:
 
 ```ts
 declare function readFile(path: string): Promise<string>
@@ -54,13 +54,11 @@ root.remove()
 await writeFile('b.md', final.text)
 ```
 
-**If a snapshot throws, write nothing and don't count the document as saved or unchanged.** In the example, the lines after it don't run, so the editor stays on the document with its edits unsaved. [Errors](/reference/errors) says when to try again.
+**If a snapshot throws, write nothing and don't count the document as saved.** The edits stay in the editor; [Errors](/reference/errors) says when to try again.
 
 ## Generations name loads
 
-Every load carries a `documentId`, your name for the document, and a `generation`, an integer you choose. Each load or reload must bring a greater generation than the one loaded, even for the same file.
-
-Pass the loaded generation as the last argument of every call that takes one; the [API reference](/reference/editor) lists them. If another generation is loaded, the call throws `stale-document`, or rejects if it is asynchronous, and changes nothing:
+Every load carries your `documentId` and a `generation`, an integer greater than the loaded one, even for the same file. Pass the loaded generation as the last argument of every call that takes one. If another is loaded, the call throws `stale-document` (an async call rejects) and changes nothing:
 
 ```ts
 editor.loadDocument({ documentId: 'note', generation: 1, format: 'md', text })
@@ -71,11 +69,11 @@ editor.snapshot(1) // Throws stale-document: load 1 is gone.
 editor.loadDocument({ documentId: 'note', generation: 2, format: 'md', text }) // Throws invalid-argument: 2 isn't greater than 2.
 ```
 
-Leaving the generation out means the current one. Across a native bridge, always pass it.
+Leaving the generation out means the current one; across a native bridge, always pass it.
 
 ## Unsaved changes and read-only
 
-A snapshot's `dirty` compares the text with the last load, not with your last save, so it stays `true` after you save. To show unsaved changes, keep the version the file holds and compare each snapshot with it:
+A snapshot's `dirty` compares with the last load, not your last save, so it stays `true` after you save. To show unsaved changes, compare each snapshot with the version the file holds:
 
 ```ts
 import type { DocumentVersion } from '@withmarfa/inkkit'
@@ -89,11 +87,9 @@ const unsaved = (snapshot: DocumentVersion) =>
   snapshot.generation !== onDisk.generation || snapshot.revision !== onDisk.revision
 ```
 
-`setEditable(false)` stops every change. Selection, copy, find, snapshots and loads still work, and calls that would edit throw `read-only`.
+`setEditable(false)` stops every edit; selection, copy, find, snapshots and loads still work, and edit calls throw `read-only`.
 
 ## What InkKit does and what your app does
-
-InkKit owns the document inside the element you give it. Your app owns everything around it.
 
 | InkKit does | Your app does, through |
 | --- | --- |
@@ -103,13 +99,11 @@ InkKit owns the document inside the element you give it. Your app owns everythin
 | Keyboard behavior inside the document | Toolbars, menus, shortcuts and the search field: [commands](/guides/controls) |
 | Default text and colors | Labels, themes and tokens: [options](/guides/appearance) |
 
-To place a new need, ask whether two apps would build it the same way without storage or platform knowledge. If so, InkKit handles it. If not, InkKit offers an adapter, event, option or token, and your app decides.
+If two apps would build a need the same way without storage or platform knowledge, InkKit handles it. Otherwise InkKit offers an adapter, event, option or token, and your app decides.
 
 ## What InkKit leaves out
 
-- **Collaboration.** One editor holds one document, with no real-time editing by several people.
-- **Plugins.** You configure InkKit through options, adapters, labels and tokens. It doesn't load your own ProseMirror plugins or node types.
-- **Framework components.** InkKit mounts into a DOM element, so a React or Vue wrapper is a few lines you write: mount in an effect, and await `destroy()` when the component goes away.
-- **File conversion.** InkKit edits Markdown, plain text and a JSON form of rich text. Your app reads and writes the files, and converts RTF ([Edit plain text and rich text](/guides/formats)).
-
-InkKit is built on [Milkdown](https://milkdown.dev) and [ProseMirror](https://prosemirror.net). The source is on [GitHub](https://github.com/withmarfa/inkkit).
+- **Collaboration.** One editor holds one document, edited by one person.
+- **Plugins.** InkKit is built on [Milkdown](https://milkdown.dev) and [ProseMirror](https://prosemirror.net) but loads none of your plugins or node types.
+- **Framework components.** For React or Vue, write a small wrapper: mount in an effect and await `destroy()` when the component goes away.
+- **File conversion.** Your app reads and writes files and converts between RTF and InkKit's JSON form ([Edit plain text and rich text](/guides/formats)).

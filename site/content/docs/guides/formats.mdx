@@ -10,7 +10,7 @@ An editor opens Markdown and plain text unless you say otherwise. To edit rich t
 
 ## Choose the formats
 
-The `formats` mount option lists the formats an editor opens: any of `md`, `txt` and `rtf`. It defaults to `['md', 'txt']`, and loading a format you didn't list throws `invalid-argument`.
+List the formats an editor opens in the `formats` mount option. It defaults to `['md', 'txt']`, and loading a format you didn't list throws `invalid-argument`.
 
 | Format | Editing | What saving keeps (`promise`) |
 | --- | --- | --- |
@@ -54,13 +54,13 @@ editor.loadDocument({
 const saved = editor.snapshot(generation).document // Convert this back to RTF.
 ```
 
-An RTF document holds only what that tree holds. Commands for anything else, such as headings, quotes, tasks, highlights and images, are unavailable, and Markdown the person types stays text. In return, paragraphs take alignment: `alignLeft`, `alignCenter`, `alignRight` and `alignJustify` are available only in RTF.
+An RTF document holds only what that tree holds. Commands for anything else, such as headings, quotes, tasks, highlights and images, are unavailable, and Markdown the person types stays text. Only RTF has the alignment commands: `alignLeft`, `alignCenter`, `alignRight` and `alignJustify`.
 
-**A table holds at most 1,000 columns and 100,000 cells,** because a short RTF file can declare millions of empty cells. A larger table in the document you load throws `invalid-argument`, and a table command that would pass a limit returns `false`.
+**A table holds at most 1,000 columns and 100,000 cells.** Loading a larger one throws `invalid-argument`, and a table command that would pass a limit returns `false`.
 
 ## Convert RTF on Apple platforms
 
-The `InkKitRTF` Swift package in the InkKit repository converts both ways with `RTFConverter`. Use the release that matches the npm package you bundle. Its `RichTextDocument` reads and writes the JSON the editor loads, which the shim in [Embed in a web view](/guides/web-view) passes across the bridge:
+The `InkKitRTF` Swift package in the InkKit repository converts both ways with `RTFConverter`. Use the release that matches the npm package you bundle. Its `RichTextDocument` reads and writes the JSON that the shim in [Embed in a web view](/guides/web-view) passes across the bridge:
 
 ```swift
 import InkKitRTF
@@ -73,7 +73,7 @@ let edited = try RichTextDocument(json: snapshotJSON)
 try RTFConverter.rtfData(from: edited).write(to: fileURL, options: .atomic)
 ```
 
-Use `jsonData()` and `RichTextDocument(json:)` rather than `JSONEncoder` and `JSONDecoder`: they write the canonical JSON and validate what they read.
+Use `jsonData()` and `RichTextDocument(json:)`, not `JSONEncoder` and `JSONDecoder`: they write the canonical JSON and validate what they read.
 
 The converter never drops content. Reading throws `RTFConversionError.notRTF` or `.unreadable` for a file it can't read, and `.unsupportedContent` with each kind of content the model can't hold:
 
@@ -83,7 +83,7 @@ The converter never drops content. Reading throws `RTFConversionError.notRTF` or
 
 Word's bookmark and cross-reference links keep their text without the link.
 
-`RichTextDocument(json:)` and writing throw `.invalidDocument` for a document that breaks the model's rules, including JSON with a key the model doesn't have, because writing it would lose that key. Writing throws `.writeFailed` when the system can't write it. iOS can't write tables, so there it throws `.unsupportedContent([.table])` for a document that holds one, including a table the person inserted.
+`RichTextDocument(json:)` and writing throw `.invalidDocument` for a document that breaks the model's rules, including an unknown key, which writing would lose. Writing throws `.writeFailed` when the system can't write, and on iOS `.unsupportedContent([.table])` for any table, including one the person inserted.
 
 ## Convert between Markdown and rich text
 
@@ -113,11 +113,9 @@ if (converted.format === 'rtf') {
 
 **Tell the person what was lost before you save over the original.** Each entry in `lost` names a kind of content the conversion couldn't keep and how many places lost it. [Markdown support](/reference/markdown#what-a-conversion-loses) lists every code.
 
-- **Formats:** Markdown converts to RTF and RTF to Markdown, and the same format returns a copy with nothing lost. Any other pair, or a format the editor doesn't offer, throws `invalid-argument`. Your app converts TXT.
-- **Failures:** the call throws what `snapshot()` throws, and `preservation` when the result couldn't be saved, such as a table over the size limits in a conversion to RTF.
+Converting to the same format returns a copy, and your app converts TXT. The call throws what `snapshot()` throws, `invalid-argument` for any other pair or a format you didn't offer, and `preservation` when the result can't be saved, such as a table too large for RTF.
 
 ## Next steps
 
-- [Embed in a web view](/guides/web-view) to call the editor and pass the JSON from Swift.
-- [Markdown support](/reference/markdown) for what a Markdown document can hold.
+- [Embed in a web view](/guides/web-view) to call the editor from Swift.
 - [Documents and saving](/concepts/documents) for loads, snapshots and generations.
