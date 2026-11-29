@@ -16,7 +16,7 @@ InkKit holds one document and never writes it. Your app loads the text, saves fr
 | Edit | Nothing | Each edit adds 1 to `revision` (0 after a load), then InkKit calls your `changed` handler. Schedule a save there. |
 | Save | `snapshot(generation)` | Returns the exact text to write. |
 | Reload | `reloadDocument(input, generation)` | Loads a newer version of the same file. Keeps selection, focus, scroll and source mode; drops unsaved edits and undo history. |
-| Switch | `snapshot`, then `loadDocument` | Load the next document at once, so no edit lands in between. |
+| Switch | `snapshot`, then `loadDocument` | Read the next file first, so no `await` and no edit falls between the two calls. |
 | Close | `snapshot`, then `await destroy()` | Release the editor, then remove its element. |
 
 ## A worked example
@@ -27,35 +27,32 @@ One editor through every step:
 declare function readFile(path: string): Promise<string>
 declare function writeFile(path: string, text: string): Promise<void>
 
-// Load: generation 1 names this load.
+// Load.
 const a = await readFile('a.md')
 editor.loadDocument({ documentId: 'a.md', generation: 1, format: 'md', text: a })
 
-// Edit: the person types, and InkKit calls changed after each edit.
-
-// Save: the snapshot holds the exact text and its revision.
+// Save, from your changed handler.
 const saved = editor.snapshot(1)
 await writeFile('a.md', saved.text)
 
 // Reload: another app changed a.md, so it loads again as generation 2.
-// The second argument names the load it replaces.
 const changed = await readFile('a.md')
 editor.reloadDocument({ documentId: 'a.md', generation: 2, format: 'md', text: changed }, 1)
 
-// Switch: read b.md first, so nothing waits between the snapshot of a.md and the load.
+// Switch.
 const b = await readFile('b.md')
 const last = editor.snapshot(2)
 editor.loadDocument({ documentId: 'b.md', generation: 3, format: 'md', text: b })
 await writeFile('a.md', last.text)
 
-// Close: take the last text of b.md, then release the editor.
+// Close.
 const final = editor.snapshot(3)
 await editor.destroy()
 root.remove()
 await writeFile('b.md', final.text)
 ```
 
-If a snapshot throws, **write nothing** and don't count the document as saved or unchanged. The edits stay in the editor; [Errors](/reference/errors) says when to try again.
+If a snapshot throws, **write nothing** and don't count the document as saved or unchanged. The edits stay in the editor until the next load or `destroy()`, so don't switch or close until a snapshot succeeds; [Errors](/reference/errors) says when to try again.
 
 ## What an edit rewrites
 
