@@ -22,7 +22,7 @@ jobs:
       swift: ${{ steps.scope.outputs.swift }}
       # Browser lanes are slow, so a draft pull request skips them. Marking it
       # ready starts a new run that includes them.
-      browser: ${{ steps.scope.outputs.editor == 'true' && github.event.pull_request.draft != true }}
+      browser: ${{ steps.scope.outputs.browser == 'true' && github.event.pull_request.draft != true }}
       playground: ${{ steps.scope.outputs.playground == 'true' && github.event.pull_request.draft != true }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -49,6 +49,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26'
+      # The lane rules gate every other job, so their tests always run.
+      - run: node --test scripts/ci-scope.test.mjs
       - if: ${{ needs.changes.outputs.editor != 'true' }}
         run: npx --yes prettier@3.9.9 --check .
       - run: npm install --global pnpm@11.0.9
@@ -57,7 +59,7 @@ jobs:
         if: ${{ needs.changes.outputs.editor == 'true' }}
       - run: pnpm format:check
         if: ${{ needs.changes.outputs.editor == 'true' }}
-      - run: node --test scripts/ci-scope.test.mjs scripts/install-browsers.test.mjs scripts/test-browser.test.mjs scripts/interop/verify-native.test.mjs
+      - run: node --test scripts/install-browsers.test.mjs scripts/test-browser.test.mjs scripts/interop/verify-native.test.mjs
         if: ${{ needs.changes.outputs.editor == 'true' }}
       # The packed-consumer test opens its pages in both engines on releases.
       # Pull requests use Chromium here, since the browser shards run WebKit,
@@ -96,7 +98,7 @@ jobs:
       matrix:
         shard: ['1/3', '2/3', '3/3']
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -106,8 +108,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec vitest run --shard=${{ matrix.shard }}
 
-  # Both engines run on every pull request that changes the editor: each host
-  # app ships on WebKit. Each engine has three shard jobs so one cannot fail the
+  # Both engines run on every pull request that changes what the browser suites
+  # read (scripts/ci-scope.mjs): each host app ships on WebKit. Each engine has three shard jobs so one cannot fail the
   # other. A skipped matrix job shows under its plain id, without a shard.
   browser-chromium:
     needs: changes
