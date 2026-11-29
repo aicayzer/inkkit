@@ -147,13 +147,170 @@ function problems(entries) {
 
 const fence = (code) => `\`\`\`ts\n${code}\n\`\`\``
 
+// The editor's members, grouped by what a host does with them, each group in reading order.
+// A member in no group, or a name here the editor doesn't have, fails `--check`.
+const editorGroups = [
+  {
+    title: 'Lifecycle',
+    about: 'Create the editor, move focus in and out, and release it.',
+    members: [
+      'mount',
+      'destroy',
+      'focus',
+      'blur',
+      'setHostActive',
+      'editable',
+      'setEditable',
+    ],
+  },
+  {
+    title: 'Loading and saving',
+    about:
+      'Put a document in, read it back, and turn it into other formats or print.',
+    members: [
+      'loadDocument',
+      'reloadDocument',
+      'snapshot',
+      'formats',
+      'convertDocument',
+      'printableSnapshot',
+    ],
+  },
+  {
+    title: 'Editing',
+    about:
+      'Switch between formatted and source editing, pass on native typing, and undo.',
+    members: [
+      'editingMode',
+      'setEditingMode',
+      'replaceSource',
+      'insertText',
+      'keyDown',
+      'undo',
+      'redo',
+      'discardUndone',
+      'moveBlock',
+    ],
+  },
+  {
+    title: 'Commands',
+    about: 'What your toolbar, menus and shortcuts read and run.',
+    members: [
+      'commandState',
+      'format',
+      'table',
+      'setKeymap',
+      'setSlashMenuEnabled',
+    ],
+  },
+  {
+    title: 'Clipboard, drops and images',
+    about: 'Copy and paste through the native clipboard, and insert files and images.',
+    members: [
+      'clipboardSnapshot',
+      'paste',
+      'pasteAsPlainText',
+      'cancelPendingImports',
+      'insertPaths',
+      'insertImages',
+      'appendImages',
+    ],
+  },
+  {
+    title: 'Footnotes and references',
+    about: 'Footnotes, link definitions, and wiki links and file embeds.',
+    members: [
+      'insertFootnote',
+      'navigateFootnote',
+      'editReferenceDefinition',
+      'refreshReferences',
+    ],
+  },
+  {
+    title: 'Find and outline',
+    about: 'Search the document, replace matches, and move between headings.',
+    members: [
+      'find',
+      'replace',
+      'replaceAll',
+      'searchMatches',
+      'findSession',
+      'headings',
+      'navigateHeading',
+    ],
+  },
+  {
+    title: 'Text ranges and the viewport',
+    about:
+      'Read and change the readable text by range, and measure where it is on screen.',
+    members: [
+      'textSnapshot',
+      'selectTextRange',
+      'replaceTextRange',
+      'textRangesRects',
+      'visibleTextRanges',
+      'revealTextRange',
+      'setViewport',
+      'viewport',
+    ],
+  },
+  {
+    title: 'Display and input',
+    about: 'How the formatted surface looks and how typing behaves.',
+    members: [
+      'setDisplayPreferences',
+      'setTextInputPreferences',
+      'setCommentsVisible',
+    ],
+  },
+  {
+    title: 'Diagnostics',
+    about: 'Local tracing that holds no document content.',
+    members: ['setDiagnosticsEnabled', 'diagnosticReport'],
+  },
+]
+
+/**
+ * A member's signature as a line of code when it fits on one, else a block.
+ * The declaration's trailing semicolon is left out.
+ */
+function signature(code) {
+  // Overloads share one entry: each declaration starts a line with its name.
+  const declarations = code
+    .split(/\n(?=(?:static |get |set )?[A-Za-z_$][\w$]*[<(])/)
+    .map((part) => part.replace(/;\s*$/, ''))
+  const line = declarations[0].replace(/\s+/g, ' ').replace(/\{ /g, '{ ').trim()
+  if (declarations.length === 1 && line.length <= 110 && !line.includes('`'))
+    return `\`${line}\``
+  return fence(declarations.join('\n'))
+}
+
 function editorPage(entries) {
   const editor = entries.find((entry) => entry.name === 'InkKitEditor')
-  const parts = [`## InkKitEditor\n\n${editor.doc}`]
+  const byName = new Map(editor.members.map((member) => [member.name, member]))
+  const placed = new Set()
+  const parts = []
+  for (const group of editorGroups) {
+    parts.push(`## ${group.title}\n\n${group.about}`)
+    for (const name of group.members) {
+      const member = byName.get(name)
+      if (!member) {
+        found.push(
+          `The editor group "${group.title}" in site/scripts/reference.mjs names ${name}, which InkKitEditor doesn't have`,
+        )
+        continue
+      }
+      placed.add(name)
+      parts.push(
+        `### \`${name}\`\n\n${signature(member.code)}\n\n${member.doc ?? ''}`.trim(),
+      )
+    }
+  }
   for (const member of editor.members)
-    parts.push(
-      `### ${member.name}\n\n${fence(member.code)}\n\n${member.doc ?? ''}`.trim(),
-    )
+    if (!placed.has(member.name))
+      found.push(
+        `InkKitEditor.${member.name} is in no group in site/scripts/reference.mjs`,
+      )
   for (const name of ['EditorOptions', 'EditorEvents']) {
     const entry = entries.find((e) => e.name === name)
     parts.push(`## ${name}\n\n${entry.doc}\n\n${fence(entry.code)}`)
