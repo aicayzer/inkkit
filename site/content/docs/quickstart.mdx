@@ -54,11 +54,11 @@ editor.loadDocument({
 | --- | --- |
 | `generation: 1` | Names this load. Every call passes it, and a later load takes a greater number. |
 | `snapshot(1).text` | The note's exact Markdown, which is what you save. |
-| `keymap` | InkKit binds no formatting keys. Without this option, Cmd-B and Cmd-I do nothing. |
+| `keymap` | InkKit binds no formatting keys, so without this option Cmd-B and Cmd-I do nothing. `Mod` is Cmd on Apple platforms and Ctrl elsewhere. |
 
 ### Skip a save that isn't safe
 
-A snapshot that throws has nothing to save, so pass `changed: save` to `mount` with this function, which tries again when the cause clears on its own.
+A snapshot throws, leaving nothing to save, while an IME is composing text or an image import runs. Add this function to `main.ts` and pass `{ changed: save }` to `mount` instead of the step 3 handler. It tries again when the cause clears.
 
 ```ts title="main.ts"
 import { InkKitError } from '@withmarfa/inkkit'
@@ -86,13 +86,20 @@ function save() {
 
 Run your dev server and type in the editor. Reload the page, and the note comes back as you left it. Select a word and press Cmd-B (Ctrl-B on Windows and Linux) to make it bold.
 
-Now see what sets InkKit apart. Run this in the browser console, reload, and add a word to the heading:
+Now see what sets InkKit apart. In the browser console, store a list written with unusual markers, then reload the page:
 
 ```js
 localStorage.setItem('note', '# Hello\n\n*  one\n*  two\n')
 ```
 
-Run `localStorage.getItem('note')`. The list is still written with `*  `, because InkKit rewrote only the heading you edited.
+Add a word to the heading, such as "there", and read the note back:
+
+```js
+localStorage.getItem('note')
+// '# Hello there\n\n*  one\n*  two\n'
+```
+
+InkKit rewrote only the heading you edited, so the list keeps its `*  ` markers. [Preservation](/concepts/preservation) shows how.
 
 ## Next steps
 

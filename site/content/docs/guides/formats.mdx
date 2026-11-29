@@ -6,11 +6,11 @@ job: A developer opens plain text and rich text documents in their editor and co
 kind: how-to
 ---
 
-An editor opens Markdown and plain text unless you say otherwise. To edit rich text too, add `rtf` to the `formats` option, and your app converts RTF files to and from a JSON document.
+An editor opens Markdown and plain text unless you say otherwise. To edit rich text too, add `rtf` to the `formats` option. Your app converts RTF files to and from a JSON document, and InkKit edits the JSON.
 
 ## Choose the formats
 
-The `formats` option lists the formats an editor opens, from `md`, `txt` and `rtf`. It defaults to `['md', 'txt']`, and loading a format you didn't list throws `invalid-argument`.
+The `formats` mount option lists the formats an editor opens: any of `md`, `txt` and `rtf`. It defaults to `['md', 'txt']`, and loading a format you didn't list throws `invalid-argument`.
 
 | Format | Editing | What saving keeps (`promise`) |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ Load the text with `format: 'txt'`:
 editor.loadDocument({ documentId: 'todo.txt', generation, format: 'txt', text })
 ```
 
-A TXT document is always in source mode, so `setEditingMode` returns `false`. Nothing in it is read as Markdown, and the snapshot returns the text as typed.
+`setEditingMode` returns `false` for a TXT document, and the snapshot returns the text as typed.
 
 ## Edit rich text
 
@@ -54,13 +54,13 @@ rtfEditor.loadDocument({
 const saved = rtfEditor.snapshot(generation).document // Convert this back to RTF.
 ```
 
-An RTF document has no headings, code, quotes, tasks, images or footnotes. Those commands are unavailable, and Markdown the person types stays text.
+An RTF document has no headings, code blocks, quotes, tasks, highlights, images or footnotes. Those commands are unavailable, and Markdown the person types stays text. In return, paragraphs take alignment: `alignLeft`, `alignCenter`, `alignRight` and `alignJustify` are available only in RTF.
 
-**A table holds at most 1,000 columns and 100,000 cells,** the limits of the Swift converter below, which refuses a larger table because a short RTF file can declare millions of empty cells. A larger table in the document you load throws `invalid-argument`, and a table command that would pass a limit returns `false`.
+**A table holds at most 1,000 columns and 100,000 cells,** because a short RTF file can declare millions of empty cells. A larger table in the document you load throws `invalid-argument`, and a table command that would pass a limit returns `false`.
 
 ## Convert RTF on Apple platforms
 
-The `InkKitRTF` Swift package in the InkKit repository converts both ways with `RTFConverter`. Use the release that matches the npm package you bundle. Its `RichTextDocument` encodes to the JSON the editor loads:
+The `InkKitRTF` Swift package in the InkKit repository converts both ways with `RTFConverter`. Use the release that matches the npm package you bundle. Its `RichTextDocument` encodes to the JSON the editor loads, which the shim in [Embed in a web view](/guides/web-view) passes across the bridge:
 
 ```swift
 import InkKitRTF
@@ -74,15 +74,13 @@ let edited = try JSONDecoder().decode(RichTextDocument.self, from: snapshotJSON)
 try RTFConverter.rtfData(from: edited).write(to: fileURL, options: .atomic)
 ```
 
-The converter never drops content. It throws `RTFConversionError.unsupportedContent` with each kind it can't hold:
+The converter never drops content. Reading throws `RTFConversionError.notRTF` or `.unreadable` for a file it can't read, and `.unsupportedContent` with each kind of content the model can't hold:
 
-- Pictures, files and embedded objects, headers and footers, footnotes, comments and equations.
-- Merged cells, tables inside tables, lists inside tables, tables over the size limits and, on iOS, any table.
-- Hidden text (`hiddenText`) and tracked deletions (`trackedChanges`), which Apple's reader would show as ordinary text.
+- **Content:** pictures, files and embedded objects (`attachment`), headers and footers (`headerOrFooter`), footnotes (`footnote`), comments (`comment`) and equations (`equation`).
+- **Tables:** merged cells (`mergedTableCells`), a table in a table (`nestedTable`), a list in a table or a table in a list (`listInTableCell`), a table over the size limits (`largeTable`) and, on iOS, any table (`table`).
+- **Text Apple's reader would show by mistake:** hidden text (`hiddenText`) and tracked deletions (`trackedChanges`).
 
 Word's cross-reference links keep their text without the link. Decoding refuses JSON with a key the model doesn't have, because writing the document again would lose it.
-
-[Embed in a web view](/guides/web-view) shows how the JSON crosses the bridge.
 
 ## Convert between Markdown and rich text
 
@@ -112,11 +110,11 @@ if (converted.format === 'rtf') {
 
 **Tell the person what was lost before you save over the original.** Each entry in `lost` names a kind of content the conversion couldn't keep and how many places lost it. [Markdown support](/reference/markdown#what-a-conversion-loses) lists every code.
 
-- **Formats:** the target must be one the editor offers. Any pair other than Markdown and RTF throws `invalid-argument`, except that the same format returns a copy with nothing lost. Your app converts TXT.
+- **Formats:** Markdown converts to RTF and RTF to Markdown, and the same format returns a copy with nothing lost. Any other pair, or a format the editor doesn't offer, throws `invalid-argument`. Your app converts TXT.
 - **Failures:** the call throws what `snapshot()` throws, and `preservation` when the result couldn't be saved, such as a table over the size limits in a conversion to RTF.
 
 ## Next steps
 
-- [Embed in a web view](/guides/web-view) to call the editor from Swift.
+- [Embed in a web view](/guides/web-view) to call the editor and pass the JSON from Swift.
 - [Markdown support](/reference/markdown) for what a Markdown document can hold.
 - [Documents and saving](/concepts/documents) for loads, snapshots and generations.

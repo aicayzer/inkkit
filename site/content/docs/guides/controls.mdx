@@ -6,7 +6,7 @@ job: A host developer wires their app's controls to the editor.
 kind: how-to
 ---
 
-InkKit draws no toolbar, menu or find bar, and it binds no formatting keys. You build the controls: they read the command state and call editor methods.
+InkKit draws no toolbar, menu or find bar, and it binds no formatting keys. Your controls read the command state and call editor methods.
 
 ## Keep controls in step
 
@@ -38,16 +38,16 @@ Every command is unavailable while the editor is read-only, text is composing or
 | `format('link')` | Removes the link. |
 | `table(command, options?)` | Inserts a table with `insert` and `{ rows, columns }`, or edits the table at the selection. See `TableCommand`. |
 | `moveBlock('up' \| 'down')` | Moves the blocks at the selection. |
-| `undo()`, `redo()` | Step one history, shared by formatted and source mode. |
-| `setEditingMode('formatted' \| 'source')` | Switches the mode. Returns `false` if the mode is already set, and for TXT. |
+| `undo()`, `redo()` | Step through one history that both modes share. |
+| `setEditingMode('formatted' \| 'source')` | Switches the mode. Returns `false` if the mode is already set, and for TXT and RTF, which have one mode each. |
 
 A `FormatCommand` is one of `heading1` to `heading6`, `paragraph`, `bold`, `italic`, `strikethrough`, `highlight`, `underline`, `superscript`, `subscript`, `code`, `codeBlock`, `quote`, `bulletList`, `orderedList`, `taskList`, `toggleTask`, `alignLeft`, `alignCenter`, `alignRight`, `alignJustify` or `link`.
 
-A link destination that is empty, or that isn't relative or on `http`, `https`, `mailto`, `tel` or a scheme in `linkSchemes`, throws `invalid-argument`. `normalizeLinkAddress(text)` turns what the person typed into an address to pass, adding `https://` or `mailto:`, or returns `undefined`.
+A link destination that is empty, or that isn't relative or on `http`, `https`, `mailto`, `tel` or a scheme in `linkSchemes`, throws `invalid-argument`. `normalizeLinkAddress(text)` turns what the person typed into a web, mail or phone address to pass, adding `https://` or `mailto:`, or returns `undefined`.
 
 ## Bind shortcuts
 
-Name keys in the `keymap` option or `setKeymap`, using the command names and ProseMirror notation:
+Name keys in the `keymap` option or `setKeymap`, in ProseMirror notation:
 
 ```ts
 editor.setKeymap({
@@ -58,7 +58,7 @@ editor.setKeymap({
 })
 ```
 
-`setKeymap` replaces the whole map. These names have defaults, which an omitted name keeps and `[]` removes:
+Names are the format commands except `link`, `openLink`, the names in the table below, and each table command with a `table` prefix, such as `tableAddRowAfter`. `setKeymap` replaces the whole map. These names have defaults, which an omitted name keeps and `[]` removes:
 
 | Name | Default keys |
 | --- | --- |
@@ -68,15 +68,27 @@ editor.setKeymap({
 | `indent`, `outdent` | `Tab`, `Shift-Tab` |
 | `tableExit` | `Mod-Enter`, `Enter` |
 
-InkKit opens a link by calling your `openLink(href)` handler on a Mod-click, or on a plain click when the editor is read-only. Without the handler, links don't open. Bind `openLink` so keyboard users can open the link at the caret.
+## Open and edit links
 
-## Show a link menu
+InkKit opens a link by calling your `openLink(href)` handler on a Mod-click, or on a plain click when the editor is read-only. Without the handler, links don't open. Bind the `openLink` shortcut so keyboard users can open the link at the caret.
 
-Give `events.linkMenu` a handler. A right-click on a link then selects it and calls you with the link and the pointer position, instead of showing the web view's menu. Because the link is selected, `format('link', { destination })` changes its address and `format('link')` removes it.
+Give `events.linkMenu` a handler to replace the web view's context menu on a link. InkKit selects the link, then calls you with it and the pointer position. For a web link, `format('link', { destination })` then changes its address and `format('link')` removes it.
 
 ## Search
 
-`findSession(onChange)` drives a find bar. Its `find(query)`, `next()`, `previous()`, `replace(query, replacement)` and `replaceAll(query, replacement)` select matches without taking focus from your search field. `onChange` receives the current match and the total. Matching is literal and ignores case. Call `close()` when the bar closes.
+`findSession(onChange)` drives a find bar:
+
+```ts
+const field = document.querySelector<HTMLInputElement>('#find')!
+const count = document.querySelector<HTMLElement>('#find-count')!
+
+const search = editor.findSession(({ current, total }) => {
+  count.textContent = total ? `${current} of ${total}` : 'No results'
+})
+field.oninput = () => search.find(field.value)
+```
+
+`next()` and `previous()` step through matches and wrap at the ends, and `replace(query, replacement)` and `replaceAll(query, replacement)` replace them. Each selects matches without taking focus from your field. Matching is literal and ignores case. Call `close()` when the bar closes.
 
 ## Outline and slash menu
 

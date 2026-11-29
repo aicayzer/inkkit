@@ -7,7 +7,7 @@ kind: concept
 
 InkKit never regenerates your document. An unedited document saves byte for byte, and an edit rewrites only the blocks it touches. A person's Markdown doesn't churn in version control because they opened it.
 
-An editor that saves by exporting its document tree writes every block in its own style. Fix one typo, and every `*` bullet can become `-`, every `===` heading a `#` heading, and every `__bold__` a `**bold**`. InkKit keeps the file you loaded and changes only what the person changed.
+An editor that saves by exporting its document tree writes every block in its own style. Fix one typo, and every `*` bullet can become `-`, every `===` heading a `#` heading, and every `__bold__` a `**bold**`.
 
 ## A small edit, saved
 
@@ -46,7 +46,7 @@ The heading, the blank lines and the `*` bullets stay. The edited paragraph keep
 
 ## What InkKit writes afresh
 
-A new block, or an edit its own source can't express, is written in canonical form: `-` bullets, `*` emphasis, `**` strong, fenced code and `---` rules. Cases you notice:
+A new block, or an edit its own source can't express, is written in canonical form: `-` bullets, `*` emphasis, `**` strong, fenced code and `---` rules. The cases a person notices:
 
 - **Edited indented code** saves as a fenced code block.
 - **A block moved by cut and paste or drag** is written afresh. `moveBlock` keeps its source.
@@ -65,6 +65,6 @@ Who made the edit decides where the refusal arrives:
 | `paste()` | A rejected promise |
 | The person typing, pasting or dropping | A call to `events.error` |
 
-The person can make the same change in source mode, which takes text exactly as typed and reads it when they switch back.
+The person can still make the change in source mode (`setEditingMode('source')`), which takes text exactly as typed and reads it again when they switch back.
 
-A load that can't show the Markdown throws `preservation` and leaves the previous document loaded. To edit the same text as plain text, load it as `txt` ([Edit plain text and rich text](/guides/formats)). A snapshot can throw `preservation` too, and then there is nothing to write ([Errors](/reference/errors)).
+A load that can't show the Markdown throws `preservation` and leaves the previous document loaded. To edit the same text as plain text, load it as `txt` ([Edit plain text and rich text](/guides/formats)). If a snapshot throws `preservation`, don't save: there is no complete document to write ([Errors](/reference/errors)).

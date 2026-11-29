@@ -12,9 +12,9 @@ InkKit holds one document and never writes it. Your app loads the text, saves fr
 | Step | Your app calls | What happens |
 | --- | --- | --- |
 | Load | `loadDocument(input)` | The document opens in formatted mode (TXT is always source) with an empty undo history. A pending image import is canceled. A load that fails changes nothing. |
-| Edit | Nothing | InkKit counts each edit as a `revision`, from 0, and calls `changed` after it. |
-| Save | `snapshot(generation)` | Returns the exact text to write. If it throws, there is nothing to write. |
-| Reload | `reloadDocument(input)` | Loads a newer version of the same file, such as after another app changed it. Keeps the selection, focus, scroll and source mode; discards unsaved edits and undo history. |
+| Edit | Nothing | InkKit counts each edit as a `revision`, from 0, and calls your `changed` handler after it. Schedule a save there. |
+| Save | `snapshot(generation)` | Returns the exact text to write. If it throws, write nothing and don't count the document as saved or unchanged. |
+| Reload | `reloadDocument(input, generation)` | Loads a newer version of the same file, such as after another app changed it. Keeps the selection, focus, scroll and source mode; discards unsaved edits and undo history. |
 | Switch | `snapshot`, then `loadDocument` | Take the last text, then load the next document straight away, so no edit lands in between. |
 | Close | `snapshot`, then `await destroy()` | Take the last text, release the editor, then remove its element. |
 
@@ -37,8 +37,9 @@ const saved = editor.snapshot(1)
 await writeFile('a.md', saved.text)
 
 // Reload: another app changed a.md, so it loads again as generation 2.
+// The second argument names the load it replaces.
 const changed = await readFile('a.md')
-editor.reloadDocument({ documentId: 'a.md', generation: 2, format: 'md', text: changed })
+editor.reloadDocument({ documentId: 'a.md', generation: 2, format: 'md', text: changed }, 1)
 
 // Switch: take the last text of a.md, then load b.md at once.
 const b = await readFile('b.md')
@@ -53,13 +54,13 @@ root.remove()
 await writeFile('b.md', final.text)
 ```
 
-**If a snapshot throws, the lines after it don't run.** Nothing is written, and the editor stays on the document. [Errors](/reference/errors) says when to try again.
+**If a snapshot throws, the lines after it don't run.** Nothing is written, the editor stays on the document, and its edits are still unsaved. [Errors](/reference/errors) says when to try again.
 
 ## Generations name loads
 
-Every load carries a `documentId`, your name for the document, and a `generation`, an integer you choose. Each load or reload brings a greater generation than the one loaded, even for the same file.
+Every load carries a `documentId`, your name for the document, and a `generation`, an integer you choose. Each load or reload must bring a greater generation than the one loaded, even for the same file.
 
-Pass the loaded generation as the last argument of each call. If another generation is loaded, the call throws `stale-document`, or rejects if it is asynchronous, and changes nothing:
+Pass the loaded generation as the last argument of every call that takes one; the [API reference](/reference/editor) lists them. If another generation is loaded, the call throws `stale-document`, or rejects if it is asynchronous, and changes nothing:
 
 ```ts
 editor.loadDocument({ documentId: 'note', generation: 1, format: 'md', text })
@@ -67,14 +68,14 @@ editor.snapshot(1) // The current text.
 
 editor.loadDocument({ documentId: 'note', generation: 2, format: 'md', text })
 editor.snapshot(1) // Throws stale-document: load 1 is gone.
-editor.loadDocument({ documentId: 'note', generation: 2, format: 'md', text }) // Throws invalid-argument.
+editor.loadDocument({ documentId: 'note', generation: 2, format: 'md', text }) // Throws invalid-argument: 2 isn't greater than 2.
 ```
 
 Leaving the generation out means the current one. Across a native bridge, always pass it.
 
 ## Unsaved changes and read-only
 
-A snapshot's `dirty` compares the text with the last load, not with your last save. To show unsaved changes, keep the `revision` you wrote and compare it with later ones.
+A snapshot's `dirty` compares the text with the last load, not with your last save. To show unsaved changes, keep the `generation` and `revision` you wrote and compare them with later snapshots. A reload starts `revision` at 0 again.
 
 `setEditable(false)` stops every change. Selection, copy, find, snapshots and loads still work, and calls that would edit throw `read-only`.
 

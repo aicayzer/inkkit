@@ -19,26 +19,27 @@ CI runs every editor change in Playwright's Chromium and WebKit. Playwright's We
 
 ## Choose an entry
 
-Both entries export the same API. Import from one of them throughout your app.
+Both entries export the same API and use the same stylesheet. They differ only in Mermaid diagrams:
 
-| Entry | What it holds | Size |
+| Entry | Mermaid blocks | Added size |
 | --- | --- | --- |
-| `@withmarfa/inkkit` | The editor, with offline previews of Mermaid diagrams through Pele, sanitized by DOMPurify. | About 1 MB more than `core` |
-| `@withmarfa/inkkit/core` | The editor without Pele or DOMPurify. Mermaid blocks stay editable source. | Smallest |
+| `@withmarfa/inkkit` | Show an offline preview, drawn by Pele and sanitized by DOMPurify. | About 1 MB before minification |
+| `@withmarfa/inkkit/core` | Stay editable source. | None |
 
 ```ts
 import { InkKitEditor } from '@withmarfa/inkkit/core'
+import '@withmarfa/inkkit/style.css'
 ```
 
-To hide previews in the full entry without removing the code, set `rendering.diagramPreview: false`.
+Import from one entry throughout your app: if any module imports `@withmarfa/inkkit`, your bundle includes Pele and DOMPurify. To hide previews in the full entry, set `rendering.diagramPreview: false`; the code stays in the bundle.
 
 ## Package format
 
 - **ES modules only,** targeting ES2022. `require()` can't load it.
-- **Exported paths:** `@withmarfa/inkkit`, `@withmarfa/inkkit/core`, `@withmarfa/inkkit/style.css` and the themes under `@withmarfa/inkkit/themes/`.
-- **Every runtime dependency is bundled,** so your own dependency audit doesn't see them.
+- **Exported paths:** `@withmarfa/inkkit`, `@withmarfa/inkkit/core`, `@withmarfa/inkkit/style.css` and the themes under `@withmarfa/inkkit/themes/`. TypeScript declarations are included.
+- **Every runtime dependency is bundled,** so your dependency audit doesn't see them, and a fix in one reaches you only through an InkKit release.
 - **The page must declare UTF-8,** such as with `<meta charset="utf-8">`. Without it, WebKit can read a single-file page as Latin-1 and the script doesn't load.
-- **The `InkKitRTF` Swift package** in the same repository needs iOS 27 or macOS 27. Use the release that matches the npm package you bundle.
+- **The `InkKitRTF` Swift package,** which [converts RTF](/guides/formats#convert-rtf-on-apple-platforms), needs iOS 27 or macOS 27. Use the release that matches the npm package you bundle.
 
 ## License notices
 
@@ -46,4 +47,4 @@ Ship `LICENSE`, `NOTICE` and `dist/THIRD-PARTY-NOTICES.txt` with your app. The l
 
 ## Versions
 
-InkKit is before 1.0, and a minor version can change the API. Pin an exact version and read the [release notes](https://github.com/withmarfa/inkkit/releases) before you upgrade.
+InkKit is before 1.0, and a minor version can change the API. Pin an exact version (`npm install --save-exact @withmarfa/inkkit`) and read the [release notes](https://github.com/withmarfa/inkkit/releases) before you upgrade.

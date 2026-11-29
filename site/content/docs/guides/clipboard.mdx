@@ -6,7 +6,7 @@ job: A host developer wires the clipboard and printing to the editor.
 kind: how-to
 ---
 
-In a browser, InkKit handles ordinary copy and paste with no code from you. You wire three things: copies that hold an image or a diagram, paste in a web view or from your own menu, and printing.
+Ordinary copy and paste work with no code from you. You wire copies that hold an image or a diagram, the Copy as Markdown and Paste as Plain Text commands, any paste your app reads itself, and printing.
 
 ## Copy images and diagrams
 
@@ -30,19 +30,20 @@ const editor = await InkKitEditor.mount(root, {
 })
 ```
 
-A cut removes the selection only after you resolve. Without the handler, or when it throws or rejects, InkKit writes only the selection's text, removes nothing and reports `clipboard-unavailable` to `events.error`.
+A cut removes the selection only after you resolve, and not at all when an image or a diagram in it could not be exported (`image-unavailable` or `diagram-unavailable`). If your handler throws or rejects, the system clipboard keeps what it held and nothing is removed. Without a handler, InkKit writes only the selection's text. Both report `clipboard-unavailable` to `events.error`.
 
 ## Copy as Markdown
 
-Ordinary copy never writes Markdown, so offer it as a command. Write the `markdown` of a clipboard snapshot of the `'selection'`, or of the `'document'` for the whole file:
+Ordinary copy never writes Markdown, so offer it as a command. Take a clipboard snapshot of the `'selection'`, or of the `'document'` for the whole file, and write its `markdown`:
 
 ```ts
 const { markdown } = await editor.clipboardSnapshot('selection', generation)
+await navigator.clipboard.writeText(markdown)
 ```
 
 ## Paste
 
-Read the system clipboard once and pass what it holds. In a web view, native code reads it and the shim calls `paste`:
+When your app reads the system clipboard itself, from a Paste menu command or in native code behind a web view, read it once and pass what it holds:
 
 ```ts
 await editor.paste({ text, html, images }, generation)
@@ -53,17 +54,17 @@ await editor.paste({ text, html, images }, generation)
 | `markdown` | The Markdown source as written. It takes precedence over `text` and `html`. |
 | Spreadsheet cells | A table. |
 | Web HTML | Only what it can save as shown. |
-| Images | Each one stored by `ImageAdapter.importImage`. [Without an `images` adapter](/guides/storage#show-and-store-images), the paste is refused. |
+| Images | Each one stored by `ImageAdapter.importImage`. [Without an `images` adapter](/guides/storage#show-and-store-images), the paste is refused with `image-unsupported`. |
 | Plain text | The text, read as Markdown. |
 
 A paste that can't be saved as shown rejects with `preservation` and changes nothing; offer Paste as Plain Text instead. A pasted link keeps its address only if [`format('link')`](/guides/controls#format-and-edit) would accept it, and otherwise stays text.
 
 ## Paste as Plain Text
 
-`pasteAsPlainText(text)` inserts text literally, with no formatting or links, and returns whether the document changed:
+`pasteAsPlainText` inserts text literally, with no formatting or links, and returns whether the document changed:
 
 ```ts
-editor.pasteAsPlainText(text, generation)
+editor.pasteAsPlainText(await navigator.clipboard.readText(), generation)
 ```
 
 To make every paste plain, set `textInput: { paste: 'plainText' }`.

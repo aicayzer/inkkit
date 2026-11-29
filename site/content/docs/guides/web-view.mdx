@@ -10,6 +10,8 @@ InkKit runs inside the web view as one bundled page. A small shim in that page m
 
 ## Build one offline page
 
+Vite bundles the shim, InkKit and its stylesheet into one HTML file that makes no network requests:
+
 ```ts title="vite.config.ts"
 import { defineConfig } from 'vite'
 import { viteSingleFile } from 'vite-plugin-singlefile'
@@ -29,7 +31,7 @@ The page needs three things:
 
 - **UTF-8 declared,** as [Compatibility](/compatibility#package-format) says.
 - **A Content Security Policy** that allows the inline script and style, and `blob:` images. Add your custom URL scheme if you serve images through one.
-- **The generated notices** shipped with InkKit's own ([Compatibility](/compatibility#license-notices)).
+- **`HOST-THIRD-PARTY-NOTICES.md`,** which `build.license` writes, shipped with InkKit's own notices ([Compatibility](/compatibility#license-notices)).
 
 ## Write the shim
 
@@ -60,7 +62,7 @@ Object.assign(window, {
   editorBridge: {
     load: (documentId: string, generation: number, text: string) =>
       reply(() => editor.loadDocument({ documentId, generation, format: 'md', text })),
-    snapshot: (generation: number) => reply(() => editor.snapshot(generation).text),
+    snapshot: (generation: number) => reply(() => editor.snapshot(generation)),
     focus: (generation: number) => reply(() => editor.focus(generation)),
     destroy: () => editor.destroy(),
   },
@@ -68,7 +70,7 @@ Object.assign(window, {
 post({ type: 'ready' })
 ```
 
-Add a call to `editorBridge` for each `InkKitEditor` method your app uses, wrapped in `reply`. It awaits asynchronous methods, so a rejection reaches native code as `ok: false` too.
+Add a call to `editorBridge` for each `InkKitEditor` method your app uses, wrapped in `reply`. It awaits asynchronous methods, so a rejection reaches native code as `ok: false` too, and it sends `code` and `message` because the error object doesn't cross the bridge.
 
 ## Call it from Swift
 
@@ -76,33 +78,36 @@ Add a call to `editorBridge` for each `InkKitEditor` method your app uses, wrapp
 contentController.add(self, name: "inkkit")
 webView.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
 
+// After the shim posts "ready":
 generation += 1
-let result = try await webView.callAsyncJavaScript(
+let reply = try await webView.callAsyncJavaScript(
   "return window.editorBridge.load(id, generation, text)",
-  arguments: ["id": path, "generation": generation, "text": text],
-  contentWorld: .page)
-// ["ok": true, ...] or ["ok": false, "code": "stale-document", "message": "..."]
+  arguments: ["id": documentID, "generation": generation, "text": text],
+  contentWorld: .page) as? [String: Any]
+if reply?["ok"] as? Bool != true {
+  // reply?["code"] is an error code, such as "stale-document".
+}
 ```
 
-The reply is a dictionary, so a failed call doesn't throw in Swift. Check `ok` before you act on the result.
+An `InkKitError` arrives as `ok: false`, not as a Swift error. `callAsyncJavaScript` throws only when the script fails some other way.
 
 ## Follow the bridge rules
 
 - **Wait for `ready`.** `mount` is asynchronous, so native code sends nothing before the shim posts it.
 - **Pass the generation the native side holds** to every call. Increment it natively before each load.
-- **Take the text at the save boundary.** The shim posts only the version from `changed`; native code calls `snapshot` when it writes. A reply with `ok: false` has nothing to save: keep the document open, and retry or not by its code ([Errors](/reference/errors)).
+- **Take the text at the save boundary.** The shim posts only the version from `changed`; native code calls `snapshot` when it writes. The reply's `value` holds the `text` and the `revision` to keep for unsaved-changes tracking ([Documents and saving](/concepts/documents#unsaved-changes-and-read-only)). A reply with `ok: false` has nothing to save: keep the document open, and retry or not by its code ([Errors](/reference/errors)).
 - **Pass rich text as JSON.** For an RTF document, native code sends the `RichTextDocument` as a JSON string, which the shim parses before `loadDocument`, and the shim returns the snapshot's `document` the same way ([Edit plain text and rich text](/guides/formats#convert-rtf-on-apple-platforms)).
-- **Send `code` and `message`, never the error object,** which JSON can't carry.
-- **Encode bytes as base64** in both directions. InkKit treats JSON `null` as an omitted argument.
+- **Encode bytes as base64** in both directions.
+- **Pass `NSNull()` for an optional argument you leave out.** InkKit treats `null` as omitted wherever a value is optional.
 - **Points and rectangles are CSS pixels** in the web view's client area. If native chrome covers part of the page, tell InkKit with `setViewport({ insets })` so the caret stays in view.
 - **Report your window's activation** with `setHostActive(active)` so InkKit draws the selection as active or inactive. `null` returns to the browser's detection.
-- **At teardown,** take a last snapshot, await `destroy()` in the page, then remove the message handler, which the content controller otherwise keeps alive.
+- **At teardown,** take a last snapshot, await `destroy()` in the page, then call `removeScriptMessageHandler(forName:)`. The content controller holds its handlers strongly until you do.
 
 ## Connect adapters
 
-Adapters belong in the shim, and you pass them to `mount` as options ([Connect storage](/guides/storage)). For an asynchronous call, such as storing a pasted image, register the native handler with `addScriptMessageHandler(_:contentWorld:name:)`. Then `postMessage` returns a promise that native code settles.
+Adapters belong in the shim, and you pass them to `mount` as options ([Connect storage](/guides/storage)). For an asynchronous call, such as storing a pasted image, register a native handler under its own name with `addScriptMessageHandler(_:contentWorld:name:)`. Its `postMessage` returns a promise that native code settles through the reply handler.
 
-`ImageAdapter.presentation` and `WikiLinkAdapter.resolve` are synchronous, so answer them in the shim. A custom-scheme URL that a `WKURLSchemeHandler` serves works for images.
+`ImageAdapter.presentation` and `WikiLinkAdapter.resolve` are synchronous, so the shim answers them from what it already holds. For images, return a custom-scheme URL that a `WKURLSchemeHandler` serves.
 
 ## Forward native keys and focus
 

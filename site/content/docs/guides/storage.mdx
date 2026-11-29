@@ -10,11 +10,11 @@ InkKit stores nothing. You pass adapters in the options of `InkKitEditor.mount`,
 
 | Markdown | Adapter option | What InkKit does with it |
 | --- | --- | --- |
-| `![alt](ref)` | `images` | Shows the image, stores pasted and dropped images, and writes `ref` into the document. |
-| `![alt](path)`, `![[name]]` | `files` | Shows media or a file card for any kind of file. |
+| `![alt](ref)` | `images` | Stores pasted and dropped images, writes `ref` into the document, and shows the image. |
+| `![alt](path)`, `![[name]]` | `files` | Shows every image, media or a file card for any kind of file. |
 | `[[Note]]` | `wikiLinks` | Opens the note and suggests names after `[[`. |
 
-Every call except `images.presentation` receives a context with the `documentId` and `generation` it belongs to. Compare them with your current document before you store or open anything, because the document may have changed since the call began.
+Every call except `images.presentation` receives a context with the `documentId` and `generation` it belongs to. Compare them with your current document before you store or open anything, because the document may have changed since the call began. When an adapter fails, `events.error` receives `image-unavailable` or `file-unavailable` with your error as `cause`.
 
 ## Show and store images
 
@@ -38,8 +38,9 @@ const images: ImageAdapter = {
 ```
 
 - **`presentation` is synchronous** and runs on every render, so answer from memory. `undefined` shows the alt text.
-- **`importImage` returns the reference** InkKit writes into the Markdown. Stop when `context.signal` aborts. If it rejects, InkKit inserts a text placeholder and reports `image-unavailable`.
+- **`importImage` returns the reference** InkKit writes into the Markdown. Stop when `context.signal` aborts. If it rejects, InkKit inserts a text placeholder in place of the image.
 - **`exportImage` returns the bytes** for copy and print.
+- **With `files` set, `files.resolve` shows every image,** including the ones `importImage` stored, and InkKit never calls `presentation`.
 - **Keep stored bytes after an image leaves the document,** because Undo can bring it back.
 
 Without `images`, a paste that holds an image is refused whole with `image-unsupported`. With `files` and no `images`, InkKit leaves dropped image files to your app ([insert them](#insert-images-your-app-already-stored)), unless you set `files.imageDrops` to `'refuse'`.
@@ -86,8 +87,6 @@ const wikiLinks: WikiLinkAdapter = {
 ## Insert images your app already stored
 
 For images dropped onto your own window, store them first. Then call `editor.insertImages(images, point)` with each `reference` and `alt`, or `editor.appendImages(images)` to add them at the end of the document without moving the selection.
-
-Adapter failures reach `events.error` as `image-unavailable` or `file-unavailable`, with your error as `cause`. Each adapter's full contract is in [Types](/reference/types).
 
 ## Next steps
 
