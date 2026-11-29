@@ -63,7 +63,7 @@ export type RichTextBlock =
     }
   | {
       type: 'table'
-      /** Every row has the same number of cells. */
+      /** Every row has the same number of cells: at most 1,000, and at most 100,000 in the table. */
       rows: RichTextTableCell[][]
     }
 /** A list item: one paragraph, then only lists. */
