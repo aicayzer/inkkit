@@ -272,8 +272,8 @@ const editorGroups = [
 ]
 
 /**
- * A member's signature as a line of code when it fits on one, else a block.
- * The declaration's trailing semicolon is left out.
+ * A member's signature as a code block, one line or several, so every member
+ * reads the same. The declaration's trailing semicolon is left out.
  */
 function signature(code) {
   // Overloads share one entry: each declaration starts a line with its name.
@@ -286,9 +286,6 @@ function signature(code) {
         .replace(/; \}/g, ' }')
         .trim(),
     )
-  const [line] = declarations
-  if (declarations.length === 1 && line.length <= 110 && !line.includes('`'))
-    return `\`${line}\``
   return fence(declarations.map(wrapParameters).join('\n'))
 }
 

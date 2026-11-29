@@ -78,3 +78,13 @@
     background: color-mix(in oklab, var(--color-fd-foreground) 8%, transparent);
   }
 }
+
+/* A heading that is only a name in code, such as a member on the Editor API
+   page, reads as monospace text rather than a chip above the signature. */
+.prose :is(h2, h3, h4) > code:only-child,
+.prose :is(h2, h3, h4) > a > code:only-child {
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  font-weight: 600;
+}
