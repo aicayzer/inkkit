@@ -1396,6 +1396,13 @@
   border: 1px dashed var(--_inkkit-rule);
 }
 
+/* An HTML block is source that is not rendered, not Markdown InkKit could
+   not format: no outline, and the muted colour of inline HTML. */
+.inkkit-root .ProseMirror .inkkit-literal-markdown.inkkit-html-source {
+  border-color: transparent;
+  color: var(--_inkkit-muted);
+}
+
 /* Inline HTML shows its source, quietly, inside formatted text. */
 .inkkit-root .ProseMirror .inkkit-inline-source {
   font-family: var(--_inkkit-mono);
