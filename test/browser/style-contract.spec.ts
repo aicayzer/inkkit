@@ -230,7 +230,7 @@ const probe = (page: Page) =>
       note: read(
         '.inkkit-root .inkkit-footnote-definition',
         null,
-        'border-inline-start-color',
+        'border-top-color',
       ),
     }
   })
