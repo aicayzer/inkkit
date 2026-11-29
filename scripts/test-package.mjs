@@ -242,6 +242,38 @@ async function runConsumer(file, engineName, entry) {
       )
     )
       fail('the core entry did not report its source fallback')
+    // The YAML reader is its own chunk; the offline page must still reach it.
+    const frontMatterSource =
+      '---\ntitle: Offline page\ntags:\n  - one\n  - two\n---\n\nBody\n'
+    await page.evaluate((text) => {
+      window.editor.setDisplayPreferences({ frontMatter: 'properties' })
+      window.editor.loadDocument({
+        documentId: 'front-matter',
+        generation: 4,
+        format: 'md',
+        text,
+      })
+    }, frontMatterSource)
+    await page
+      .locator('.inkkit-property > dt')
+      .first()
+      .waitFor({ state: 'visible', timeout: 15_000 })
+      .catch(() => fail('front matter did not show as properties'))
+    const properties = await page.evaluate(() => ({
+      keys: [...document.querySelectorAll('.inkkit-property > dt')].map(
+        (key) => key.textContent,
+      ),
+      chips: [...document.querySelectorAll('.inkkit-property-chip')].map(
+        (chip) => chip.textContent,
+      ),
+      text: window.editor.snapshot(4).text,
+    }))
+    if (
+      properties.keys.join() !== 'title,tags' ||
+      properties.chips.join() !== 'one,two' ||
+      properties.text !== frontMatterSource
+    )
+      fail(`front matter properties were ${JSON.stringify(properties)}`)
     if (problems.length) fail()
   } finally {
     await browser.close()
@@ -419,6 +451,7 @@ async function testPackage() {
         'offline Vite bundle',
         'core entry without Pele or DOMPurify',
         'full entry renders and exports a diagram without host dependencies',
+        'front matter shows as properties in both offline pages, from the lazily loaded reader',
         ...runtimeChecks,
       ],
     }

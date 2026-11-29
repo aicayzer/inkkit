@@ -1,11 +1,17 @@
-import { expect, test } from 'vitest'
+import { beforeAll, expect, test } from 'vitest'
 import { editorViewCtx } from '@milkdown/kit/core'
 import { TextSelection } from '@milkdown/kit/prose/state'
 import { InkKitEditor, type WikiLinkReference } from '../src/core'
 import type { EditorOptions } from '../src/core'
-import { readProperties, type PropertyValue } from '../src/front-matter'
+import { loadPropertyReader, type PropertyValue } from '../src/front-matter'
+import { readProperties } from '../src/front-matter-yaml'
 import { ctxOf } from './editor-access'
 import { input, withEditor, type Mounted } from './formats/harness'
+
+// These tests read the card at once; test/front-matter-lazy.test.ts covers its arrival.
+beforeAll(async () => {
+  await loadPropertyReader()
+})
 
 const properties: EditorOptions = { display: { frontMatter: 'properties' } }
 

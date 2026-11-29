@@ -16,24 +16,15 @@ import {
   type ViewMutationRecord,
 } from '@milkdown/kit/prose/view'
 import { $prose } from '@milkdown/kit/utils'
-import {
-  isAlias,
-  isMap,
-  isScalar,
-  isSeq,
-  parseDocument,
-  type Document,
-} from 'yaml'
 import { withoutLeadingBOM } from './bom'
 import { displayCtx, type FrontMatterDisplay } from './display'
 import { editorLabels } from './labels'
-import { isSafeLinkTarget } from './link-safety'
-import { parseLinkedSyntax } from './linked-syntax'
-import type {
-  DocumentContext,
-  EditorLabels,
-  WikiLinkAdapter,
-  WikiLinkReference,
+import {
+  InkKitError,
+  type DocumentContext,
+  type EditorLabels,
+  type WikiLinkAdapter,
+  type WikiLinkReference,
 } from './types'
 
 /** One property value, as it is shown. */
@@ -69,118 +60,6 @@ export function frontMatterBody(node: ProseNode): string | undefined {
   return yamlBlock.exec(withoutLeadingBOM(node.textContent))?.[1]
 }
 
-const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/
-const dateTime =
-  /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$/
-
-function textValue(text: string, wikiLinks: boolean): PropertyValue {
-  const trimmed = text.trim()
-  if (!trimmed) return { kind: 'empty' }
-  const day = dateOnly.exec(trimmed)
-  if (day) {
-    const [year, month, date] = day.slice(1).map(Number) as [
-      number,
-      number,
-      number,
-    ]
-    const value = new Date(year, month - 1, date)
-    if (value.getMonth() === month - 1 && value.getDate() === date)
-      return { kind: 'date', source: trimmed, date: value, time: false }
-  }
-  if (dateTime.test(trimmed)) {
-    const value = new Date(trimmed.replace(' ', 'T'))
-    if (!Number.isNaN(value.getTime()))
-      return { kind: 'date', source: trimmed, date: value, time: true }
-  }
-  if (
-    /^(?:https?:\/\/|mailto:)\S+$/i.test(trimmed) &&
-    isSafeLinkTarget(trimmed)
-  )
-    return { kind: 'link', href: trimmed }
-  if (wikiLinks && trimmed.startsWith('[[') && trimmed.endsWith(']]')) {
-    const parsed = parseLinkedSyntax(trimmed)
-    if (parsed && !parsed.embed)
-      return {
-        kind: 'wiki',
-        reference: {
-          raw: parsed.raw,
-          target: parsed.target,
-          ...(parsed.fragment != null ? { fragment: parsed.fragment } : {}),
-          label: parsed.label,
-        },
-      }
-  }
-  return { kind: 'text', text }
-}
-
-// Deep or cyclic aliases show as their source rather than being followed.
-const deepest = 8
-
-function propertyValue(
-  node: unknown,
-  document: Document,
-  body: string,
-  wikiLinks: boolean,
-  depth: number,
-): PropertyValue {
-  if (node == null) return { kind: 'empty' }
-  const source = (): PropertyValue => {
-    const range = (node as { range?: [number, number] }).range
-    return range
-      ? { kind: 'text', text: body.slice(range[0], range[1]) }
-      : { kind: 'empty' }
-  }
-  if (depth > deepest) return source()
-  if (isAlias(node)) {
-    const target = node.resolve(document)
-    return target
-      ? propertyValue(target, document, body, wikiLinks, depth + 1)
-      : source()
-  }
-  if (isScalar(node)) {
-    const value = node.value
-    if (value == null) return { kind: 'empty' }
-    if (typeof value === 'boolean') return { kind: 'boolean', value }
-    // Numbers keep the spelling they were written with, such as `1.0`.
-    if (typeof value !== 'string') return source()
-    return textValue(value, wikiLinks)
-  }
-  if (isSeq(node))
-    return {
-      kind: 'list',
-      items: node.items.map((item) =>
-        propertyValue(item, document, body, wikiLinks, depth + 1),
-      ),
-    }
-  if (isMap(node))
-    return {
-      kind: 'map',
-      entries: node.items.map((pair) => ({
-        key: isScalar(pair.key)
-          ? String(pair.key.value ?? '')
-          : String(pair.key ?? ''),
-        value: propertyValue(pair.value, document, body, wikiLinks, depth + 1),
-      })),
-    }
-  return source()
-}
-
-/** The properties a YAML body holds, in their written order, or undefined when the YAML can't be
- *  read as a mapping. */
-export function readProperties(
-  body: string,
-  wikiLinks: boolean,
-): Property[] | undefined {
-  const document = parseDocument(body, {
-    schema: 'core',
-    uniqueKeys: true,
-    prettyErrors: false,
-  })
-  if (document.errors.length) return undefined
-  const value = propertyValue(document.contents, document, body, wikiLinks, 0)
-  return value.kind === 'map' ? value.entries : undefined
-}
-
 /** What the properties view reaches outside the document. */
 export interface FrontMatterRuntime {
   openLink?(href: string): void
@@ -194,16 +73,41 @@ type ViewState = 'properties' | 'editing'
 
 interface FrontMatterState {
   display: FrontMatterDisplay
+  /** Whether this state may draw properties: the reader has arrived and the caret was not in the block. */
+  ready: boolean
 }
 
+type PropertyReader = (
+  body: string,
+  wikiLinks: boolean,
+) => Property[] | undefined
+
 const frontMatterKey = new PluginKey<FrontMatterState>('inkkitFrontMatter')
+
+// The YAML reader is its own chunk, loaded the first time a document with
+// front matter needs it. Until it arrives, front matter shows as source, as
+// YAML that is not a mapping does.
+let reader: PropertyReader | undefined
+let loading: Promise<PropertyReader> | undefined
+
+/** Loads the YAML reader once. A failed load can be tried again by the next caller. */
+export function loadPropertyReader(): Promise<PropertyReader> {
+  loading ??= import('./front-matter-yaml.js').then(
+    (module) => (reader = module.readProperties),
+    (error: unknown) => {
+      loading = undefined
+      throw error
+    },
+  )
+  return loading
+}
 
 /** Sets how front matter shows, in the transaction that applies the display preferences. */
 export function setFrontMatterDisplay(
   tr: Transaction,
   display: FrontMatterDisplay,
 ): void {
-  tr.setMeta(frontMatterKey, display)
+  tr.setMeta(frontMatterKey, { display })
 }
 
 // Parsed properties for each front matter node, so a selection change that
@@ -214,10 +118,11 @@ function shownProperties(
   node: ProseNode,
   wikiLinks: boolean,
 ): Property[] | undefined {
+  if (!reader) return undefined
   const cached = parsed.get(node)
   if (cached !== undefined) return cached ?? undefined
   const body = frontMatterBody(node)
-  const properties = body == null ? undefined : readProperties(body, wikiLinks)
+  const properties = body == null ? undefined : reader(body, wikiLinks)
   parsed.set(node, properties ?? null)
   return properties
 }
@@ -227,7 +132,8 @@ function shownBlock(
   state: EditorState,
   wikiLinks: boolean,
 ): { node: ProseNode; properties: Property[] } | undefined {
-  if (frontMatterKey.getState(state)?.display !== 'properties') return undefined
+  const plugin = frontMatterKey.getState(state)
+  if (plugin?.display !== 'properties' || !plugin.ready) return undefined
   const node = state.doc.firstChild
   if (!node) return undefined
   const properties = shownProperties(node, wikiLinks)
@@ -510,12 +416,75 @@ export function frontMatter(runtime: FrontMatterRuntime) {
       state: {
         init: () => ({
           display: ctx.get(displayCtx.key)().frontMatter,
+          ready: reader !== undefined,
         }),
         apply(tr, value) {
-          const display = tr.getMeta(frontMatterKey) as
-            FrontMatterDisplay | undefined
-          return display && display !== value.display ? { display } : value
+          const change = tr.getMeta(frontMatterKey) as
+            Partial<FrontMatterState> | undefined
+          if (!change) return value
+          const next = { ...value, ...change }
+          return next.display === value.display && next.ready === value.ready
+            ? value
+            : next
         },
+      },
+      // The card appears once the reader is here, and never under a caret that
+      // is editing the block: redrawing it then could end a composition.
+      appendTransaction(_transactions, _before, state) {
+        const plugin = frontMatterKey.getState(state)
+        if (!reader || plugin?.display !== 'properties' || plugin.ready)
+          return null
+        const first = state.doc.firstChild
+        if (first && frontMatterBody(first) != null && editing(state, first))
+          return null
+        return state.tr
+          .setMeta(frontMatterKey, { ready: true })
+          .setMeta('addToHistory', false)
+      },
+      view(view) {
+        let alive = true
+        let pending = false
+        let failed = false
+        const request = () => {
+          if (!alive || pending || failed || reader) return
+          const state = view.state
+          if (frontMatterKey.getState(state)?.display !== 'properties') return
+          const first = state.doc.firstChild
+          if (!first || frontMatterBody(first) == null) return
+          pending = true
+          loadPropertyReader().then(
+            () => {
+              pending = false
+              // Properties are read from the document as it is now, so a document or a
+              // preference that changed meanwhile draws nothing for the old one.
+              if (alive && runtime.active())
+                view.dispatch(
+                  view.state.tr
+                    .setMeta(frontMatterKey, {})
+                    .setMeta('addToHistory', false),
+                )
+            },
+            (error: unknown) => {
+              pending = false
+              failed = true
+              if (alive && runtime.active())
+                runtime.report(
+                  new InkKitError(
+                    'internal',
+                    'The front matter reader could not be loaded, so front matter shows as source',
+                    { cause: error },
+                  ),
+                )
+            },
+          )
+        }
+        request()
+        return {
+          update: request,
+          destroy() {
+            alive = false
+          },
+        }
       },
       props: {
         decorations(state) {
