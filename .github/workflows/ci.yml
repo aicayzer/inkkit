@@ -35,7 +35,8 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
 
-  # Formatting, type checking, the package build and its consumer tests.
+  # Formatting, type checking, the package build and its consumer tests. Jobs
+  # other than `site` install only the package, not the site's workspace.
   check:
     needs: changes
     # A failed classifier must fail this check, not silently skip it.
@@ -55,7 +56,7 @@ jobs:
         run: npx --yes prettier@3.9.9 --check .
       - run: npm install --global pnpm@11.0.9
         if: ${{ needs.changes.outputs.editor == 'true' }}
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --filter @withmarfa/inkkit
         if: ${{ needs.changes.outputs.editor == 'true' }}
       - run: pnpm format:check
         if: ${{ needs.changes.outputs.editor == 'true' }}
@@ -105,7 +106,7 @@ jobs:
         with:
           node-version: '26'
       - run: npm install --global pnpm@11.0.9
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --filter @withmarfa/inkkit
       - run: pnpm exec vitest run --shard=${{ matrix.shard }}
 
   # Both engines run on every pull request that changes what the browser suites
@@ -127,7 +128,7 @@ jobs:
         with:
           node-version: '26'
       - run: npm install --global pnpm@11.0.9
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --filter @withmarfa/inkkit
       # The Ubuntu image already has Chromium's libraries; skipping apt avoids a mirror that stalls.
       - run: node scripts/install-browsers.mjs --no-deps chromium
         timeout-minutes: 17
@@ -156,7 +157,7 @@ jobs:
         with:
           node-version: '26'
       - run: npm install --global pnpm@11.0.9
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --filter @withmarfa/inkkit
       - run: node scripts/install-browsers.mjs webkit
         timeout-minutes: 17
       - run: node scripts/test-browser.mjs --project=webkit --shard=${{ matrix.shard }}
@@ -182,7 +183,7 @@ jobs:
         with:
           node-version: '26'
       - run: npm install --global pnpm@11.0.9
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --filter @withmarfa/inkkit
       - run: node scripts/install-browsers.mjs --no-deps chromium
         timeout-minutes: 17
       - run: node scripts/test-browser.mjs --config playwright.playground.config.ts --project=chromium
