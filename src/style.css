@@ -1546,14 +1546,32 @@
   font-size: calc(var(--_inkkit-font-size) * 0.75);
 }
 
+/* A footnote reads as a quiet note: its label beside its text, smaller and muted, with a thin
+   rule above the first of a run. */
 .inkkit-root .inkkit-footnote-definition {
-  border-inline-start: 2px solid var(--_inkkit-muted, currentColor);
-  padding-inline-start: calc(var(--_inkkit-font-size) * 1);
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  color: var(--_inkkit-muted);
+  font-size: calc(var(--_inkkit-font-size) * 0.875);
+  border-top: 1px solid var(--_inkkit-rule);
+  padding-top: 0.5em;
+}
+
+.inkkit-root .inkkit-footnote-definition + .inkkit-footnote-definition {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.inkkit-root .inkkit-footnote-definition > * {
+  flex: 1;
+  min-width: 0;
 }
 
 .inkkit-root .inkkit-footnote-definition::before {
-  content: '[' attr(data-inkkit-label) ']';
-  font-size: calc(var(--_inkkit-font-size) * 0.8);
+  content: attr(data-inkkit-label);
+  flex: none;
+  font-variant-numeric: tabular-nums;
 }
 
 .inkkit-root .inkkit-reference-definition {
