@@ -337,7 +337,8 @@ function MarkdownView({
 
 /**
  * A live InkKit editor beside the Markdown it saves. `full` adds the sample
- * picker, the theme and Reset, and fills the window's height.
+ * picker, the theme and Reset, and fills the window's height. Without it, the
+ * editor is a fixed-height window whose panes fade out at the bottom.
  */
 export function LiveEditor({ full = false }: { full?: boolean }) {
   const root = useRef<HTMLDivElement>(null)
@@ -482,7 +483,7 @@ export function LiveEditor({ full = false }: { full?: boolean }) {
         'not-prose flex flex-col overflow-hidden bg-fd-card ' +
         (full
           ? 'h-full'
-          : 'rounded-2xl border shadow-[0_1px_2px_rgb(0_0_0/0.04),0_24px_48px_-24px_rgb(0_0_0/0.18)]')
+          : 'inkkit-window rounded-2xl border shadow-[0_1px_2px_rgb(0_0_0/0.04),0_24px_48px_-24px_rgb(0_0_0/0.18)]')
       }
     >
       {full ? (
@@ -594,7 +595,7 @@ export function LiveEditor({ full = false }: { full?: boolean }) {
               <CopyButton text={markdown} />
             </span>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="inkkit-markdown-scroll min-h-0 flex-1 overflow-y-auto">
             <MarkdownView text={markdown} stamps={stamps} />
           </div>
         </section>

@@ -28,6 +28,28 @@
   overflow-y: auto;
 }
 
+/* The landing page's editor is a window onto a longer document: both panes
+   fade at the bottom rather than cut a line in half. The mask sits on each
+   scroller, so it stays put as the text scrolls, and the extra padding lets
+   the last line scroll clear of it. */
+.inkkit-window {
+  --inkkit-window-fade: 4.5rem;
+}
+.inkkit-window .inkkit-live > .inkkit-root,
+.inkkit-window .inkkit-markdown-scroll {
+  mask-image: linear-gradient(
+    to bottom,
+    #000 calc(100% - var(--inkkit-window-fade)),
+    transparent
+  );
+}
+.inkkit-window .inkkit-live {
+  --inkkit-padding-bottom: var(--inkkit-window-fade);
+}
+.inkkit-window .inkkit-markdown {
+  padding-bottom: var(--inkkit-window-fade);
+}
+
 /* The lines the last edit rewrote light up, then keep a mark in the gutter
    until the next edit. */
 .inkkit-markdown-line[data-changed] {
