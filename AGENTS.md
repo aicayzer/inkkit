@@ -42,16 +42,17 @@ Choose checks from the changed behavior with the table in [bounded verification]
 
 - Public-facing prose uses **InkKit**. Keep package names and API identifiers such as `InkKitEditor` and `InkKitError` unchanged. Use the [brand assets and palette](docs/images/brand/README.md).
 - `site/` is the documentation site at inkkit.withmarfa.com, written for agents first; its pages are in `site/content/docs/` and follow the [Marfa docs style guide](https://github.com/withmarfa/docs/blob/main/STYLE.md). Maintainer guides live in `docs/maintainers/` and release notes in `docs/releases/`. Give each fact one page and link to it from others.
-- Repository prose follows the Google developer documentation style guide. Code comments explain reasons or constraints the code cannot show.
+- Repository prose follows the Google developer documentation style guide, in American English. Code comments explain reasons or constraints the code cannot show.
+- No personal details in the repository: no absolute paths, account names, or a real person's address or machine as test data or an example.
 - A behavior change needs a regression test that fails without it, through the public facade, including failure and untidy input: CRLF, unusual list markers, Unicode, composition, stale generations.
 - A public API change updates its doc comments, and any site page that describes it, in the same pull request. `pnpm test:docs` fails when an export or a member a host calls or implements has no doc comment, when the Errors or Formats page leaves out a code, or when a sample stops type-checking.
 - A performance claim cites a measurement: command, machine, document and before and after medians. Record lasting results in `docs/maintainers/performance.md`.
-- Use feature branches and scoped Conventional Commits, and preserve unrelated changes. `main` takes squash-merged pull requests with passing CI and resolved conversations.
+- Use feature branches and scoped Conventional Commits, and preserve unrelated changes. `main` takes squash-merged pull requests with passing CI and resolved conversations. WithMarfa's merge rules for agents, not this repository, decide when the merging agent may merge without waiting for CI; the pull request says which rule applies.
 - CI uses GitHub-hosted runners only, because the repository is public.
 - Change the version or push a tag only in an authorized release.
 - InkKit is in early development. Releases use patch increments within the current minor version. A minor or major increment needs an explicit instruction naming the target version; general implementation or release approval does not authorize it.
 - Adopting a release in a host is separate work in that host's repository, after publication. Temporary `file:` dependencies never reach a host's merged lockfile.
-- Record a decision on its GitHub issue; version milestones hold release scope.
+- Issues, labels and pull requests follow WithMarfa's GitHub rules. There is no project board, and a release milestone exists only while a release is called. Record a decision on its GitHub issue.
 
 ## Code Review Rules
 
