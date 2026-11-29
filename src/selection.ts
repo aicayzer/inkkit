@@ -176,11 +176,17 @@ function addBlockRanges(
   flush()
 }
 
+// The host's choice belongs to the view, which outlives document loads, while a painter
+// is dropped with its last plugin view, which ProseMirror recreates on every state replacement.
+const hostActivation = new WeakMap<EditorView, boolean>()
+
 export function setSelectionHostActive(
   view: EditorView,
   active: boolean | null,
 ): void {
-  Painter.of(view.dom.ownerDocument).hostActive(view, active)
+  if (active === null) hostActivation.delete(view)
+  else hostActivation.set(view, active)
+  Painter.existing(view.dom.ownerDocument)?.sync()
 }
 
 function domRange(view: EditorView, span: Span): Range {
@@ -249,7 +255,6 @@ class Painter {
   private readonly custom = paintable()
   private owner: EditorView | null = null
   private windowFocused: boolean
-  private readonly hostActivation = new WeakMap<EditorView, boolean>()
   private painted?: {
     owner: EditorView
     doc: ProseNode
@@ -258,10 +263,8 @@ class Painter {
   }
   private readonly layers = new Map<EditorView, SelectionLayer>()
 
-  hostActive(view: EditorView, active: boolean | null): void {
-    if (active === null) this.hostActivation.delete(view)
-    else this.hostActivation.set(view, active)
-    this.sync()
+  static existing(doc: Document): Painter | undefined {
+    return Painter.all.get(doc)
   }
 
   static of(doc: Document): Painter {
@@ -347,11 +350,11 @@ class Painter {
     this.win[method]('blur', this.onWindow)
   }
 
-  private sync(): void {
+  sync(): void {
     for (const [view, root] of this.views)
       root.classList.toggle(
         activeClass,
-        (this.hostActivation.get(view) ?? this.windowFocused) && focused(view),
+        (hostActivation.get(view) ?? this.windowFocused) && focused(view),
       )
     if (!this.custom && !this.layers.size) return
     const { owner } = this

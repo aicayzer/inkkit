@@ -136,6 +136,59 @@ test('native host activation changes only presentation and null restores browser
   })
 })
 
+test('native host activation survives document loads, and applies before the first one', async () => {
+  const root = document.createElement('div')
+  document.body.append(root)
+  const editor = await InkKitEditor.mount(root, {
+    changed() {},
+    openLink() {},
+    copy() {},
+  })
+  try {
+    const view = ctxOf(editor).get(editorViewCtx)
+    editor.setHostActive(false)
+    for (const generation of [1, 2]) {
+      editor.loadDocument({
+        documentId: `doc-${generation}`,
+        format: 'md',
+        generation,
+        text: 'Some text',
+      })
+      editor.focus()
+      expect(active(view)).toBe(false)
+    }
+    editor.setHostActive(true)
+    expect(active(view)).toBe(true)
+    editor.loadDocument({
+      documentId: 'doc-3',
+      format: 'md',
+      generation: 3,
+      text: 'Other',
+    })
+    window.dispatchEvent(new Event('blur'))
+    editor.focus()
+    expect(active(view)).toBe(true)
+    editor.setHostActive(null)
+    editor.loadDocument({
+      documentId: 'doc-4',
+      format: 'md',
+      generation: 4,
+      text: 'Last',
+    })
+    editor.focus()
+    window.dispatchEvent(new Event('blur'))
+    expect(active(view)).toBe(false)
+    window.dispatchEvent(new Event('focus'))
+    expect(active(view)).toBe(true)
+  } finally {
+    await editor.destroy()
+    root.remove()
+  }
+  expect(() => editor.setHostActive(true)).toThrow(
+    expect.objectContaining({ code: 'destroyed' }),
+  )
+})
+
 test('a range across plain blocks keeps partial Unicode boundaries and excludes intervening controls', async () => {
   await withEditor((editor) => {
     const source =

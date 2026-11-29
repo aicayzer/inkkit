@@ -1670,7 +1670,9 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     this.publishCommandState()
   }
 
-  /** Supplies native host activation for selection presentation. Null restores browser detection. */
+  /** Supplies native host activation for selection presentation, which a web view cannot always read
+   *  from `document.hasFocus()`. It may be called before the first load and holds across loads until
+   *  changed. Null restores browser detection. */
   setHostActive(active: boolean | null): void {
     this.assertAlive()
     if (active !== null) expectBoolean(active, 'active')
