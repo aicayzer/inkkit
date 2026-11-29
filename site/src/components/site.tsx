@@ -11,7 +11,7 @@ import { appName, githubUrl, npmUrl } from '@/lib/shared'
 export const SECTIONS = createSections([
   { label: 'Docs', href: '/docs', prefix: '/docs' },
   { label: 'Playground', href: '/playground', prefix: '/playground' },
-  { label: 'Reference', href: '/reference/editor', prefix: '/reference' },
+  { label: 'Reference', href: '/reference', prefix: '/reference' },
 ])
 
 const links: HeaderLink[] = [

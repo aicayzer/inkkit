@@ -1,5 +1,13 @@
 {
   "root": true,
   "title": "Reference",
-  "pages": ["editor", "types", "markdown", "errors", "styling", "labels"]
+  "pages": [
+    "index",
+    "editor",
+    "types",
+    "markdown",
+    "errors",
+    "styling",
+    "labels"
+  ]
 }
