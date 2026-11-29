@@ -133,8 +133,8 @@ importers:
         specifier: 1.169.4
         version: 1.169.4(@types/react@19.3.3)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.2.12)(vite@8.3.3(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       '@withmarfa/docs-kit':
-        specifier: https://github.com/withmarfa/docs-kit/releases/download/v0.0.1-alpha.0/withmarfa-docs-kit-0.0.1-alpha.0.tgz
-        version: https://github.com/withmarfa/docs-kit/releases/download/v0.0.1-alpha.0/withmarfa-docs-kit-0.0.1-alpha.0.tgz(8370675b0eb72a939b5c4757bd0dc230)
+        specifier: https://github.com/withmarfa/docs-kit/releases/download/v0.0.1-alpha.1/withmarfa-docs-kit-0.0.1-alpha.1.tgz
+        version: https://github.com/withmarfa/docs-kit/releases/download/v0.0.1-alpha.1/withmarfa-docs-kit-0.0.1-alpha.1.tgz(8370675b0eb72a939b5c4757bd0dc230)
       '@withmarfa/inkkit':
         specifier: link:..
         version: link:..
@@ -1916,9 +1916,9 @@ packages:
   '@vue/shared@3.5.43':
     resolution: {integrity: sha512-uksS7YGMR5NZyr4JNq0Rp+QyLns0ueaz20KwzIPW9R0LH1Vnt4E+XUM29PNseEbf1www2gOuhuDi5AKOIXag9Q==}
 
-  '@withmarfa/docs-kit@https://github.com/withmarfa/docs-kit/releases/download/v0.0.1-alpha.0/withmarfa-docs-kit-0.0.1-alpha.0.tgz':
-    resolution: {integrity: sha512-jDLKtZrwjrGG748J1As2nxW1IKa1t8r66ncw7tfLK+4U2+VA9Np0Ni4kcClVVajxv5AMy50ajMNbQ9ESOwUJRQ==, tarball: https://github.com/withmarfa/docs-kit/releases/download/v0.0.1-alpha.0/withmarfa-docs-kit-0.0.1-alpha.0.tgz}
-    version: 0.0.1-alpha.0
+  '@withmarfa/docs-kit@https://github.com/withmarfa/docs-kit/releases/download/v0.0.1-alpha.1/withmarfa-docs-kit-0.0.1-alpha.1.tgz':
+    resolution: {integrity: sha512-3Znrq49jYIAnzhI/7UpG611YYXX0l9bt2mcuL3g+mwBweoA2s63+CVeUhuCFwXOZhQHGIwLCZmvMCaJ/tPTmWA==, tarball: https://github.com/withmarfa/docs-kit/releases/download/v0.0.1-alpha.1/withmarfa-docs-kit-0.0.1-alpha.1.tgz}
+    version: 0.0.1-alpha.1
     engines: {node: '>=22'}
     peerDependencies:
       '@tanstack/react-router': '>=1.170.0'
@@ -5548,7 +5548,7 @@ snapshots:
 
   '@vue/shared@3.5.43': {}
 
-  '@withmarfa/docs-kit@https://github.com/withmarfa/docs-kit/releases/download/v0.0.1-alpha.0/withmarfa-docs-kit-0.0.1-alpha.0.tgz(8370675b0eb72a939b5c4757bd0dc230)':
+  '@withmarfa/docs-kit@https://github.com/withmarfa/docs-kit/releases/download/v0.0.1-alpha.1/withmarfa-docs-kit-0.0.1-alpha.1.tgz(8370675b0eb72a939b5c4757bd0dc230)':
     dependencies:
       '@tanstack/react-router': 1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@types/mdx': 2.0.14

@@ -4,7 +4,7 @@ import {
   codeOptions,
   llmsOptions,
   rehypeTableLabels,
-} from '@withmarfa/docs-kit/mdx'
+} from '@withmarfa/docs-kit/config'
 import { z } from 'zod'
 
 // `Hero` and `Playground` are visuals, so the Markdown copy leaves them out.

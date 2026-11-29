@@ -4,11 +4,6 @@ import type { ReactNode } from 'react'
 import { Hero } from './hero'
 import { Playground } from './playground'
 
-/** An ordered procedure whose steps each open with an `###` heading. */
-function Steps({ children }: { children: ReactNode }) {
-  return <div className="fd-steps [&_h3]:fd-step">{children}</div>
-}
-
 /** A short list of points, drawn as cards side by side on wider screens. */
 function Features({ children }: { children: ReactNode }) {
   return (
@@ -20,7 +15,6 @@ function Features({ children }: { children: ReactNode }) {
 
 export function useMDXComponents(components?: MDXComponents): MDXComponents {
   return getDocsKitMDXComponents({
-    Steps,
     Playground,
     Hero,
     Features,
