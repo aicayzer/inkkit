@@ -205,7 +205,8 @@ const editorGroups = [
   },
   {
     title: 'Clipboard, drops and images',
-    about: 'Copy and paste through the native clipboard, and insert files and images.',
+    about:
+      'Copy and paste through the native clipboard, and insert files and images.',
     members: [
       'clipboardSnapshot',
       'paste',
