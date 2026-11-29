@@ -30,7 +30,8 @@ function save(): string | undefined {
       case 'preservation':
         // The text can't be saved as shown. Keep the file as it is.
       default:
-        console.error(error.code, error.message, error.cause) // Most other codes mean a call to fix.
+        // Most other codes mean a call to fix.
+        console.error(error.code, error.message, error.cause)
     }
   }
 }
