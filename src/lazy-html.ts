@@ -3,11 +3,11 @@ import { continuesParagraph } from './html-syntax'
 
 // CommonMark lets a tag alone on the line after a paragraph continue that
 // paragraph, because an HTML block that starts with a tag cannot interrupt
-// one. micromark reads such a line as an HTML block when the paragraph is the
-// first block in a list item or quote, so the tag becomes a block of its own
-// and the whole list or quote can only be shown as source. These tags are put
-// back into the paragraph, where inline HTML is shown as text and written
-// back as authored.
+// one. micromark reads such a line as an HTML block when it continues a
+// paragraph in a list item or quote without that container's marker, so the
+// tag becomes a block of its own and the whole list or quote can only be shown
+// as source. These tags are put back into the paragraph, where inline HTML is
+// shown as text and written back as authored.
 
 /** Whether `html` is one line holding a single tag that cannot interrupt a paragraph. */
 const lazyTag = (html: Html) => continuesParagraph(html.value)
