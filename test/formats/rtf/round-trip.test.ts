@@ -52,7 +52,7 @@ function markCombinations(): RichTextMark[][] {
     { type: 'strikethrough' },
     { type: 'superscript' },
     { type: 'code' },
-    { type: 'link', href: 'mailto:a@cyzr.me' },
+    { type: 'link', href: 'mailto:a@example.com' },
   ])
   return result
 }
