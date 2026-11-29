@@ -7,9 +7,9 @@ import {
 } from '@withmarfa/docs-kit/config'
 import { z } from 'zod'
 
-// `Hero` and `Playground` are visuals, so the Markdown copy leaves them out.
-// `Features` only arranges its list, so the copy keeps the list.
-const llms = llmsOptions({ wrappers: ['Features'] })
+// `Hero` and `Showcase` are visuals, so the Markdown copy leaves them out.
+// `Reasons` only arranges its list, so the copy keeps the list.
+const llms = llmsOptions({ wrappers: ['Reasons'] })
 
 export const docs = defineDocs({
   dir: 'content/docs',
