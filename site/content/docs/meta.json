@@ -1,4 +1,4 @@
 {
   "title": "InkKit",
-  "pages": ["(home)", "guides", "reference"]
+  "pages": ["index", "docs", "reference"]
 }

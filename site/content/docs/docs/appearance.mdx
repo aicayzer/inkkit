@@ -1,6 +1,6 @@
 ---
 title: Style and localize the editor
-sidebar_label: Style and localize
+sidebar_label: Appearance
 description: Pick a theme, override --inkkit-* tokens to match your app's fonts, colors and dark mode, and translate the editor's own text with labels.
 job: A host developer makes the editor look and read like their app.
 kind: how-to
@@ -40,7 +40,7 @@ Set `--inkkit-*` custom properties on the editor's element:
 }
 ```
 
-A theme sets its tokens with zero specificity, so yours win without `!important` when you set them on the themed element or inside it. On an ancestor, a token the theme also sets loses to the theme. [Tokens](/reference/tokens) lists every token with its default.
+A theme sets its tokens with zero specificity, so yours win without `!important` when you set them on the themed element or inside it. On an ancestor, a token the theme also sets loses to the theme. [Styling](/reference/styling) lists every token with its default.
 
 Themes and tokens are the only styling API. Never style `.ProseMirror`, InkKit's classes or its inner elements: they can change in any release. If the tokens can't give you a look you need, [open an issue](https://github.com/withmarfa/inkkit/issues).
 
@@ -75,10 +75,10 @@ const editor = await InkKitEditor.mount(
 )
 ```
 
-[Labels](/reference/tokens#labels) lists every key with its default.
+[Labels](/reference/labels) lists every key with its default.
 
 Labels are fixed at mount. To change language, save the document, call [`destroy()`](/reference/editor#destroy) and mount again.
 
 ## Next steps
 
-- [Build controls](/guides/controls) to draw your own toolbar beside the editor.
+- [Build controls](/docs/controls) to draw your own toolbar beside the editor.

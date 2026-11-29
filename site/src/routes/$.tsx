@@ -14,7 +14,13 @@ import {
   pageHead,
 } from '@withmarfa/docs-kit'
 import { slugsToMarkdownPath, source } from '@/lib/source'
-import { DocsHeader, layoutOptions } from '@/components/site'
+import {
+  DocsHeader,
+  DocsHomeHeader,
+  layoutOptions,
+  sidebar,
+} from '@/components/site'
+import { SiteFooter } from '@/components/home'
 import { useMDXComponents } from '@/components/mdx'
 import { appName, gitConfig, githubUrl, site } from '@/lib/shared'
 
@@ -25,7 +31,7 @@ export const Route = createFileRoute('/$')({
     const data = await serverLoader({
       data: splat === '' ? [] : splat.split('/'),
     })
-    await clientLoader.preload(data.path)
+    await (data.url === '/' ? homeLoader : clientLoader).preload(data.path)
     return data
   },
   head: ({ loaderData }) => pageHead(site, loaderData),
@@ -92,7 +98,8 @@ const clientLoader = browserCollections.docs.createClientLoader({
             githubUrl={`${githubUrl}/blob/${gitConfig.branch}/site/content/docs/${path}`}
           />
         )}
-        <DocsBody>
+        {/* `data-page` lets app.css style one page's generated tables. */}
+        <DocsBody data-page={url}>
           <MDX components={useMDXComponents()} />
         </DocsBody>
       </DocsPage>
@@ -100,16 +107,34 @@ const clientLoader = browserCollections.docs.createClientLoader({
   },
 })
 
+// The landing page has no sidebar and no page chrome: only its own content.
+const homeLoader = browserCollections.docs.createClientLoader({
+  component({ default: MDX }) {
+    return <MDX components={useMDXComponents()} />
+  },
+})
+
 function Page() {
   const data = useFumadocsLoader(Route.useLoaderData())
   const { path, url, pageTree, markdownUrl, titles } = data
+  if (url === '/') {
+    return (
+      <>
+        <DocsHomeHeader />
+        <main className="flex-1 px-4 md:px-6">
+          <Suspense>{homeLoader.useContent(path, undefined)}</Suspense>
+        </main>
+        <SiteFooter />
+      </>
+    )
+  }
   return (
     <DocsLayout
       {...layoutOptions()}
       nav={{ ...layoutOptions().nav, mode: 'top' }}
-      slots={{ ...layoutOptions().slots, header: DocsHeader }}
+      slots={{ ...layoutOptions().slots, header: DocsHeader, sidebar }}
       tree={pageTree}
-      tabMode="navbar"
+      tabs={false}
       sidebar={{ collapsible: false }}
     >
       <Suspense>

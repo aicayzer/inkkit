@@ -17,12 +17,9 @@
   "titleWords": 12,
   "descriptionWords": 40,
   "folders": {
-    "(home)": {
-      "kind": "concept",
-      "kinds": ["tutorial"]
-    },
-    "guides": {
-      "kind": "how-to"
+    "docs": {
+      "kind": "how-to",
+      "kinds": ["concept", "tutorial"]
     },
     "reference": {
       "limit": 1500,
@@ -30,7 +27,10 @@
     }
   },
   "pages": {
-    "(home)/compatibility.mdx": {
+    "index.mdx": {
+      "kind": "concept"
+    },
+    "docs/compatibility.mdx": {
       "kind": "reference",
       "limit": 450,
       "reason": "Lookup page: where InkKit runs and which entry to choose."

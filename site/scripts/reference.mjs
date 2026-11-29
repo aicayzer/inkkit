@@ -1,7 +1,7 @@
 // Writes the API reference from the built type definitions, so it says what the package says.
 // It fails when an export, or a member of a type a host implements or calls, has no doc comment,
-// and when a hand-written page leaves out a code from a closed list.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+// when a hand-written page leaves out a code from a closed list, and when a token or label is in no group.
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { API, SymbolFlags } from 'typescript/unstable/sync'
 import { SyntaxKind } from 'typescript/unstable/ast'
@@ -147,13 +147,204 @@ function problems(entries) {
 
 const fence = (code) => `\`\`\`ts\n${code}\n\`\`\``
 
+// The editor's members, grouped by what a host does with them, each group in reading order.
+// A member in no group, or a name here the editor doesn't have, fails `--check`.
+const editorGroups = [
+  {
+    title: 'Lifecycle',
+    about: 'Create the editor, move focus in and out, and release it.',
+    members: [
+      'mount',
+      'destroy',
+      'focus',
+      'blur',
+      'setHostActive',
+      'editable',
+      'setEditable',
+    ],
+  },
+  {
+    title: 'Loading and saving',
+    about:
+      'Put a document in, read it back, and turn it into other formats or print.',
+    members: [
+      'loadDocument',
+      'reloadDocument',
+      'snapshot',
+      'formats',
+      'convertDocument',
+      'printableSnapshot',
+    ],
+  },
+  {
+    title: 'Editing',
+    about:
+      'Switch between formatted and source editing, pass on native typing, and undo.',
+    members: [
+      'editingMode',
+      'setEditingMode',
+      'replaceSource',
+      'insertText',
+      'keyDown',
+      'undo',
+      'redo',
+      'discardUndone',
+      'moveBlock',
+    ],
+  },
+  {
+    title: 'Commands',
+    about: 'What your toolbar, menus and shortcuts read and run.',
+    members: [
+      'commandState',
+      'format',
+      'table',
+      'setKeymap',
+      'setSlashMenuEnabled',
+    ],
+  },
+  {
+    title: 'Clipboard, drops and images',
+    about:
+      'Copy and paste through the native clipboard, and insert files and images.',
+    members: [
+      'clipboardSnapshot',
+      'paste',
+      'pasteAsPlainText',
+      'cancelPendingImports',
+      'insertPaths',
+      'insertImages',
+      'appendImages',
+    ],
+  },
+  {
+    title: 'Footnotes and references',
+    about: 'Footnotes, link definitions, and wiki links and file embeds.',
+    members: [
+      'insertFootnote',
+      'navigateFootnote',
+      'editReferenceDefinition',
+      'refreshReferences',
+    ],
+  },
+  {
+    title: 'Find and outline',
+    about: 'Search the document, replace matches, and move between headings.',
+    members: [
+      'find',
+      'replace',
+      'replaceAll',
+      'searchMatches',
+      'findSession',
+      'headings',
+      'navigateHeading',
+    ],
+  },
+  {
+    title: 'Text ranges and the viewport',
+    about:
+      'Read and change the readable text by range, and measure where it is on screen.',
+    members: [
+      'textSnapshot',
+      'selectTextRange',
+      'replaceTextRange',
+      'textRangesRects',
+      'visibleTextRanges',
+      'revealTextRange',
+      'setViewport',
+      'viewport',
+    ],
+  },
+  {
+    title: 'Display and input',
+    about: 'How the formatted surface looks and how typing behaves.',
+    members: [
+      'setDisplayPreferences',
+      'setTextInputPreferences',
+      'setCommentsVisible',
+    ],
+  },
+  {
+    title: 'Diagnostics',
+    about: 'Local tracing that holds no document content.',
+    members: ['setDiagnosticsEnabled', 'diagnosticReport'],
+  },
+]
+
+/**
+ * A member's signature as a code block, one line or several, so every member
+ * reads the same. The declaration's trailing semicolon is left out.
+ */
+function signature(code) {
+  // Overloads share one entry: each declaration starts a line with its name.
+  const declarations = code
+    .split(/\n(?=(?:static |get |set )?[A-Za-z_$][\w$]*[<(])/)
+    .map((part) =>
+      part
+        .replace(/;\s*$/, '')
+        .replace(/\s+/g, ' ')
+        .replace(/; \}/g, ' }')
+        .trim(),
+    )
+  return fence(declarations.map(wrapParameters).join('\n'))
+}
+
+// A long declaration puts each parameter on its own line, so the block needs no sideways scroll.
+function wrapParameters(declaration) {
+  if (declaration.length <= 72) return declaration
+  let depth = 0
+  let open = -1
+  const breaks = []
+  for (let i = 0; i < declaration.length; i++) {
+    const char = declaration[i]
+    if ('(<{['.includes(char)) {
+      if (char === '(' && depth === 0 && open < 0) open = i
+      depth++
+    } else if (')>}]'.includes(char) && declaration[i - 1] !== '=') {
+      depth--
+      if (char === ')' && depth === 0 && open >= 0) {
+        breaks.push(i)
+        break
+      }
+    } else if (char === ',' && depth === 1 && open >= 0) breaks.push(i)
+  }
+  if (open < 0 || breaks.length === 0) return declaration
+  const close = breaks.pop()
+  const parameters = []
+  let start = open + 1
+  for (const at of [...breaks, close]) {
+    parameters.push(declaration.slice(start, at).trim())
+    start = at + 1
+  }
+  return `${declaration.slice(0, open + 1)}\n${parameters.map((p) => `  ${p},`).join('\n')}\n${declaration.slice(close)}`
+}
+
 function editorPage(entries) {
   const editor = entries.find((entry) => entry.name === 'InkKitEditor')
-  const parts = [`## InkKitEditor\n\n${editor.doc}`]
+  const byName = new Map(editor.members.map((member) => [member.name, member]))
+  const placed = new Set()
+  const parts = []
+  for (const group of editorGroups) {
+    parts.push(`## ${group.title}\n\n${group.about}`)
+    for (const name of group.members) {
+      const member = byName.get(name)
+      if (!member) {
+        found.push(
+          `The editor group "${group.title}" in site/scripts/reference.mjs names ${name}, which InkKitEditor doesn't have`,
+        )
+        continue
+      }
+      placed.add(name)
+      parts.push(
+        `### \`${name}\`\n\n${signature(member.code)}\n\n${member.doc ?? ''}`.trim(),
+      )
+    }
+  }
   for (const member of editor.members)
-    parts.push(
-      `### ${member.name}\n\n${fence(member.code)}\n\n${member.doc ?? ''}`.trim(),
-    )
+    if (!placed.has(member.name))
+      found.push(
+        `InkKitEditor.${member.name} is in no group in site/scripts/reference.mjs`,
+      )
   for (const name of ['EditorOptions', 'EditorEvents']) {
     const entry = entries.find((e) => e.name === name)
     parts.push(`## ${name}\n\n${entry.doc}\n\n${fence(entry.code)}`)
@@ -170,18 +361,228 @@ function typesPage(entries) {
   }
   return parts.join('\n\n') + '\n'
 }
+// Each token and label lands in the first group whose pattern matches its name. One that matches
+// none goes under "Other" and fails `--check`, so a new name is placed rather than lost.
+const tokenGroups = [
+  {
+    title: 'Colors',
+    about: 'The text, background and accent. Most other colors follow these.',
+    match:
+      /^--inkkit-(accent-color|text-color|muted-color|background-color|rule-color|color-scheme)$/,
+  },
+  {
+    title: 'Text and fonts',
+    about: 'Typefaces, sizes and the spacing of lines and paragraphs.',
+    match:
+      /^--inkkit-(font-|line-height|monospace-font|paragraph-spacing|script-size|subscript-|superscript-|underline-)/,
+  },
+  {
+    title: 'Spacing and layout',
+    about: 'The width of the writing column and the space around it.',
+    match: /^--inkkit-(padding-|reading-width|column-inset|min-height)/,
+  },
+  {
+    title: 'Quotes and tasks',
+    about: "A quote's rule and a task's checkbox.",
+    match: /^--inkkit-(quote-|checkbox-)/,
+  },
+  {
+    title: 'Code',
+    about:
+      'Code blocks and inline code, with the colors of highlighted syntax.',
+    match: /^--inkkit-code-/,
+  },
+  {
+    title: 'Tables',
+    about:
+      "The table block, its header row, and the grips that open a row's or column's controls.",
+    match: /^--inkkit-table-/,
+  },
+  {
+    title: 'Diagrams',
+    about: 'Mermaid previews, which only the full entry draws.',
+    match: /^--inkkit-diagram-/,
+  },
+  {
+    title: 'Links',
+    about:
+      'Links, how they look when they can open, and the hint that says how to open one.',
+    match: /^--inkkit-link-/,
+  },
+  {
+    title: 'Wiki links',
+    about:
+      'Wiki links, found and missing, and their icon. They follow the accent color, not the link tokens.',
+    match: /^--inkkit-wiki-link-/,
+  },
+  {
+    title: 'File placeholders',
+    about:
+      "A file your `FileAdapter` presents with `appearance: 'placeholder'`: one quiet line, with a button when it has an `action`.",
+    match: /^--inkkit-file-placeholder-/,
+  },
+  {
+    title: 'Menus',
+    about:
+      'The suggestion list that the slash menu and wiki links share. The link hint takes its colors too.',
+    match: /^--inkkit-menu-/,
+  },
+  {
+    title: 'Focus and selection',
+    about:
+      'Focus rings, the selection, and the line that shows where a dragged block lands.',
+    match:
+      /^--inkkit-(focus-|surface-focus-|selection-background|inactive-selection-background|drop-indicator-color)/,
+  },
+]
 
-function labelsTable() {
+const labelGroups = [
+  {
+    title: 'Editing surfaces',
+    about:
+      'The accessible name of each surface, and the text an empty document shows.',
+    match:
+      /^(formattedEditor|richTextEditor|plainTextEditor|sourceEditor|placeholder)$/,
+  },
+  {
+    title: 'Slash menu and suggestions',
+    about:
+      'The list that opens after `/` or `[[`, and the blocks the slash menu offers.',
+    match: /^(suggestions|slash)/,
+  },
+  {
+    title: 'Code blocks',
+    about: "A code block's controls and its language picker.",
+    match: /^(code|copyCode$)/,
+  },
+  {
+    title: 'Tables',
+    about: "The table's row and column controls.",
+    match: /^table/,
+  },
+  {
+    title: 'Callouts and headings',
+    about: 'The buttons that fold a callout or a section.',
+    match: /^(expandCallout|collapseCallout|foldHeading|unfoldHeading)$/,
+  },
+  {
+    title: 'Files and images',
+    about: 'File cards and image resizing.',
+    match: /^(file|image)/,
+  },
+  {
+    title: 'Links',
+    about: 'A missing wiki link, and the hint under a link that opens.',
+    match: /^(wiki|link)/,
+  },
+  {
+    title: 'Other blocks',
+    about:
+      'Tasks, diagrams, footnotes, comments, kept Markdown and front matter.',
+    match:
+      /^(taskCheckbox|diagram|footnote|comment|preservedMarkdown|frontMatter|editFrontMatter)/,
+  },
+]
+
+const cell = (text) => text.replace(/\|/g, '\\|')
+
+/** One table row from its cells. */
+const tableRow = (cells) => `| ${cells.join(' | ')} |`
+
+/**
+ * Rows sorted into their groups, each group as a heading, a line and a table.
+ * A column after the second that is empty in every row of a group is left out of that table.
+ */
+function groupedPage(kind, groups, rows, header) {
+  const sorted = groups.map((group) => ({ ...group, rows: [] }))
+  const other = { title: 'Other', about: '', rows: [] }
+  for (const row of rows) {
+    const group = sorted.find((g) => g.match.test(row.name)) ?? other
+    group.rows.push(row)
+  }
+  for (const row of other.rows)
+    found.push(
+      `${kind} ${row.name} is in no group in site/scripts/reference.mjs`,
+    )
+  for (const group of sorted)
+    if (!group.rows.length)
+      found.push(
+        `The ${kind} group "${group.title}" in site/scripts/reference.mjs holds nothing`,
+      )
+  return (
+    [...sorted, other]
+      .filter((group) => group.rows.length)
+      .map((group) => {
+        const kept = header
+          .map((_, i) => i)
+          .filter((i) => i < 2 || group.rows.some((row) => row.cells[i]))
+        const pick = (cells) => kept.map((i) => cells[i])
+        return [
+          `## ${group.title}`,
+          ...(group.about ? ['', group.about] : []),
+          '',
+          tableRow(pick(header)),
+          tableRow(kept.map(() => '---')),
+          ...group.rows.map((row) => tableRow(pick(row.cells))),
+        ].join('\n')
+      })
+      .join('\n\n') + '\n'
+  )
+}
+
+/** Each label with its default, and its doc comment from `EditorLabels` where it has one. */
+function labelsPage(entries) {
+  const docs = new Map(
+    entries
+      .find((entry) => entry.name === 'EditorLabels')
+      .members.map((member) => [member.name, member.doc]),
+  )
   const source = readFileSync(resolve(root, 'src/labels.ts'), 'utf8')
   const body = source.match(/defaultLabels[^{]*\{([\s\S]*?)\n\}/)[1]
   const rows = [...body.matchAll(/^\s+(\w+):\s*([\s\S]*?),?$/gm)].map(
-    ([, key, value]) => `| \`${key}\` | ${value.replace(/\|/g, '\\|')} |`,
+    ([, name, value]) => {
+      // A plain string reads as text; an expression, such as one that depends on the platform, as code.
+      const literal = value.match(/^'([^']*)'$/)?.[1]
+      const shown =
+        literal === undefined
+          ? `\`${cell(value)}\``
+          : cell(literal.replace(/[\\`*_[\]<]/g, '\\$&'))
+      return {
+        name,
+        cells: [
+          `\`${name}\``,
+          shown,
+          cell((docs.get(name) ?? '').replace(/\s+/g, ' ')),
+        ],
+      }
+    },
   )
-  return ['| Label | Default |', '| --- | --- |', ...rows].join('\n') + '\n'
+  return groupedPage('Label', labelGroups, rows, ['Label', 'Default', 'Notes'])
+}
+
+/** `var(--inkkit-x, fallback)` as `var(--inkkit-x)`: the page lists that token's own default. */
+function shortenTokenRefs(value) {
+  let out = ''
+  let i = 0
+  while (i < value.length) {
+    const match = /^var\(\s*(--inkkit-[a-z0-9-]+)\s*,/.exec(value.slice(i))
+    if (!match) {
+      out += value[i++]
+      continue
+    }
+    let depth = 1
+    let j = i + match[0].length
+    for (; j < value.length && depth; j++)
+      if (value[j] === '(') depth++
+      else if (value[j] === ')') depth--
+    out += `var(${match[1]})`
+    i = j
+  }
+  return out.replace(/\(\s+/g, '(').replace(/\s+\)/g, ')')
 }
 
 /** Each `--inkkit-*` token the stylesheet reads, with the fallback it uses where it first reads it. */
-function tokensTable() {
+function stylingPage() {
   const css = readFileSync(resolve(root, 'src/style.css'), 'utf8')
   const tokens = new Map()
   for (const match of css.matchAll(/var\(\s*(--inkkit-[a-z0-9-]+)\s*(,)?/g)) {
@@ -218,20 +619,23 @@ function tokensTable() {
   const rows = [...tokens]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([name, raw]) => {
-      const fallback = resolvePrivate(raw)
-      const value = fallback ? `\`${fallback.replace(/\|/g, '\\|')}\`` : 'None'
-      return `| \`${name}\` | ${value} |`
+      const fallback = shortenTokenRefs(resolvePrivate(raw))
+      const value = fallback ? `\`${cell(fallback)}\`` : 'None'
+      return { name, cells: [`\`${name}\``, value] }
     })
-  return ['| Token | Default |', '| --- | --- |', ...rows].join('\n') + '\n'
+  return groupedPage('Token', tokenGroups, rows, ['Token', 'Default'])
 }
 
 const entries = load()
 const found = problems(entries)
+const styling = stylingPage()
+const labels = labelsPage(entries)
+rmSync(out, { recursive: true, force: true })
 mkdirSync(out, { recursive: true })
 writeFileSync(resolve(out, 'editor.md'), editorPage(entries))
 writeFileSync(resolve(out, 'types.md'), typesPage(entries))
-writeFileSync(resolve(out, 'labels.md'), labelsTable())
-writeFileSync(resolve(out, 'tokens.md'), tokensTable())
+writeFileSync(resolve(out, 'styling.md'), styling)
+writeFileSync(resolve(out, 'labels.md'), labels)
 if (found.length) {
   console.error(found.join('\n'))
   if (process.argv.includes('--check')) process.exitCode = 1

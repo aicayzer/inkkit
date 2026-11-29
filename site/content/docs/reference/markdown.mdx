@@ -1,11 +1,11 @@
 ---
 title: Markdown support
-description: Which Markdown InkKit draws as formatted text, which needs an adapter or an option, and which stays editable source.
-job: A developer checks how InkKit shows each kind of Markdown their documents hold.
+description: Which Markdown InkKit draws as formatted text and which stays editable source, what saving keeps byte for byte, when an edit is refused, and what a conversion to or from RTF loses.
+job: A developer checks how InkKit shows, saves and converts each kind of Markdown their documents hold.
 kind: reference
 ---
 
-Look up how formatted mode shows each kind of Markdown, and what a conversion between Markdown and RTF loses. InkKit draws CommonMark, GitHub Flavored Markdown and common extensions. Anything else stays in the document as literal source the person can edit, and saves exactly as written.
+InkKit draws CommonMark, GitHub Flavored Markdown and common extensions. Anything else stays in the document as literal source the person can edit, and saves exactly as written.
 
 Here the first line is formatted, and the HTML block stays source:
 
@@ -31,9 +31,9 @@ Headings, paragraphs, emphasis, strikethrough, highlight `==text==`, inline code
 
 | Markdown | What it needs |
 | --- | --- |
-| Images `![alt](path)` | An `images` or `files` [adapter](/guides/storage) |
-| Wiki links `[[Note]]` | A `wikiLinks` [adapter](/guides/storage) |
-| Embeds `![[file.png]]` | A `files` [adapter](/guides/storage) |
+| Images `![alt](path)` | An `images` or `files` [adapter](/docs/storage) |
+| Wiki links `[[Note]]` | A `wikiLinks` [adapter](/docs/storage) |
+| Embeds `![[file.png]]` | A `files` [adapter](/docs/storage) |
 | Comments `<!-- -->` and `%% %%` | Hidden until you call [`setCommentsVisible(true)`](/reference/editor#setcommentsvisible) |
 | Front matter, YAML `---` or TOML `+++` | `display.frontMatter: 'properties'` shows YAML as a list of properties. TOML, and YAML without it, show as source. |
 | Mermaid code blocks | Source with a preview from the full entry; see [Mermaid diagrams](#mermaid-diagrams) |
@@ -60,15 +60,49 @@ Shift+Enter saves a backslash line break, or `<br />` in a table or heading. A b
 
 ## Mermaid diagrams
 
-The full `@withmarfa/inkkit` entry previews Mermaid offline with Pele. It draws `flowchart` (or `graph`), `sequenceDiagram`, `classDiagram`, `stateDiagram`, `erDiagram` and `pie` diagrams of up to 30,000 characters and 500 edges. It refuses directives, HTML, links, click handlers, styles and icons: the source stays and the preview says it can't render. The core entry shows every block as source ([Choose an entry](/compatibility#choose-an-entry)).
+The full `@withmarfa/inkkit` entry previews Mermaid offline with Pele. It draws `flowchart` (or `graph`), `sequenceDiagram`, `classDiagram`, `stateDiagram`, `erDiagram` and `pie` diagrams of up to 30,000 characters and 500 edges. It refuses directives, HTML, links, click handlers, styles and icons: the source stays and the preview says it can't render. The core entry shows every block as source ([Choose an entry](/docs/compatibility#choose-an-entry)).
 
 ## Code languages
 
 Highlighting uses highlight.js language names, such as `csharp`, `cpp`, `shell` and `xml` for HTML. An unknown language is kept and shown unhighlighted.
 
+## What saving keeps
+
+[What an edit rewrites](/docs/load-and-save#what-an-edit-rewrites) shows these rules on an example.
+
+### Stays as written
+
+- **An unedited document,** including line endings, a byte order mark, trailing spaces and a missing final newline.
+- **Every block an edit doesn't reach,** with the blank lines between blocks and unused link definitions.
+- **The untouched spelling inside an edited block** where InkKit can keep it: `__bold__`, `*` or `+` bullets, setext headings, reference labels, code fence characters, and text in plain brackets with no definition, such as `[S1]`.
+- **The document's conventions** in the lines an edit writes: CRLF or CR line endings, quote markers and list indentation.
+
+### Written afresh
+
+A new block, or an edit its own source can't express, is written in canonical form: `-` bullets, `*` emphasis, `**` strong, fenced code and `---` rules. The cases a person notices:
+
+- **Edited indented code** saves as a fenced code block.
+- **A block moved by cut and paste or drag** is written afresh. `moveBlock` keeps its source.
+- **Spaces at the end of an edited block** aren't saved, because phone keyboards add them after most sentences. Spaces at the start are written as `&#x20;`, which Markdown would otherwise drop.
+- **Neighboring lists** get different markers, so Markdown doesn't read them as one list.
+
+## Refused edits
+
+In formatted mode, InkKit writes the Markdown for every edit and reads it back before showing it. If the result reads as a different document, InkKit refuses the edit with `preservation`, and the document, selection, revision and undo history stay as they were. No `changed` event is sent. Who made the edit decides where the refusal arrives:
+
+| The edit came from | The refusal arrives as |
+| --- | --- |
+| A method, such as `format` or `insertText` | A thrown `InkKitError` |
+| `paste()` | A rejected promise |
+| The person typing, pasting or dropping | A call to `events.error` |
+
+The person can still make the change in source mode (`setEditingMode('source')`), which takes text exactly as typed and reads it again when they switch back.
+
+A load that can't show the Markdown throws `preservation` and leaves the previous document loaded. To edit the same text as plain text, load it as `txt` ([Formats](/docs/formats#edit-plain-text)).
+
 ## What a conversion loses
 
-[`convertDocument`](/guides/formats#convert-between-markdown-and-rich-text) lists what it couldn't keep in `lost`, as one `{ code, count }` for each kind of content. The last three codes come from RTF to Markdown, and the rest from Markdown to RTF.
+[`convertDocument`](/docs/formats#convert-between-markdown-and-rich-text) lists what it couldn't keep in `lost`, as one `{ code, count }` for each kind of content. A code comes from Markdown to RTF unless its row says RTF to Markdown.
 
 | Code | What happens to it |
 | --- | --- |

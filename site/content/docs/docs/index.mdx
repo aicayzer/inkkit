@@ -1,0 +1,37 @@
+---
+title: Overview
+description: See what InkKit handles inside the editor and what your app builds around it, with the page for each job.
+job: A developer learns which parts of an editor InkKit handles for their app.
+kind: concept
+---
+
+InkKit is a Markdown editor for web pages and for apps that host a web view. People edit formatted text, and your app saves Markdown that changes only where they edited. The [Quickstart](/docs/quickstart) builds a working editor. InkKit is before 1.0, so [pin an exact version](/docs/compatibility#versions).
+
+## What InkKit does and what your app does
+
+| InkKit does | Your app does, through |
+| --- | --- |
+| Formatted and source editing with one undo history | Files, saving and sync: [snapshots](/docs/load-and-save) |
+| Tables, footnotes, callouts, code highlighting and diagram previews | Image and file bytes, references and wiki links: [adapters](/docs/storage) |
+| Safe paste, and copy and print output | The system clipboard and print dialogs: [events and snapshots](/docs/clipboard) |
+| Keyboard behavior inside the document | Toolbars, menus, shortcuts and the search field: [commands](/docs/controls) |
+| Default text and colors | Labels, themes and tokens: [an option and CSS](/docs/appearance) |
+
+If two apps would build a need the same way without storage or platform knowledge, InkKit handles it. Otherwise InkKit offers an adapter, event, option or token, and your app decides.
+
+## What InkKit leaves out
+
+- **Collaboration.** One editor holds one document, edited by one person.
+- **Plugins.** InkKit is built on [Milkdown](https://milkdown.dev) and [ProseMirror](https://prosemirror.net) but loads none of your plugins or node types.
+- **Framework components.** For React or Vue, write a small wrapper: mount in an effect, and when the component goes away, wait for `mount` to resolve, then await `destroy()`.
+- **File conversion.** Your app converts RTF files to and from InkKit's JSON form; on Apple platforms the `InkKitRTF` Swift package does it ([Formats](/docs/formats)).
+
+## Next steps
+
+- **Host InkKit in a native app:** [Embed in a web view](/docs/web-view).
+- **Handle a failure by its code:** [Errors](/reference/errors).
+- **Look up a method or option:** [Editor API](/reference/editor).
+
+## For agents
+
+Every page has a Markdown copy at its address with `.md` added, such as `/docs/quickstart.md`. [llms.txt](https://inkkit.withmarfa.com/llms.txt) lists every page, and [llms-full.txt](https://inkkit.withmarfa.com/llms-full.txt) holds them all in one file.

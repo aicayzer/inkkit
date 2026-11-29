@@ -13,7 +13,7 @@ export const source = loader({
 
 export type Page = (typeof source)['$inferPage']
 
-/** A page link as its Markdown copy: `/guides/storage#x` becomes `/guides/storage.md#x`. */
+/** A page link as its Markdown copy: `/docs/storage#x` becomes `/docs/storage.md#x`. */
 function markdownLink(href: string): string {
   const [path = '', hash] = href.split('#')
   const copy = path === '/' ? '/index.md' : `${path.replace(/\/$/, '')}.md`

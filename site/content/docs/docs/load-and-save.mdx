@@ -1,0 +1,107 @@
+---
+title: Load and save documents
+sidebar_label: Load and save
+description: The rules that keep your app from losing or overwriting a person's text, from load to save to close.
+job: A host developer learns the rules that keep their app from losing or overwriting a person's text.
+kind: concept
+---
+
+InkKit holds one document and never writes it. Your app loads the text, saves from a snapshot, and names the load it means in every call, so a late call can't reach the wrong document.
+
+## The save lifecycle
+
+| Step | Your app calls | What happens |
+| --- | --- | --- |
+| Load | `loadDocument(input)` | Opens the document in formatted mode (TXT in source) with no undo history, and cancels a pending image import. A failed load changes nothing. |
+| Edit | Nothing | Each edit adds 1 to `revision` (0 after a load), then InkKit calls your `changed` handler. Schedule a save there. |
+| Save | `snapshot(generation)` | Returns the exact text to write. Write one save at a time, so an older one can't finish last. |
+| Reload | `reloadDocument(input, generation)` | Loads a newer version of the same file. Keeps selection, focus, scroll and source mode; drops unsaved edits and undo history, so check for [unsaved changes](#unsaved-changes-and-read-only) first. |
+| Switch | `snapshot`, then `loadDocument` | Read the next file first, so no `await` and no edit falls between the two calls. |
+| Close | `snapshot`, then `await destroy()` | Release the editor, then remove its element. |
+
+## A worked example
+
+```ts
+declare function readFile(path: string): Promise<string>
+declare function writeFile(path: string, text: string): Promise<void>
+
+// Load.
+const a = await readFile('a.md')
+editor.loadDocument({ documentId: 'a.md', generation: 1, format: 'md', text: a })
+
+// Save, from your changed handler.
+const saved = editor.snapshot(1)
+await writeFile('a.md', saved.text)
+
+// Reload: another app changed a.md, so it loads again as generation 2.
+const changed = await readFile('a.md')
+editor.reloadDocument({ documentId: 'a.md', generation: 2, format: 'md', text: changed }, 1)
+
+// Switch.
+const b = await readFile('b.md')
+const last = editor.snapshot(2)
+editor.loadDocument({ documentId: 'b.md', generation: 3, format: 'md', text: b })
+await writeFile('a.md', last.text)
+
+// Close.
+const final = editor.snapshot(3)
+await editor.destroy()
+root.remove()
+await writeFile('b.md', final.text)
+```
+
+If a snapshot throws, **write nothing** and don't count the document as saved or unchanged. The edits stay in the editor until the next load or `destroy()`, so don't switch or close until a snapshot succeeds; [Errors](/reference/errors) says when to try again.
+
+## What an edit rewrites
+
+An unedited document saves byte for byte, and an edit rewrites only the blocks it touches, so a file doesn't churn in version control because someone opened it.
+
+Load this document, written with a setext heading, `__` bold and `*` bullets:
+
+```md
+Project notes
+=============
+
+Some __important__ text.
+
+* buy milk
+* call Sam
+```
+
+The person changes "call Sam" to "call Sam today" and makes "text" italic. The snapshot is:
+
+```md
+Project notes
+=============
+
+Some __important__ *text*.
+
+* buy milk
+* call Sam today
+```
+
+The heading, the blank lines and the `*` bullets stay. The edited paragraph keeps `__important__` and writes only the new italic, in canonical form. [What saving keeps](/reference/markdown#what-saving-keeps) lists every case.
+
+An edit that would save as a different document is refused with `preservation` and changes nothing. [Refused edits](/reference/markdown#refused-edits) says where the refusal reaches your app.
+
+## Generations name loads
+
+Every load carries your `documentId` and a `generation`, an integer greater than the loaded one, or the load throws `invalid-argument`. Keep one counter for the editor, not one per file. Pass the generation of the load you mean as the last argument of every call that takes one. If another load has replaced it, the call throws `stale-document` and changes nothing. A call without it acts on whatever is loaded, so a late save can write one file's text into another.
+
+## Unsaved changes and read-only
+
+A snapshot's `dirty` compares with the last load, not your last save, so it stays `true` after you save. To show unsaved changes, compare each snapshot with the version the file holds:
+
+```ts
+import type { DocumentVersion } from '@withmarfa/inkkit'
+
+// The version of the last snapshot you wrote, or the new generation at
+// revision 0 after you load or reload text read from the file.
+let onDisk = { generation: 1, revision: 0 }
+
+// Pass any snapshot, such as the one your changed handler receives.
+const unsaved = (snapshot: DocumentVersion) =>
+  snapshot.generation !== onDisk.generation || snapshot.revision !== onDisk.revision
+```
+
+When your app can't write the file, call `setEditable(false)`, so the person can't make edits you would lose. Snapshots, loads, selection and find still work.

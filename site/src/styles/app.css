@@ -2,11 +2,89 @@
 
 @source '../../content';
 
-/* The playground's editor scrolls inside its frame on wider screens. On a
-   phone it takes its full height, so only the page scrolls. */
+/* The live editor fills its pane and scrolls inside it, its text in line
+   with the pane's label. */
+.inkkit-live {
+  --inkkit-padding-inline: 1.25rem;
+  --inkkit-padding-top: 0.25rem;
+  --inkkit-padding-bottom: 2.5rem;
+  /* The pane is the editor, so the caret shows focus; a ring would only
+     outline the pane. */
+  --inkkit-surface-focus-width: 0;
+}
 @media (min-width: 640px) {
-  .inkkit-playground > .inkkit-root {
-    height: 100%;
-    overflow-y: auto;
+  .inkkit-live {
+    --inkkit-padding-inline: 1.75rem;
   }
+}
+/* Below 1024px the editor has no label row above it. */
+@media (max-width: 1023px) {
+  .inkkit-live {
+    --inkkit-padding-top: 1.25rem;
+  }
+}
+.inkkit-live > .inkkit-root {
+  height: 100%;
+  overflow-y: auto;
+}
+
+/* The landing page's editor is a window onto a longer document: both panes
+   fade at the bottom rather than cut a line in half. The mask sits on each
+   scroller, so it stays put as the text scrolls, and the extra padding lets
+   the last line scroll clear of it. */
+.inkkit-window {
+  --inkkit-window-fade: 4.5rem;
+}
+.inkkit-window .inkkit-live > .inkkit-root,
+.inkkit-window .inkkit-markdown-scroll {
+  mask-image: linear-gradient(
+    to bottom,
+    #000 calc(100% - var(--inkkit-window-fade)),
+    transparent
+  );
+}
+.inkkit-window .inkkit-live {
+  --inkkit-padding-bottom: var(--inkkit-window-fade);
+}
+.inkkit-window .inkkit-markdown {
+  padding-bottom: var(--inkkit-window-fade);
+}
+
+/* The lines the last edit rewrote light up, then keep a mark in the gutter
+   until the next edit. */
+.inkkit-markdown-line[data-changed] {
+  box-shadow: inset 2px 0 0 var(--color-fd-foreground);
+  animation: inkkit-line-changed 2.6s ease-out;
+}
+.inkkit-markdown-line[data-changed] > .inkkit-markdown-number {
+  color: var(--color-fd-foreground);
+}
+@keyframes inkkit-line-changed {
+  0%,
+  35% {
+    background: color-mix(
+      in oklab,
+      var(--color-fd-foreground) 14%,
+      transparent
+    );
+  }
+  100% {
+    background: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inkkit-markdown-line[data-changed] {
+    animation: none;
+    background: color-mix(in oklab, var(--color-fd-foreground) 8%, transparent);
+  }
+}
+
+/* A default on the Styling and Labels pages is set as plain muted
+   monospace, so it reads apart from the token or key in code beside it. */
+:is([data-page='/reference/styling'], [data-page='/reference/labels'])
+  td:nth-child(2)
+  > code:only-child {
+  padding: 0;
+  background: none;
+  color: var(--color-fd-muted-foreground);
 }

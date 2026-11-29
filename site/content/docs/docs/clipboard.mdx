@@ -1,6 +1,6 @@
 ---
 title: Handle copy, paste and print
-sidebar_label: Copy, paste and print
+sidebar_label: Clipboard
 description: Write images and diagrams to the system clipboard, read it for paste, offer Copy as Markdown and Paste as Plain Text, and print through your app's dialog.
 job: A host developer wires the clipboard and printing to the editor.
 kind: how-to
@@ -56,10 +56,10 @@ await editor.paste({ text, html, images }, generation)
 | `markdown` | The Markdown source as written. It takes precedence over `text` and `html`. |
 | Spreadsheet cells | A table. |
 | Web HTML | Only what it can save as shown. |
-| Images | Each one stored by `ImageAdapter.importImage`, which [needs an `images` adapter](/guides/storage#show-and-store-images). |
+| Images | Each one stored by `ImageAdapter.importImage`, which [needs an `images` adapter](/docs/storage#show-and-store-images). |
 | Plain text | The text, read as Markdown. |
 
-A paste that can't be saved as shown rejects with `preservation` and changes nothing; offer Paste as Plain Text instead. A pasted link keeps its address only if [`format('link')`](/guides/controls#format-and-edit) would accept it, and otherwise stays text.
+A paste that can't be saved as shown rejects with `preservation` and changes nothing; offer Paste as Plain Text instead. A pasted link keeps its address only if [`format('link')`](/docs/controls#format-and-edit) would accept it, and otherwise stays text.
 
 ## Paste as Plain Text
 
@@ -91,5 +91,5 @@ If your editor element has a fixed height and its own scrolling, reset it for pr
 
 ## Next steps
 
-- [Connect storage](/guides/storage) so pasted images have somewhere to go.
-- [Build controls](/guides/controls) to put these commands in your menus.
+- [Connect storage](/docs/storage) so pasted images have somewhere to go.
+- [Build controls](/docs/controls) to put these commands in your menus.
