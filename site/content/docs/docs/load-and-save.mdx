@@ -101,7 +101,8 @@ let onDisk = { generation: 1, revision: 0 }
 
 // Pass any snapshot, such as the one your changed handler receives.
 const unsaved = (snapshot: DocumentVersion) =>
-  snapshot.generation !== onDisk.generation || snapshot.revision !== onDisk.revision
+  snapshot.generation !== onDisk.generation ||
+  snapshot.revision !== onDisk.revision
 ```
 
 When your app can't write the file, call `setEditable(false)`, so the person can't make edits you would lose. Snapshots, loads, selection and find still work.
