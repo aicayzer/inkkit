@@ -383,3 +383,61 @@ test('pasted HTML with a title that is not what it shows imports the visible tex
     expect(editor.snapshot().text).not.toContain('Other')
     expect(editor.snapshot().text).toContain('Shown')
   }))
+
+test('pasted HTML cannot give a title a wiki link whose label hides its target', () =>
+  run('', async ({ editor, opened }) => {
+    const html =
+      '<blockquote class="inkkit-callout" data-inkkit-callout="NOTE" data-inkkit-marker="[!NOTE]" data-inkkit-fold="" data-inkkit-title="See [[Secret|Click here]]"><strong class="inkkit-callout-title">See Click here</strong><div class="inkkit-callout-body"><p>Body</p></div></blockquote>'
+    await editor.paste({ text: 'See Click here\nBody', html })
+    const saved = editor.snapshot().text
+    expect(saved).not.toContain('Secret')
+    expect(saved).toContain('See Click here')
+    expect(opened).toEqual([])
+  }))
+
+test('pasted HTML can still bring a wiki link that shows its own target into a title', () =>
+  run('', async ({ editor }) => {
+    const html =
+      '<blockquote class="inkkit-callout" data-inkkit-callout="NOTE" data-inkkit-marker="[!NOTE]" data-inkkit-fold="" data-inkkit-title="See [[Secret]]"><strong class="inkkit-callout-title">See Secret</strong><div class="inkkit-callout-body"><p>Body</p></div></blockquote>'
+    await editor.paste({ text: 'See Secret\nBody', html })
+    expect(editor.snapshot().text).toContain('> [!NOTE] See [[Secret]]')
+  }))
+
+const withLinks = 'See [[A]] and [[B|b]] and [x](javascript:alert(1)) **now**'
+
+/** The inner HTML of the callout's title, and of the paragraph outside it. */
+function titleAndParagraph(html: string): [string, string] {
+  const holder = document.createElement('div')
+  holder.innerHTML = html
+  const paragraph = [...holder.querySelectorAll('p')].find(
+    (p) => !p.closest('.inkkit-callout'),
+  )
+  return [
+    holder.querySelector('.inkkit-callout-title')!.innerHTML,
+    paragraph!.innerHTML,
+  ]
+}
+
+test('a copied title is built as a paragraph with the same content is', () =>
+  run(
+    `> [!note] ${withLinks}\n> Body\n\n${withLinks}\n`,
+    async ({ editor }) => {
+      const { html } = await editor.clipboardSnapshot()
+      const [shown, paragraph] = titleAndParagraph(html)
+      expect(shown).not.toContain('data-inkkit-wiki')
+      expect(shown).not.toContain('tabindex')
+      expect(shown).not.toContain('href=""')
+      expect(shown).toBe(paragraph)
+    },
+  ))
+
+test('a printed title is built as a paragraph with the same content is', () =>
+  run(
+    `> [!note] ${withLinks}\n> Body\n\n${withLinks}\n`,
+    async ({ editor }) => {
+      const { html } = await editor.printableSnapshot()
+      const [shown, paragraph] = titleAndParagraph(html)
+      expect(shown).not.toContain('<a>')
+      expect(shown).toBe(paragraph)
+    },
+  ))

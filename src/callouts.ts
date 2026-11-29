@@ -8,6 +8,7 @@ import type { Ctx, MilkdownPlugin } from '@milkdown/kit/ctx'
 import { blockContainerTypes } from '@milkdown/kit/preset/commonmark'
 import {
   DOMSerializer,
+  type DOMOutputSpec,
   type Fragment,
   type Node as ProseNode,
   type Schema,
@@ -24,6 +25,7 @@ import { defaultHandlers, type Handle } from 'mdast-util-to-markdown'
 import { mediaPolicyEvent } from './files'
 import { literalCommentSpans } from './comments'
 import { editorLinkSchemes, isSafeLinkTarget } from './link-safety'
+import { showsWikiTarget } from './linked-syntax'
 
 interface Callout extends Parent {
   type: 'inkkitCallout'
@@ -110,17 +112,22 @@ function titleOnly(node: Nodes): boolean {
   )
 }
 
-function unsafeLink(node: Nodes, schemes: ReadonlySet<string>): boolean {
+/** A link a title may not keep: one whose address is refused, or a wiki link whose label hides its
+ *  target, which a paragraph's pasted HTML never brings in either. */
+function misleadingLink(node: Nodes, schemes: ReadonlySet<string>): boolean {
   return (
     (node.type === 'link' && !isSafeLinkTarget(node.url, schemes)) ||
-    ('children' in node && node.children.some((c) => unsafeLink(c, schemes)))
+    (node.type === 'inkkitWikiLink' && !showsWikiTarget(node)) ||
+    ('children' in node &&
+      node.children.some((c) => misleadingLink(c, schemes)))
   )
 }
 
 /**
  * The text that a title written as inline Markdown shows, read on its own as a paragraph is, or
  * undefined when a paragraph would not keep all of it formatted or it holds a node a title may not.
- * With `schemes`, a link whose address is refused is undefined too.
+ * With `schemes`, the source is not trusted: a link whose address is refused, or a wiki link
+ * whose label hides its target, makes it undefined too.
  */
 function inlineTitle(
   processor: Pick<Processor, 'parse' | 'runSync'>,
@@ -132,7 +139,7 @@ function inlineTitle(
   return tree.children.length === 1 &&
     paragraph?.type === 'paragraph' &&
     paragraph.children.every(titleOnly) &&
-    !(schemes && unsafeLink(paragraph, schemes))
+    !(schemes && misleadingLink(paragraph, schemes))
     ? shownText(paragraph)
     : undefined
 }
@@ -290,16 +297,43 @@ function copiedTitle(ctx: Ctx, node: ProseNode): string {
 }
 
 /** The title element for a title with Markdown: its text with the marks the paragraph shows. */
-function titleElement(ctx: Ctx, node: ProseNode): HTMLElement | undefined {
+function titleElement(
+  ctx: Ctx,
+  node: ProseNode,
+  serializer: DOMSerializer,
+): HTMLElement | undefined {
   if (!node.attrs.titleMarkup || !node.attrs.titleSource) return undefined
   const content = titleContent(ctx, String(node.attrs.titleSource))
   if (!content) return undefined
   const strong = document.createElement('strong')
   strong.className = 'inkkit-callout-title'
-  strong.appendChild(
-    DOMSerializer.fromSchema(node.type.schema).serializeFragment(content),
-  )
+  strong.appendChild(serializer.serializeFragment(content))
   return strong
+}
+
+/** The callout as output elements. The title is drawn by `serializer`, so copy and print give a
+ *  title the same elements as a paragraph with that content. */
+function calloutDOM(
+  ctx: Ctx,
+  node: ProseNode,
+  serializer: DOMSerializer,
+): DOMOutputSpec {
+  return [
+    'blockquote',
+    {
+      class: 'inkkit-callout',
+      'data-inkkit-callout': node.attrs.kind,
+      'data-inkkit-marker': node.attrs.marker,
+      'data-inkkit-fold': node.attrs.fold,
+      'data-inkkit-title': copiedTitle(ctx, node),
+    },
+    titleElement(ctx, node, serializer) ?? [
+      'strong',
+      { class: 'inkkit-callout-title' },
+      node.attrs.title || kindName(String(node.attrs.kind)),
+    ],
+    ['div', { class: 'inkkit-callout-body' }, 0],
+  ]
 }
 
 /**
@@ -593,7 +627,7 @@ const calloutSchema = $node('inkkit_callout', (ctx) => ({
         const authoredTitle = dom.getAttribute('data-inkkit-title')
         const processor = ctx.get(remarkCtx)
         // What a title shows, and whether it shows its Markdown. Pasted HTML is not trusted, so
-        // a link whose address is refused leaves the title as its text.
+        // a link whose address is refused, or a wiki link that hides its target, leaves the title as its text.
         const readTitle = (source: string) => {
           const plain = plainHeader(processor, `${marker} ${source}`)
           if (plain != null)
@@ -635,22 +669,11 @@ const calloutSchema = $node('inkkit_callout', (ctx) => ({
       },
     },
   ],
-  toDOM: (node) => [
-    'blockquote',
-    {
-      class: 'inkkit-callout',
-      'data-inkkit-callout': node.attrs.kind,
-      'data-inkkit-marker': node.attrs.marker,
-      'data-inkkit-fold': node.attrs.fold,
-      'data-inkkit-title': copiedTitle(ctx, node),
-    },
-    titleElement(ctx, node) ?? [
-      'strong',
-      { class: 'inkkit-callout-title' },
-      node.attrs.title || kindName(String(node.attrs.kind)),
-    ],
-    ['div', { class: 'inkkit-callout-body' }, 0],
-  ],
+  toDOM: (node) =>
+    calloutDOM(ctx, node, DOMSerializer.fromSchema(node.type.schema)),
+  // Read by the clipboard serializer, which gives each node the output rules it has set.
+  serializeWith: (node: ProseNode, serializer: DOMSerializer) =>
+    calloutDOM(ctx, node, serializer),
   parseMarkdown: {
     match: (node) => node.type === 'inkkitCallout',
     runner(state, node, type) {

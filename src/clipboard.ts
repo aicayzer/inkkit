@@ -152,31 +152,34 @@ function clipboardDOM(
   const serializer = DOMSerializer.fromSchema(schema)
   // Construct image elements without a source so detached clipboard DOM never
   // fetches authored references or temporary presentation URLs.
-  const safe = new DOMSerializer(
-    {
-      ...serializer.nodes,
-      inkkit_wiki_link: (node) => [
-        'span',
-        String(node.attrs.label || node.attrs.target || 'Link'),
-      ],
-      image: (node) => [
-        'img',
-        {
-          alt: String(node.attrs.alt ?? ''),
-          title: String(node.attrs.title ?? ''),
-        },
-      ],
-    },
-    {
-      ...serializer.marks,
-      // The editor shows such a link without an address; as an element it
-      // would paste back as a link to nothing, so it copies as its text.
-      link: (mark, inline) =>
-        isSafeLinkTarget(String(mark.attrs.href ?? ''), linkSchemes)
-          ? serializer.marks.link!(mark, inline)
-          : ['span', 0],
-    },
-  )
+  const nodes: DOMSerializer['nodes'] = {
+    ...serializer.nodes,
+    inkkit_wiki_link: (node) => [
+      'span',
+      String(node.attrs.label || node.attrs.target || 'Link'),
+    ],
+    image: (node) => [
+      'img',
+      {
+        alt: String(node.attrs.alt ?? ''),
+        title: String(node.attrs.title ?? ''),
+      },
+    ],
+  }
+  const safe = new DOMSerializer(nodes, {
+    ...serializer.marks,
+    // The editor shows such a link without an address; as an element it
+    // would paste back as a link to nothing, so it copies as its text.
+    link: (mark, inline) =>
+      isSafeLinkTarget(String(mark.attrs.href ?? ''), linkSchemes)
+        ? serializer.marks.link!(mark, inline)
+        : ['span', 0],
+  })
+  // A node that draws inline content of its own, such as a callout's title, draws it with these rules.
+  for (const type of Object.values(schema.nodes)) {
+    const draw = type.spec.serializeWith
+    if (draw) nodes[type.name] = (node) => draw(node, safe)
+  }
   container.append(safe.serializeFragment(content))
   if (!onlyDefinitions(content))
     for (const definition of container.querySelectorAll(

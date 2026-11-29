@@ -1618,6 +1618,8 @@
 
 .inkkit-root .ProseMirror .inkkit-callout-title {
   color: color-mix(in srgb, var(--_inkkit-callout-color) 80%, CanvasText);
+  /* Lighter than bold text, so bold inside a title shows. */
+  font-weight: 600;
 }
 
 .inkkit-root .ProseMirror [data-inkkit-callout='TIP'],
