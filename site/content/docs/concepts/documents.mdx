@@ -21,8 +21,7 @@ Pass the generation you loaded as the last argument of each call. If another gen
 
 | Code | What to do |
 | --- | --- |
-| `composition` | Retry when `commandStateChanged` reports `composing: false`. |
-| `operation-pending` | Retry when it reports `pending: false`, or call `cancelPendingImports()`. |
+| `composition` or `operation-pending` | Retry later. [Errors](/reference/errors) says when. |
 | `stale-document` | Don't write: the document you meant was replaced. |
 | `preservation` or `internal` | Don't write. Keep the document open and tell the person. |
 

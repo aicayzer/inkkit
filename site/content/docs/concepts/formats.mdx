@@ -17,7 +17,7 @@ The `formats` option lists the formats an editor opens, from `md`, `txt` and `rt
 
 InkKit never reads or writes RTF itself. Your app converts the file to a `RichTextDocument`, a JSON tree of paragraphs, lists, simple tables and inline marks, and loads it with `format: 'rtf'` and `document` in place of `text`. Its snapshot returns the edited `document` to convert back.
 
-On Apple platforms, the `InkKitRTF` Swift package in this repository does both conversions with `RTFConverter`. Use the same version as the npm package you bundle. It refuses what it can't hold, such as pictures, merged cells and footnotes, rather than dropping it.
+On Apple platforms, the `InkKitRTF` Swift package in this repository does both conversions with `RTFConverter`. Use the same version as the npm package you bundle. It refuses what it can't hold, such as pictures, merged cells, footnotes and, on iOS, any table, rather than dropping it.
 
 An RTF document has no headings, code, quotes, tasks, images or footnotes: those commands are unavailable, and typed Markdown stays text.
 
@@ -46,4 +46,4 @@ Load the result as a new generation, and tell the person before you save over th
 | `invalid-character` | U+0000, U+FFFC and lone surrogates become U+FFFD. |
 | `alignment` | RTF to Markdown: paragraph alignment is dropped. |
 | `mark-spaces` | RTF to Markdown: spaces at the edge of a mark move outside it. |
-| `empty-line` | RTF to Markdown: a paragraph holding only a line break becomes empty. |
+| `empty-line` | RTF to Markdown: a paragraph holding only a line break becomes empty, and empty paragraphs at the end are dropped. |

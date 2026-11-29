@@ -46,9 +46,9 @@ Without `images`, a paste that holds an image is refused whole, with `image-unsu
 
 ## Show files
 
-`files.resolve(reference, context)` returns a `FilePresentation`: an `image`, `audio`, `video` or `pdf` with a URL private to your app, a `file` card, `missing` or `error`. Find the file by `reference.target`, which leaves out the `#` fragment.
+`files.resolve(reference, context)` returns a `FilePresentation`: media with a URL private to your app, a `file` card, `missing` or `error`. Find the file by `reference.target`, which leaves out the `#` fragment.
 
-Add `open` to put an Open button on cards. Add `files.exportImage` so named images appear in copy and print. When a file changes, call `refreshReferences([target])` and InkKit asks again.
+`![[name]]` images also need `files.exportImage`; path images fall back to `images.exportImage`. When a file changes, call `refreshReferences([target])` and InkKit asks again.
 
 ## Open wiki links
 
@@ -66,6 +66,6 @@ const wikiLinks: WikiLinkAdapter = {
 
 ## Insert images your app already stored
 
-For files dropped onto your own window, store them, then call `insertImages(images, point)` with each `reference` and `alt`. `appendImages` adds them at the end of the document.
+For images dropped onto your own window, store them, then call `insertImages(images, point)` with each `reference` and `alt`. `appendImages` adds them at the end of the document.
 
 Failures from adapters reach `events.error` as `image-unavailable` or `file-unavailable`, with your error as `cause`. Each adapter's full contract is in [Types](/reference/types).

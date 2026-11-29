@@ -1,0 +1,65 @@
+name: Site
+# Publishes the documentation site at inkkit.withmarfa.com when a change that
+# can alter it reaches main. The site builds from this commit's package, so the
+# playground and the reference always match main.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'src/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'patches/**'
+      - 'scripts/**'
+      - 'tsconfig.build.json'
+      - 'vite.package.config.ts'
+      - '.github/workflows/site.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: site
+  cancel-in-progress: false
+jobs:
+  publish:
+    # Only main is ever published, whichever ref a manual run starts on.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Require the deploy credential
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error title=No deploy credential::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not set, so main is not published."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
+      - run: npm install --global pnpm@11.0.9
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test:docs
+      - run: pnpm --filter inkkit-site build
+        env:
+          BUILD_COMMIT: ${{ github.sha }}
+      - run: pnpm --filter inkkit-site exec wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      # A deploy that returns zero is not proof that readers get it.
+      - name: Check the live site serves this commit
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            live="$(curl -fsS https://inkkit.withmarfa.com/version.json | jq -r .commit || true)"
+            [ "$live" = "$GITHUB_SHA" ] && exit 0
+            sleep 15
+          done
+          echo "::error title=Deploy did not take::inkkit.withmarfa.com reports ${live:-nothing}, not $GITHUB_SHA."
+          exit 1

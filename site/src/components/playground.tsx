@@ -76,6 +76,7 @@ export function Playground() {
   const root = useRef<HTMLDivElement>(null)
   const editor = useRef<InkKitEditor>(null)
   const [ready, setReady] = useState(false)
+  const [failed, setFailed] = useState(false)
   const [view, setView] = useState<View>('formatted')
   const [theme, setTheme] = useState<Theme>('standard')
   const dark = useSiteIsDark()
@@ -83,7 +84,7 @@ export function Playground() {
   useEffect(() => {
     let cancelled = false
     let mounted: InkKitEditor | undefined
-    void (async () => {
+    const start = async () => {
       const { InkKitEditor } = await import('@withmarfa/inkkit')
       if (cancelled || !root.current) return
       mounted = await InkKitEditor.mount(
@@ -108,7 +109,11 @@ export function Playground() {
       })
       editor.current = mounted
       setReady(true)
-    })()
+    }
+    start().catch((error: unknown) => {
+      console.error('The playground could not start:', error)
+      if (!cancelled) setFailed(true)
+    })
     return () => {
       cancelled = true
       editor.current = null
@@ -149,10 +154,23 @@ export function Playground() {
       <div
         data-inkkit-theme={theme}
         style={{ ['--inkkit-color-scheme' as string]: dark ? 'dark' : 'light' }}
-        className="inkkit-playground h-[26rem] overflow-y-auto max-sm:h-[22rem]"
+        className={
+          'inkkit-playground h-[26rem] max-sm:h-[22rem] ' +
+          (failed ? 'hidden' : ready ? '' : 'invisible')
+        }
       >
-        <div ref={root} className={ready ? '' : 'invisible'} />
+        {/* InkKit owns this element's class list, and scrolls it in both views. */}
+        <div ref={root} style={{ height: '100%', overflowY: 'auto' }} />
       </div>
+      {failed ? (
+        <p className="px-4 py-6 text-sm text-fd-muted-foreground">
+          The editor couldn&apos;t start in this browser.{' '}
+          <a href="/compatibility" className="underline">
+            Compatibility
+          </a>{' '}
+          lists the browsers InkKit runs in.
+        </p>
+      ) : null}
     </div>
   )
 }
