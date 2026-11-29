@@ -44,6 +44,17 @@ Each node still reads the rest of its block once when no space ends the read, so
 | Code block of 1,800 lines, TXT       | 65 ms      | 62 ms  |
 | One TXT line of 150,000 characters   | 1,887 ms   | 137 ms |
 
+WebKit through Playwright, same machine, document and spec, median of three runs, after the change only (the walk before it was not run in WebKit). The Chromium column is the median of three runs of the same spec on the same day.
+
+| Document and surface                     | WebKit, after | Chromium, after |
+| ---------------------------------------- | ------------- | --------------- |
+| Code block of 1,800 lines, formatted     | 95 ms         | 35 ms           |
+| One code line of 150,000 characters      | 5,678 ms      | 345 ms          |
+| Code block of 1,800 lines, TXT           | 227 ms        | 60 ms           |
+| One paragraph of 150,000 characters, TXT | 90 ms         | 129 ms          |
+
+On the one long code line, WebKit made 185 `getClientRects` calls, which took 5,244 ms in all, about 28 ms each, against 322 ms for 187 calls in Chromium. A WebKit call cost the same for a range of 10 characters at the start, the middle or the end of the line, so the cost follows the length of the line, not the range. About 35 calls are the two bisections and about 150 test the visible code points one by one, so the time follows the number of visible code points. The spec bounds the call at 1,500 ms in Chromium and 20,000 ms in WebKit for that case, which leaves room for a slower CI runner and stays far below the minutes that the walk over every code point took in Chromium. The identity check on that layout uses 40 lines (about 3,000 characters) instead of 300, because it makes one call per code point.
+
 ## Code line numbers, 21 November 2026
 
 Display option `codeLineNumbers` on one code block of 30,000 unhighlighted lines (`const valueN = N // line`) in a 620 px wide page. Chromium (Playwright 1.64.0, development fixture) on an Apple silicon Mac with 10 cores. The time runs from `loadDocument` until two frames have painted, for the median of three fresh pages. Wrapping is the block's own Wrap code toggle, and its time includes the toggle.

@@ -65,6 +65,14 @@ async function bruteForce(page: Page, snapshot: TextSnapshot) {
   return expected
 }
 
+// Lines for the document that the identity check tests code point by code point. In WebKit a
+// range's rects cost time in proportion to the whole line, so one long line gets a short one.
+const identityLines: Record<keyof typeof documents, number> = {
+  'a wrapped code block': 300,
+  'one long wrapped paragraph': 300,
+  'one long code line': 40,
+}
+
 for (const mode of ['formatted', 'txt'] as const)
   for (const [name, build] of Object.entries(documents)) {
     test(`visibleTextRanges matches a test of every code point on ${name} (${mode}) @native-search`, async ({
@@ -78,7 +86,7 @@ for (const mode of ['formatted', 'txt'] as const)
             text!,
             mode === 'txt' ? 'txt' : 'md',
           ),
-        [build(300), mode],
+        [build(identityLines[name as keyof typeof documents]), mode],
       )
       await scrollToMiddle(page)
       const snapshot = (await operation(page, 'textSnapshot')) as TextSnapshot
@@ -93,18 +101,24 @@ for (const mode of ['formatted', 'txt'] as const)
     })
   }
 
+// Milliseconds allowed for the call on 150,000 characters, in Chromium and in WebKit. WebKit
+// measures a range's rects over the whole line, so the formatted long code line costs about
+// 30 ms for each of its roughly 185 probes. The bounds leave room for a slower runner and
+// stay far below the minutes the walk over every code point took in Chromium.
 const large = [
-  ['formatted', 'a wrapped code block'],
-  ['formatted', 'one long code line'],
-  ['txt', 'a wrapped code block'],
-  ['txt', 'one long wrapped paragraph'],
+  ['formatted', 'a wrapped code block', { chromium: 1500, webkit: 3000 }],
+  ['formatted', 'one long code line', { chromium: 1500, webkit: 20_000 }],
+  ['txt', 'a wrapped code block', { chromium: 1500, webkit: 3000 }],
+  ['txt', 'one long wrapped paragraph', { chromium: 1500, webkit: 3000 }],
 ] as const
 
-for (const [mode, name] of large) {
+for (const [mode, name, bound] of large) {
   test(`visibleTextRanges on 150,000 characters in ${name} stays fast (${mode}) @native-search`, async ({
     page,
+    browserName,
     openFixture,
   }) => {
+    test.setTimeout(120_000)
     await openFixture('native-search')
     await page.evaluate(
       ([text, mode]) =>
@@ -122,10 +136,14 @@ for (const [mode, name] of large) {
       snapshotId: snapshot.snapshotId,
     })) as { from: number; to: number }[]
     const elapsed = Date.now() - started
-    console.log(`visibleTextRanges (${mode}, ${name}): ${elapsed} ms`)
+    console.log(
+      `visibleTextRanges (${browserName}, ${mode}, ${name}): ${elapsed} ms`,
+    )
     expect(visible.length).toBeGreaterThan(0)
     const covered = visible.reduce((sum, { from, to }) => sum + to - from, 0)
     expect(covered).toBeLessThan(snapshot.text.length / 4)
-    expect(elapsed).toBeLessThan(1500)
+    expect(elapsed).toBeLessThan(
+      bound[browserName === 'webkit' ? 'webkit' : 'chromium'],
+    )
   })
 }
