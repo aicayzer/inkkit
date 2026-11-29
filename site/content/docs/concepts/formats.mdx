@@ -35,7 +35,7 @@ const rtfEditor = await InkKitEditor.mount(
   { changed: scheduleSave },
   { formats: ['md', 'rtf'] },
 )
-await rtfEditor.loadDocument({
+rtfEditor.loadDocument({
   documentId: 'note',
   generation,
   format: 'md',
@@ -45,7 +45,7 @@ await rtfEditor.loadDocument({
 const converted = rtfEditor.convertDocument('rtf')
 if (converted.format === 'rtf') {
   console.log(converted.lost) // [{ code: 'heading', count: 2 }]
-  await rtfEditor.loadDocument({
+  rtfEditor.loadDocument({
     documentId: 'note',
     generation: generation + 1,
     format: 'rtf',

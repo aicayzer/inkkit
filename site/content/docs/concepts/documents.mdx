@@ -40,11 +40,12 @@ A snapshot's `dirty` compares the text with the last load, not with your last sa
 
 ## Reload, switch and close
 
-- **`reloadDocument(input)`** loads a newer version of the file, such as after another app changed it. It keeps the selection, focus, scroll and source mode, and discards unsaved edits and undo history.
+- **`loadDocument`** starts the new document in formatted mode (TXT is always source) with an empty undo history, and cancels a pending image import.
+- **`reloadDocument(input)`** loads a newer version of the same file, such as after another app changed it. It keeps the selection, focus, scroll and source mode, and discards unsaved edits and undo history.
 - **To switch documents,** take a snapshot, then call `loadDocument` with the next generation straight away, so no edit lands in between. A load that fails changes nothing.
 - **To close,** take a snapshot, then await `destroy()` before you remove the element.
 
-If the snapshot throws in either case, stay on the document:
+If the snapshot throws when you switch or close, stay on the document:
 
 ```ts
 let loaded = 1
