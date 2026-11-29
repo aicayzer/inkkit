@@ -47,7 +47,7 @@ export function Hero() {
       <h1 className="text-[2.5rem] leading-[1.05] font-semibold tracking-[-0.035em] text-balance sm:text-[4rem]">
         Markdown that stays exactly as written.
       </h1>
-      <p className="mt-5 max-w-xl text-[1.0625rem] leading-relaxed text-fd-muted-foreground text-pretty sm:text-lg">
+      <p className="mt-5 max-w-xl text-[1.0625rem] leading-relaxed text-fd-muted-foreground text-balance sm:text-lg">
         A Markdown editor for the web and for apps with a web view. People edit
         formatted text; your app saves Markdown that changes only where they
         edited.
@@ -94,10 +94,10 @@ export function Showcase() {
   )
 }
 
-/** Three short points side by side, each a bold title, a line and a link. */
+/** Three short points, side by side from `lg`, each a bold title, a line and a link. */
 export function Reasons({ children }: { children: ReactNode }) {
   return (
-    <div className="not-prose mx-auto mt-16 max-w-6xl sm:mt-24 [&_ul]:grid [&_ul]:gap-10 sm:[&_ul]:grid-cols-3 sm:[&_ul]:gap-8 [&_li]:text-[0.9375rem] [&_li]:leading-relaxed [&_li]:text-fd-muted-foreground [&_strong]:mb-2 [&_strong]:block [&_strong]:text-base [&_strong]:font-semibold [&_strong]:text-fd-foreground [&_a]:mt-3 [&_a]:block [&_a]:text-sm [&_a]:font-medium [&_a]:text-fd-foreground [&_a]:after:content-['_→'] [&_code]:text-[0.8125rem]">
+    <div className="not-prose mx-auto mt-16 max-w-6xl sm:mt-24 [&_ul]:grid [&_ul]:gap-10 lg:[&_ul]:grid-cols-3 lg:[&_ul]:gap-8 max-lg:[&_li]:max-w-xl [&_li]:text-[0.9375rem] [&_li]:leading-relaxed [&_li]:text-fd-muted-foreground [&_strong]:mb-2 [&_strong]:block [&_strong]:text-base [&_strong]:font-semibold [&_strong]:text-fd-foreground [&_a]:mt-3 [&_a]:block [&_a]:text-sm [&_a]:font-medium [&_a]:text-fd-foreground [&_a]:after:content-['_→'] [&_code]:text-[0.8125rem]">
       {children}
     </div>
   )
