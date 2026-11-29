@@ -1052,24 +1052,6 @@
   color: var(--_inkkit-text);
 }
 
-/* Copy waits out of sight until the pointer is over the block or focus, the caret included, is in
-   it. It stays focusable, so Tab reaches it and shows it. A device with no hover shows it always. */
-.inkkit-root .ProseMirror pre .inkkit-copy {
-  opacity: 0;
-}
-.inkkit-root .ProseMirror pre:hover .inkkit-copy,
-.inkkit-root .ProseMirror pre:focus-within .inkkit-copy,
-.inkkit-root .ProseMirror pre[data-inkkit-code-active] .inkkit-copy,
-.inkkit-root .ProseMirror pre .inkkit-copy:focus-visible,
-.inkkit-root .ProseMirror pre .inkkit-copy[data-copied] {
-  opacity: 1;
-}
-@media (hover: none) {
-  .inkkit-root .ProseMirror pre .inkkit-copy {
-    opacity: 1;
-  }
-}
-
 .inkkit-root .ProseMirror pre > code {
   display: block;
   overflow-x: auto;
@@ -2036,7 +2018,7 @@
   position: absolute;
   top: 4px;
   z-index: 2;
-  right: 34px;
+  right: 30px;
   font:
     calc(var(--_inkkit-font-size) * 0.8)/1.4 -apple-system,
     system-ui,
@@ -2053,13 +2035,13 @@
 .inkkit-root .inkkit-code-language {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   height: 22px;
-  padding: 0 6px;
+  padding: 0 0 0 6px;
   border: 0;
   border-radius: 5px;
   background: transparent;
-  color: color-mix(in srgb, var(--_inkkit-text) 50%, var(--_inkkit-muted));
+  color: var(--_inkkit-muted);
   font: inherit;
   cursor: pointer;
 }
@@ -2074,8 +2056,14 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.inkkit-root .inkkit-code-language svg {
+  width: 10px;
+  height: 10px;
+  stroke-width: 1.4;
+}
 .inkkit-root .inkkit-code-language:hover {
   background: color-mix(in srgb, CanvasText 7%, transparent);
+  color: var(--_inkkit-text);
 }
 .inkkit-root .inkkit-code-language:focus-visible,
 .inkkit-root .inkkit-copy:focus-visible,
@@ -2141,6 +2129,7 @@
 .inkkit-root .inkkit-code-wrap[aria-pressed='true'],
 .inkkit-root .inkkit-code-language[aria-expanded='true'] {
   background: color-mix(in srgb, CanvasText 10%, transparent);
+  color: var(--_inkkit-text);
 }
 .inkkit-root .inkkit-code-language[aria-expanded='true'] svg {
   transform: rotate(180deg);

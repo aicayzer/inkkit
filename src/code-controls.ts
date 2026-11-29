@@ -92,15 +92,6 @@ export function codeControlsPlugin(
             ]
             state.doc.descendants((node, pos) => {
               if (node.type.name !== 'code_block') return true
-              if (
-                state.selection.$head.pos > pos &&
-                state.selection.$head.pos < pos + node.nodeSize
-              )
-                widgets.push(
-                  Decoration.node(pos, pos + node.nodeSize, {
-                    'data-inkkit-code-active': '',
-                  }),
-                )
               const language = String(node.attrs.language ?? '')
               widgets.push(
                 Decoration.widget(
@@ -127,14 +118,14 @@ export function codeControlsPlugin(
                       'http://www.w3.org/2000/svg',
                       'svg',
                     )
-                    chevron.setAttribute('viewBox', '0 0 12 12')
+                    chevron.setAttribute('viewBox', '0 0 10 10')
                     chevron.setAttribute('aria-hidden', 'true')
                     chevron.setAttribute('focusable', 'false')
                     const path = document.createElementNS(
                       'http://www.w3.org/2000/svg',
                       'path',
                     )
-                    path.setAttribute('d', 'm3 4.5 3 3 3-3')
+                    path.setAttribute('d', 'm2 3.5 3 3 3-3')
                     chevron.append(path)
                     button.append(chevron)
                     wrapper.append(button)
