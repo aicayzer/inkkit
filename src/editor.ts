@@ -153,6 +153,7 @@ import {
   type OfferedFormat,
 } from './types'
 import type { TextProjection } from './text-ranges'
+import { hostEditKey } from './text-input'
 import { canMoveBlock, carriedBlocks, moveBlockTransaction } from './block-move'
 import { isWrittenEdit, setCommentVisibility } from './comments'
 import type { DisplayState } from './display'
@@ -1670,7 +1671,9 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     this.publishCommandState()
   }
 
-  /** Supplies native host activation for selection presentation. Null restores browser detection. */
+  /** Supplies native host activation for selection presentation, which a web view cannot always read
+   *  from `document.hasFocus()`. It may be called before the first load and holds across loads until
+   *  changed. Null restores browser detection. */
   setHostActive(active: boolean | null): void {
     this.assertAlive()
     if (active !== null) expectBoolean(active, 'active')
@@ -2282,6 +2285,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     // A call whose edit was refused changes nothing more; it throws when it returns.
     if (this.call?.refusal && tr.docChanged) return
     if (this.refusesHiddenText(view, tr)) return
+    if (this.call && tr.docChanged) tr.setMeta(hostEditKey, true)
     this.document.carry(tr.getMeta(carriedBlocks) ?? [])
     this.suggestions?.beforeTransaction(tr)
     const base = this.suggestionBase ?? view.state
@@ -3100,16 +3104,18 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
   }
 
   /** Dropped files land as one paragraph per path at the drop point: in place of an empty block, after
-   *  the top-level block otherwise, so a list or quote is not opened up by them. */
+   *  the top-level block otherwise, so a list or quote is not opened up by them. Throws
+   *  `invalid-argument`, and changes nothing, when a path is empty. */
   insertPaths(
     paths: string[],
     at: ClientPoint,
     expectedGeneration?: number,
   ): boolean {
     this.assertAlive()
-    expectArray(paths, 'paths').forEach((path, index) =>
-      expectString(path, `paths[${index}]`),
-    )
+    expectArray(paths, 'paths').forEach((path, index) => {
+      if (expectString(path, `paths[${index}]`) === '')
+        throw invalidArgument(`paths[${index}] must not be empty`)
+    })
     const point = clientPoint(at, 'at')
     this.assertMutation(expectedGeneration)
     if (paths.length === 0) return false

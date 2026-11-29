@@ -278,6 +278,14 @@ function finishComposition(view: EditorView, composing: Composing): void {
   view.dispatch(tr)
 }
 
+/**
+ * Set on a transaction the facade makes for a host call. Such an edit can land between the end
+ * of a composition and its link step, which must then stand down. Every other transaction, such
+ * as ProseMirror reading composed text from the DOM, with or without a composition id, or another
+ * plugin appending to it, still counts as the composed text.
+ */
+export const hostEditKey = new PluginKey<true>('inkkit-host-edit')
+
 // A control chord that nothing handles reaches the page as its ASCII control
 // character (Control-N as U+000E), which the web view would insert as text.
 const controlCharacters = /^[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]+$/
@@ -329,7 +337,9 @@ export function textInputPlugin(): Plugin {
           composing.composition ??= tr.getMeta('composition')
         }
       }
-      if (composing) composing.doc = state.doc
+      // A host edit leaves the stamp behind, so finishComposition sees it.
+      if (composing && !transactions.some((tr) => tr.getMeta(hostEditKey)))
+        composing.doc = state.doc
       return null
     },
   })

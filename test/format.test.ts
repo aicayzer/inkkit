@@ -443,6 +443,24 @@ test('dropped paths become paragraphs after the block, or replace an empty one',
   })
 })
 
+test('a dropped empty path is refused by index and changes nothing', async () => {
+  await withInkKitEditor('Text\n', (editor) => {
+    const before = editor.snapshot()
+    const drop = () =>
+      editor.insertPaths(['/a.txt', ''], { clientX: -100, clientY: -100 })
+    expect(drop).toThrow(
+      expect.objectContaining({
+        code: 'invalid-argument',
+        message: expect.stringContaining('paths[1]'),
+      }),
+    )
+    expect(editor.snapshot()).toEqual(before)
+    editor.setEditingMode('source')
+    expect(drop).toThrow(expect.objectContaining({ code: 'invalid-argument' }))
+    expect(editor.snapshot().text).toBe(before.text)
+  })
+})
+
 test('formatting keys are the ones the app sets', async () => {
   await withInkKitEditor('word\n', (editor) => {
     const view = ctxOf(editor).get(editorViewCtx)

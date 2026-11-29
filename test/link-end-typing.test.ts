@@ -2,7 +2,7 @@ import { withInputTimers } from './timing'
 import { ctxOf } from './editor-access'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { editorViewCtx } from '@milkdown/kit/core'
-import { TextSelection } from '@milkdown/kit/prose/state'
+import { Plugin, TextSelection } from '@milkdown/kit/prose/state'
 import type { EditorView } from '@milkdown/kit/prose/view'
 import { InkKitEditor } from '../src/index'
 import { semanticSignature } from '../src/preserve'
@@ -369,6 +369,76 @@ test('text composed after starting a link joins it', async () => {
   after('ab')
   expect(editor.format('link', { destination: 'u' }, at)).toBe(true)
   await compose('寿司')
+  type('x y', at)
+  expect(saved()).toBe('ab[寿司x](u) y\n')
+})
+
+test('a host edit between the end of a composition and its link step is not linked', async () => {
+  const at = load('abcd\n')
+  after('ab')
+  expect(editor.format('link', { destination: 'u' }, at)).toBe(true)
+  await withInputTimers(() => {
+    view.dom.dispatchEvent(
+      new CompositionEvent('compositionstart', { bubbles: true }),
+    )
+    const { from, to } = view.state.selection
+    view.dispatch(
+      view.state.tr.insertText('寿司', from, to).setMeta('composition', 7),
+    )
+    view.dom.dispatchEvent(
+      new CompositionEvent('compositionend', { bubbles: true }),
+    )
+    // The link step waits for a timer, so this edit lands before it.
+    after('cd')
+    expect(editor.insertText('XYZ', at)).toBe(true)
+  })
+  expect(links().join('')).not.toContain('XYZ')
+  expect(links().join('')).not.toContain('cd')
+  expect(saved()).toBe('ab[寿司](u)cdXYZ\n')
+})
+
+test('a transaction another plugin appends to the composed text still lets the link extend', async () => {
+  const at = load('ab\n')
+  after('ab')
+  expect(editor.format('link', { destination: 'u' }, at)).toBe(true)
+  // Rewrites the composed text as a second transaction, which carries no composition id.
+  let appended = 0
+  const rewrite = new Plugin({
+    appendTransaction(transactions, _old, state) {
+      if (
+        appended ||
+        !transactions.some((tr) => tr.getMeta('composition') !== undefined)
+      )
+        return null
+      appended++
+      const { from } = state.selection
+      return state.tr.insertText('寿司', from - 2, from)
+    },
+  })
+  view.updateState(
+    view.state.reconfigure({ plugins: [...view.state.plugins, rewrite] }),
+  )
+  await compose('寿司')
+  expect(appended).toBe(1)
+  type('x y', at)
+  expect(saved()).toBe('ab[寿司x](u) y\n')
+})
+
+test('a document change with no composition id after the composition ends still lets the link extend', async () => {
+  const at = load('ab\n')
+  after('ab')
+  expect(editor.format('link', { destination: 'u' }, at)).toBe(true)
+  await withInputTimers(() => {
+    view.dom.dispatchEvent(
+      new CompositionEvent('compositionstart', { bubbles: true }),
+    )
+    view.dom.dispatchEvent(
+      new CompositionEvent('compositionend', { bubbles: true }),
+    )
+    // ProseMirror reads the composed text from the DOM after the end, with nothing queued.
+    const { from, to } = view.state.selection
+    view.dispatch(view.state.tr.insertText('寿司', from, to))
+  })
   type('x y', at)
   expect(saved()).toBe('ab[寿司x](u) y\n')
 })
