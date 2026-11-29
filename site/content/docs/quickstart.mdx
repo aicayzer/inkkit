@@ -1,13 +1,13 @@
 ---
 title: Quickstart
-description: Mount an InkKit editor in a web page, load a Markdown document and save it back without losing a byte.
+description: Mount an InkKit editor, load a Markdown note, bind Cmd-B and Cmd-I, and save the exact text back to localStorage.
 job: A developer mounts an editor, loads a document and saves it safely.
 kind: tutorial
 ---
 
-- **You'll build** a page with one editor that keeps a note in `localStorage`.
+- **You'll build** a page with one editor that keeps a Markdown note in `localStorage`.
 - **You need** a web project with a bundler, such as Vite.
-- **You'll have** an editor that saves as the person types and refuses to save text it can't write as shown.
+- **You'll have** an editor that saves 500 ms after the person stops typing, writes the Markdown exactly as it was authored, and skips a save it can't make safely.
 
 <Steps>
 
@@ -28,7 +28,7 @@ npm install --save-exact @withmarfa/inkkit
 <script type="module" src="./main.ts"></script>
 ```
 
-InkKit owns everything inside the element. Declare UTF-8, as shown: [Compatibility](/compatibility) says why.
+InkKit owns everything inside the element, so leave it empty. Declare UTF-8 as shown; [Compatibility](/compatibility) says why.
 
 ### Mount, load and save
 
@@ -72,14 +72,26 @@ function save() {
 }
 ```
 
-- **`changed` fires after each edit.** Save the `text` from `snapshot()`.
-- **A snapshot that throws means nothing was saved.** `composition` and `operation-pending` clear on their own, so try again. [Documents and saving](/concepts/documents) covers the other codes.
-- **`generation` names this load.** Pass it to every call, and give each later load a greater one.
-- **InkKit binds no formatting keys.** Name the ones you want in `keymap`.
+| Part | What it does |
+| --- | --- |
+| `changed` | Fires after each edit. The sample restarts a 500 ms timer, so it saves once typing pauses. |
+| `snapshot(generation).text` | The document's exact Markdown. Save this text and nothing else. |
+| `generation` | Names this load. Pass it to every call, and give each later load a greater number. |
+| `keymap` | InkKit binds no formatting keys. Without this option, Cmd-B and Cmd-I do nothing. |
+
+A snapshot that throws means nothing was saved. `composition` and `operation-pending` clear on their own, so the sample tries again; it logs any other code and leaves the stored note as it was. [Documents and saving](/concepts/documents) covers each code.
 
 ### Check it works
 
-Run your dev server, type in the editor and reload the page. The note comes back as you left it.
+Run your dev server, type in the editor and reload the page. The note comes back as you left it. Press Cmd-B (Ctrl-B on Windows and Linux) on selected text to bold it.
+
+To see the saving rule at work, run this in the browser console, reload, and add a word to the first line:
+
+```js
+localStorage.setItem('note', '# Hello\n\n*  one\n*  two\n')
+```
+
+After the save, `localStorage.getItem('note')` shows the list still written with `*  `. InkKit changes only the block you edited.
 
 </Steps>
 

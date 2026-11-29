@@ -1,33 +1,75 @@
 ---
 title: Handle copy, paste and print
-description: Connect InkKit to the system clipboard and your app's print dialog, and offer Copy as Markdown and Paste as Plain Text.
+description: Write images and diagrams to the system clipboard, read it for paste, offer Copy as Markdown and Paste as Plain Text, and print through your app's dialog.
 job: A host developer wires the clipboard and printing to the editor.
 kind: how-to
 ---
 
-In a web page, InkKit handles copy and paste itself. Your app takes part for images, its own commands and printing.
+In a browser, InkKit handles ordinary copy and paste with no code from you. You wire three things: copies that hold an image or a diagram, paste in a web view or from your own menu, and printing.
 
 ## Copy
 
 An ordinary copy writes readable text and semantic HTML, never Markdown syntax. Author comments and private image URLs stay out.
 
-When a copy or cut holds an image or a diagram, InkKit writes nothing itself. It calls `events.clipboard` with a `ClipboardOutput`, whose `html` embeds each picture and whose `images` and `diagrams` carry the bytes. Write the system clipboard, then resolve; a cut removes the selection only then. Without the handler, InkKit writes text and HTML only, removes nothing on a cut and reports `clipboard-unavailable`.
+A copy or cut that holds an image or a diagram is different: InkKit writes nothing itself and calls `events.clipboard` with a `ClipboardOutput`. Its `html` embeds each picture, and `images` and `diagrams` carry the bytes. Write the system clipboard, then resolve. A cut removes the selection only after you resolve.
 
-For **Copy as Markdown**, write the `markdown` of `clipboardSnapshot('selection')`, or of `clipboardSnapshot('document')` for the whole file.
+```ts
+import { InkKitEditor } from '@withmarfa/inkkit'
+
+const editor = await InkKitEditor.mount(root, {
+  changed: () => scheduleSave(),
+  async clipboard(content) {
+    await navigator.clipboard.write([
+      new ClipboardItem({
+        'text/plain': new Blob([content.text], { type: 'text/plain' }),
+        'text/html': new Blob([content.html], { type: 'text/html' }),
+      }),
+    ])
+  },
+})
+```
+
+Without the handler, InkKit writes text and HTML only, removes nothing on a cut and reports `clipboard-unavailable` to `events.error`. A write that throws or rejects reports the same code.
+
+### Copy as Markdown
+
+Ordinary copy never writes Markdown, so offer it as a command. Write the `markdown` of `clipboardSnapshot('selection')`, or of `clipboardSnapshot('document')` for the whole file.
+
+```ts
+const { markdown } = await editor.clipboardSnapshot('selection', generation)
+```
 
 ## Paste
+
+Read the system clipboard once and pass what it holds. In a web view, native code reads it and the shim calls `paste`.
 
 ```ts
 await editor.paste({ text, html, images }, generation)
 ```
 
-Read the system clipboard once and pass what it holds. InkKit picks the route: a spreadsheet becomes a table, web HTML imports only what it can save as shown, images go through `ImageAdapter.importImage`, and plain text is read as Markdown. To paste Markdown source as written, pass `markdown`.
+InkKit picks the route from what the input holds:
 
-For **Paste as Plain Text**, call `pasteAsPlainText(text)`, which never formats or links. To make every paste plain, set `textInput: { paste: 'plainText' }`.
+| The input holds | InkKit inserts |
+| --- | --- |
+| `markdown` | The Markdown source as written. It takes precedence over `text` and `html`. |
+| Spreadsheet cells | A table. |
+| Web HTML | Only what it can save as shown. |
+| Images | Each one stored by `ImageAdapter.importImage`. Without `images`, the paste is refused with `image-unsupported`. |
+| Plain text | The text, read as Markdown. |
 
-A paste that can't be saved as shown rejects with `preservation` and changes nothing; offer Paste as Plain Text instead.
+A paste that can't be saved as shown rejects with `preservation` and changes nothing. Offer Paste as Plain Text instead.
 
-Pasted links keep their address only if `format('link')` would accept it, as [Build a toolbar](/guides/controls#format-and-edit) describes. Any other address is kept as text.
+Pasted links keep their address only if `format('link')` would accept it, as [Build a toolbar](/guides/controls#format-and-edit) describes. Any other address stays as text.
+
+### Paste as Plain Text
+
+`pasteAsPlainText(text)` inserts text literally. It never formats or links, and it returns whether the document changed.
+
+```ts
+editor.pasteAsPlainText(text, generation)
+```
+
+To make every paste plain, set `textInput: { paste: 'plainText' }`.
 
 ## Print
 

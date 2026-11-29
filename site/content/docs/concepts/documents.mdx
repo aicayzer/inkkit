@@ -1,6 +1,6 @@
 ---
 title: Documents and saving
-description: How InkKit names each load of a document, when to take the text you save, and what a failed snapshot means.
+description: How generations name each load, when to take the text you save, and what to do when a snapshot throws.
 job: A host developer learns the rules that keep their app from losing or overwriting a person's text.
 kind: concept
 ---
@@ -9,13 +9,24 @@ InkKit holds one document and never writes it. Your app loads the text, takes a 
 
 ## Generations name loads
 
-Every load carries a `documentId`, your name for the document, and a `generation`, an integer you choose. Each load or reload must bring a greater generation than the one loaded, even for the same file, or it throws `invalid-argument`. InkKit counts edits within a load as the `revision`, from 0.
+Every load carries a `documentId`, your name for the document, and a `generation`, an integer you choose. Each load or reload must bring a greater generation than the one loaded, even for the same file. InkKit counts the edits within a load as the `revision`, from 0.
 
-Pass the generation you loaded as the last argument of each call. If another generation is loaded, the call throws `stale-document`, or rejects if it is asynchronous, and changes nothing. Leaving it out means the current one; across a native bridge, always pass it.
+Pass the generation you loaded as the last argument of each call. If another generation is loaded, the call throws `stale-document`, or rejects if it is asynchronous, and changes nothing:
+
+```ts
+editor.loadDocument({ documentId: 'note', generation: 1, format: 'md', text })
+editor.snapshot(1) // The current text.
+
+editor.loadDocument({ documentId: 'note', generation: 2, format: 'md', text })
+editor.snapshot(1) // Throws stale-document: load 1 is gone.
+editor.loadDocument({ documentId: 'note', generation: 2, format: 'md', text }) // Throws invalid-argument.
+```
+
+Leaving the generation out means the current one. Across a native bridge, always pass it.
 
 ## Save from a snapshot
 
-`changed` fires after each edit, which makes it the place to schedule a save. When you write, call `snapshot(generation)` and write its `text`, the exact source.
+`changed` fires after each edit, so it is the place to schedule a save. When you write, call `snapshot(generation)` and write its `text`, the exact source. [Quickstart](/quickstart) shows a complete save.
 
 **A snapshot that throws saved nothing.** Never treat it as an unchanged document:
 
@@ -33,7 +44,18 @@ A snapshot's `dirty` compares the text with the last load, not with your last sa
 - **To switch documents,** take a snapshot, then call `loadDocument` with the next generation straight away, so no edit lands in between. A load that fails changes nothing.
 - **To close,** take a snapshot, then await `destroy()` before you remove the element.
 
-If the snapshot throws in either case, stay on the document.
+If the snapshot throws in either case, stay on the document:
+
+```ts
+let loaded = 1
+
+function switchTo(documentId: string, text: string, write: (text: string) => void) {
+  write(editor.snapshot(loaded).text) // Throws: nothing below runs.
+  const next = loaded + 1
+  editor.loadDocument({ documentId, generation: next, format: 'md', text })
+  loaded = next
+}
+```
 
 ## Read-only
 
