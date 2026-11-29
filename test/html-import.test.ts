@@ -850,3 +850,36 @@ test("InkKit's own copied and dragged HTML imports as the same structure", async
     expect(dragged.textContent).toContain('The note.')
   })
 })
+
+// A list item pasted beside a table, a paragraph or in a cell is wrapped in a
+// list, so the pasted slice is closed at the top level and fits wherever the
+// caret is. Each paste must land, or be refused with a code, and the result
+// must save and reopen as the same bytes.
+test('loose list items pasted beside tables and paragraphs land and reopen the same', async () => {
+  const table = '<table><tr><td>a</td></tr></table>'
+  const inputs = [
+    `${table}<li>x</li>`,
+    `<li>x</li>${table}`,
+    `<p>p</p><li>x</li><p>q</p>`,
+    `<p>p</p>${table}<li>x</li><li>y</li>`,
+    `<table><tr><td><li>x</li></td></tr></table>`,
+    `<table><tr><td>a</td><td><li>x</li></td></tr></table><li>y</li>`,
+    `${table}<li><a href="javascript:alert(1)">x</a></li>`,
+    `${table}<li>x</li>tail`,
+    `<ul><li>x</li></ul>${table}<li>y</li>`,
+  ]
+  await withEditor(async (session) => {
+    for (const html of inputs)
+      for (const initial of ['', 'one\n\ntwo\n']) {
+        const label = `${html} into ${JSON.stringify(initial)}`
+        const result = await insert(session, html, 'paste', initial)
+        expect(session.errors, label).toEqual([])
+        expect(result.text, label).not.toBe(initial)
+        expect(unsafeAddresses(result.text), label).toEqual([])
+        const saved = session.editor.snapshot().text
+        load(session, saved)
+        expect(session.editor.snapshot().text, label).toBe(saved)
+        expect(session.errors, label).toEqual([])
+      }
+  })
+})

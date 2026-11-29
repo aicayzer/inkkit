@@ -508,6 +508,11 @@ export function importableSlice(ctx: Ctx, slice: Slice): Slice {
   })
   const mixed = inlineCount > 0 && inlineCount < slice.content.childCount
   if (result.eq(content) && !mixed) {
+    // A wrapped run beside other blocks, such as a list item after a table,
+    // no longer sits at the depth the slice was opened at, so the slice is
+    // inserted closed. A wrapped run alone keeps joining what is beside it.
+    if (content.childCount > 1 && !content.eq(slice.content))
+      return new Slice(content, 0, 0)
     const start = openDepth(slice.content, slice.openStart, true)
     const end = openDepth(slice.content, slice.openEnd, false)
     return start === slice.openStart && end === slice.openEnd
