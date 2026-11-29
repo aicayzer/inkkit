@@ -95,7 +95,7 @@ export function runSlashAction(
   runtime: HostSlashAction,
 ): void {
   // Only the host action's throws or rejections belong to its failure handler.
-  // Inkkit's own insertion reports through the facade commit boundary.
+  // InkKit's own insertion reports through the facade commit boundary.
   const onHostError = (error: unknown) => {
     if (!runtime.destroyed())
       runtime.report(coded(error, 'slash-command-failed'))

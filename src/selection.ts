@@ -73,7 +73,7 @@ function covered(state: EditorState): Span[] {
   return text
 }
 
-// These are the content containers of the textblock schemas Inkkit installs. Walking
+// These are the content containers of the textblock schemas InkKit installs. Walking
 // them once avoids ProseMirror's root-to-position scan for each selected paragraph.
 function blockContents(view: EditorView): Element[] {
   return Array.from(

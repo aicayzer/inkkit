@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { edit } from './edit-source'
 
-// A callout of a type Inkkit can't show stays source. Beside it in a quote or
+// A callout of a type InkKit can't show stays source. Beside it in a quote or
 // a list item, an edit still saves, and the callout keeps its bytes.
 
 for (const [name, source, find, saved] of [

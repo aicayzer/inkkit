@@ -301,7 +301,7 @@ test('a link split by formatting is one link, and a reference link gives its def
   void editor
 })
 
-test('an address Inkkit does not open is marked, and still reaches the menu', async () => {
+test('an address InkKit does not open is marked, and still reaches the menu', async () => {
   const { anchor, seen } = await mount()
   menu(anchor('bad'))
   menu(anchor('empty'))

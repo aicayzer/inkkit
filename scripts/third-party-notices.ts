@@ -72,7 +72,7 @@ export function packageNotice(root: string): { title: string; text: string } {
 
 export function thirdPartyNotices(
   fileName = 'THIRD-PARTY-NOTICES.txt',
-  prefix = 'Inkkit bundles these packages. Each keeps its own license.\n\n',
+  prefix = 'InkKit bundles these packages. Each keeps its own license.\n\n',
 ): Plugin {
   return {
     name: 'inkkit-third-party-notices',

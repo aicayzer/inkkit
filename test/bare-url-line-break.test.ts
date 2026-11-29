@@ -217,7 +217,7 @@ for (const ending of ['\n', '\r\n']) {
   })
 
   test(`a space typed before blanks that end in two spaces keeps them (${label})`, async () => {
-    // Inkkit reads blanks holding a tab before a line ending as a soft break,
+    // InkKit reads blanks holding a tab before a line ending as a soft break,
     // but CommonMark and GFM readers read two final spaces as a hard break.
     // Keeping the blanks keeps the break each reader saw.
     await typed(around('See ex\t  \nmore'), 'See ex', [

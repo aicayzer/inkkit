@@ -52,7 +52,7 @@ for (const available of [true, false])
     await select(page, 'Plain')
     const unselected = await pixels(page, 'words')
     await select(page, 'words')
-    // Inkkit draws the selection on a later frame, so the check waits for it.
+    // InkKit draws the selection on a later frame, so the check waits for it.
     await expect
       .poll(async () => (await pixels(page, 'words')).equals(unselected))
       .toBe(false)

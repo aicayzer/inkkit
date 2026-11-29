@@ -1,6 +1,6 @@
 import Foundation
 
-/// A rich text document in the form the Inkkit editor loads.
+/// A rich text document in the form the InkKit editor loads.
 ///
 /// The JSON form is the contract with the editor. ``jsonData(prettyPrinted:)`` writes the
 /// canonical form, and ``init(json:)`` reads, validates and canonicalizes it.
