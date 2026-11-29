@@ -13,6 +13,26 @@ Reading front matter as properties needs the `yaml` package, which InkKit now lo
 
 Hosts that serve chunks as separate files no longer load or parse the 47.67 kB reader unless it is needed. The one-file offline page that `pnpm test:package` builds holds every chunk, so it does not shrink: its size went from 2,057,524 to 2,058,333 bytes, and from 1,322,072 to 1,322,948 bytes for the `core` entry. The page defers nothing it has already downloaded. The time saved by not evaluating the reader at start-up is not measured.
 
+## Typing beside many inline nodes, 29 November 2026
+
+One edit typed at the end of one paragraph made of `unit` repeated `count` times with no space between the nodes, through `InkKitEditor.insertText` with the whole-document check off. Each figure is the fastest of three edits. MacBook Pro with an Apple M4 Pro, Node.js 26.13.1, jsdom, Vitest 5.0.3. "Before" is the code at `ea1126b`; "after" adds the change to `rewrittenAddress` in `src/preserve-inline.ts`, which tests only the junction each node adds instead of all the text read so far.
+
+Reproduce a row with a temporary test that times `fastestEdit` from `test/preservation-inline-cost.test.ts` and writes the result to a file:
+
+```sh
+COST_LOG=<file> UNIT='<unit>' COUNT=<count> HEAVY_RUN_BYPASS=1 \
+  npx vitest run <temporary test>
+```
+
+| Unit   | Nodes | Before    | After    |
+| ------ | ----- | --------- | -------- |
+| `*a*,` | 1,000 | 577 ms    | 313 ms   |
+| `*a*,` | 2,000 | 2,863 ms  | 1,113 ms |
+| `a@b.` | 4,000 | 7,775 ms  | 1,564 ms |
+| `a@b.` | 8,000 | 52,293 ms | 5,967 ms |
+
+Each node still reads the rest of its block once when no space ends the read, so the cost is close to quadratic and not linear; making it linear needs a different comparison in `edge`. `test/preservation-inline-cost.test.ts` guards the change by the ratio between two sizes, which varies less between machines than a time does: 125 to 2,000 emphasis nodes took 177 to 214 times as long before and about 90 times as long after, and 500 to 4,000 addresses took 98 to 104 times as long before and about 25 times as long after. The test fails at 160 and 80.
+
 ## Code line numbers, 21 November 2026
 
 Display option `codeLineNumbers` on one code block of 30,000 unhighlighted lines (`const valueN = N // line`) in a 620 px wide page. Chromium (Playwright 1.64.0, development fixture) on an Apple silicon Mac with 10 cores. The time runs from `loadDocument` until two frames have painted, for the median of three fresh pages. Wrapping is the block's own Wrap code toggle, and its time includes the toggle.

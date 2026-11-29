@@ -53,12 +53,13 @@ async function fastestEdit(unit: string, count: number, samples = 3) {
 
 // Each node still reads the rest of the block once, so the cost is near
 // quadratic; reading the whole block again for every junction made it near
-// cubic. Measured on an M4 Pro, 125 to 2,000 emphasis nodes took about 190
-// times as long before the fix and 90 times as long after it, and 500 to
-// 4,000 addresses took about 110 and 25 times as long; the limits sit between.
+// cubic. Measured on an M4 Pro, 125 to 2,000 emphasis nodes took 177 to 214
+// times as long before the fix and about 90 times as long after it, and 500 to
+// 4,000 addresses took 98 to 104 and about 25 times as long. The limits sit
+// between, with room above the fixed ratios for a loaded runner.
 for (const [name, unit, small, large, limit] of [
-  ['emphasis and commas', '*a*,', 125, 2000, 130],
-  ['addresses', 'a@b.', 500, 4000, 50],
+  ['emphasis and commas', '*a*,', 125, 2000, 160],
+  ['addresses', 'a@b.', 500, 4000, 80],
 ] as const)
   test(`typing beside ${name} with no spaces between them stays near quadratic`, async () => {
     await fastestEdit(unit, small, 1)
