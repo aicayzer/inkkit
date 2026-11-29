@@ -105,9 +105,9 @@ An `InkKitError` arrives as `ok: false`, not as a Swift error. `callAsyncJavaScr
 
 ## Connect adapters
 
-Adapters belong in the shim, and you pass them to `mount` as options ([Connect storage](/guides/storage)). For an asynchronous call, such as storing a pasted image, register a native handler under its own name with `addScriptMessageHandler(_:contentWorld:name:)`. Its `postMessage` returns a promise that native code settles through the reply handler.
+Adapters belong in the shim, and you pass them to `mount` as options ([Connect storage](/guides/storage)). For an asynchronous call, such as storing a pasted image, register a `WKScriptMessageHandlerWithReply` under its own name with `addScriptMessageHandler(_:contentWorld:name:)`. Its `postMessage` then returns a promise that settles with what your handler replies; a plain `WKScriptMessageHandler` returns nothing to await.
 
-`ImageAdapter.presentation` and `WikiLinkAdapter.resolve` are synchronous, so the shim answers them from what it already holds. For images, return a custom-scheme URL that a `WKURLSchemeHandler` serves.
+`ImageAdapter.presentation` and `WikiLinkAdapter.resolve` are synchronous, so they can't wait for native code: the shim answers them from what it already holds. For images, return a custom-scheme URL that a `WKURLSchemeHandler` serves.
 
 ## Forward native keys and focus
 

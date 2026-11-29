@@ -6,11 +6,9 @@ job: A host developer wires the clipboard and printing to the editor.
 kind: how-to
 ---
 
-Ordinary copy and paste work with no code from you. You wire copies that hold an image or a diagram, the Copy as Markdown and Paste as Plain Text commands, any paste your app reads itself, and printing.
+Ordinary copy and paste work with no code from you. A copy writes readable text and semantic HTML, never Markdown syntax, and leaves out author comments and private image URLs. You wire copies that hold an image or a diagram, the Copy as Markdown and Paste as Plain Text commands, any paste your app reads itself, and printing.
 
 ## Copy images and diagrams
-
-An ordinary copy writes readable text and semantic HTML, never Markdown syntax, and leaves out author comments and private image URLs.
 
 A copy or cut that holds an image or a diagram calls `events.clipboard` with a `ClipboardOutput` instead. Its `html` embeds each picture, and `images` and `diagrams` carry the bytes. Write the system clipboard, then resolve:
 
@@ -30,11 +28,15 @@ const editor = await InkKitEditor.mount(root, {
 })
 ```
 
-A cut removes the selection only after you resolve, and not at all when an image or a diagram in it could not be exported (`image-unavailable` or `diagram-unavailable`). If your handler throws or rejects, the system clipboard keeps what it held and nothing is removed. Without a handler, InkKit writes only the selection's text. Both report `clipboard-unavailable` to `events.error`.
+A cut removes the selection only after you resolve. It removes nothing, and `events.error` receives the code, when:
+
+- **An image or a diagram in it can't be exported:** `image-unavailable` or `diagram-unavailable`.
+- **Your handler throws or rejects:** `clipboard-unavailable`. The system clipboard keeps what it held.
+- **You set no handler:** `clipboard-unavailable`. InkKit writes only the selection's text, for a copy too.
 
 ## Copy as Markdown
 
-Ordinary copy never writes Markdown, so offer it as a command. Take a clipboard snapshot of the `'selection'`, or of the `'document'` for the whole file, and write its `markdown`:
+Take a clipboard snapshot of the `'selection'`, or of the `'document'` for the whole file, and write its `markdown`:
 
 ```ts
 const { markdown } = await editor.clipboardSnapshot('selection', generation)
@@ -77,7 +79,7 @@ To make every paste plain, set `textInput: { paste: 'plainText' }`.
 const { html, warnings } = await editor.printableSnapshot(generation)
 ```
 
-The page holds the whole document without comments. An attachment it can only describe, or a diagram it prints as code, adds a warning. A missing image rejects with `image-unavailable` rather than print without it.
+The page holds the whole document without comments. An attachment it can only describe, or a diagram it prints as code, adds a warning. Rather than print without a picture, it rejects with `image-unavailable` for a missing image and `diagram-unavailable` for a diagram that renders but can't be drawn as an image.
 
 If your editor element has a fixed height and its own scrolling, reset it for print:
 

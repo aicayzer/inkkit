@@ -92,7 +92,7 @@ field.oninput = () => search.find(field.value)
 
 ## Outline and slash menu
 
-`headings()` lists the document's headings, and `navigateHeading(heading)` moves to one. An entry goes stale when the document changes and then throws `stale-document`, so refresh the outline from `commandStateChanged` when the revision changes.
+`headings()` lists the document's headings, and `navigateHeading(heading)` moves to one. An entry throws `stale-document` after an edit, a load or a mode switch, so rebuild the outline in `commandStateChanged` when its `generation`, `revision` or `mode` changes.
 
 Pass `slashMenu: { enabled: true }` to offer blocks when the person types `/` on an empty line. Add your own blocks with `slashMenu.customCommands`.
 

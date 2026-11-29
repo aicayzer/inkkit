@@ -39,19 +39,19 @@ import { InkKitEditor, type RichTextDocument } from '@withmarfa/inkkit'
 
 declare const letter: RichTextDocument // Your app's conversion of the RTF file.
 
-const rtfEditor = await InkKitEditor.mount(
+const editor = await InkKitEditor.mount(
   root,
   { changed: scheduleSave },
   { formats: ['rtf'] },
 )
-rtfEditor.loadDocument({
+editor.loadDocument({
   documentId: 'letter.rtf',
   generation,
   format: 'rtf',
   document: letter,
 })
 
-const saved = rtfEditor.snapshot(generation).document // Convert this back to RTF.
+const saved = editor.snapshot(generation).document // Convert this back to RTF.
 ```
 
 An RTF document has no headings, code blocks, quotes, tasks, highlights, images or footnotes. Those commands are unavailable, and Markdown the person types stays text. In return, paragraphs take alignment: `alignLeft`, `alignCenter`, `alignRight` and `alignJustify` are available only in RTF.
@@ -82,6 +82,8 @@ The converter never drops content. Reading throws `RTFConversionError.notRTF` or
 
 Word's cross-reference links keep their text without the link. Decoding refuses JSON with a key the model doesn't have, because writing the document again would lose it.
 
+Writing throws `.invalidDocument` for a document that breaks the model's rules and `.writeFailed` when the system can't write it. iOS can't write tables, so there it throws `.unsupportedContent([.table])` for a document that holds one, including a table the person inserted.
+
 ## Convert between Markdown and rich text
 
 `convertDocument(format)` returns the loaded document as Markdown or RTF and changes nothing. Load the result as a new generation:
@@ -89,17 +91,17 @@ Word's cross-reference links keep their text without the link. Decoding refuses 
 ```ts
 import { InkKitEditor } from '@withmarfa/inkkit'
 
-const rtfEditor = await InkKitEditor.mount(
+const editor = await InkKitEditor.mount(
   root,
   { changed: scheduleSave },
   { formats: ['md', 'rtf'] },
 )
-rtfEditor.loadDocument({ documentId: 'note', generation, format: 'md', text })
+editor.loadDocument({ documentId: 'note', generation, format: 'md', text })
 
-const converted = rtfEditor.convertDocument('rtf')
+const converted = editor.convertDocument('rtf')
 if (converted.format === 'rtf') {
   console.log(converted.lost) // [{ code: 'heading', count: 2 }]
-  rtfEditor.loadDocument({
+  editor.loadDocument({
     documentId: 'note',
     generation: generation + 1,
     format: 'rtf',

@@ -35,7 +35,7 @@ Headings, paragraphs, emphasis, strikethrough, highlight `==text==`, inline code
 | Wiki links `[[Note]]` | A `wikiLinks` [adapter](/guides/storage) |
 | Embeds `![[file.png]]` | A `files` [adapter](/guides/storage) |
 | Comments `<!-- -->` and `%% %%` | Hidden until you call [`setCommentsVisible(true)`](/reference/editor#setcommentsvisible) |
-| Front matter, YAML `---` or TOML `+++` | Source. YAML shows as a list of properties with `display.frontMatter: 'properties'`. |
+| Front matter, YAML `---` or TOML `+++` | `display.frontMatter: 'properties'` shows YAML as a list of properties. TOML, and YAML without it, show as source. |
 | Mermaid code blocks | Source with a preview from the main entry; see [Mermaid diagrams](#mermaid-diagrams) |
 
 Without its adapter, the block that holds an image, wiki link or embed stays literal. Every case saves unchanged.

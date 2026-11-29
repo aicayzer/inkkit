@@ -15,24 +15,23 @@ kind: concept
 
 - **Your files stay as written.** An unedited file saves byte for byte, and an edit rewrites only the blocks it touches. [See an edit saved](/concepts/preservation)
 - **It runs offline.** One bundle with every dependency inside. No network requests, no service behind it. [Build an offline page](/guides/web-view#build-one-offline-page)
-- **Your app stays in charge.** Storage, toolbars, menus and shortcuts are yours. InkKit edits the document between them. [See who does what](/concepts/documents#what-inkkit-does-and-what-your-app-does)
+- **Your app stays in charge.** Storage, toolbars, menus and shortcuts are yours. InkKit edits only the document. [See who does what](/concepts/documents#what-inkkit-does-and-what-your-app-does)
 
 </Features>
 
 ## Mount, load and save
 
-These lines mount an editor, load a note and save the note's exact Markdown after every change:
+A working editor that keeps a note in `localStorage`, saved as written after every change:
 
 ```ts
 import { InkKitEditor } from '@withmarfa/inkkit'
 import '@withmarfa/inkkit/style.css'
 
-const root = document.getElementById('editor')!
-const editor = await InkKitEditor.mount(root, {
-  changed() {
-    localStorage.setItem('note', editor.snapshot(1).text)
-  },
-})
+const editor = await InkKitEditor.mount(
+  document.getElementById('editor')!,
+  { changed: () => localStorage.setItem('note', editor.snapshot(1).text) },
+  { keymap: { bold: ['Mod-b'], italic: ['Mod-i'] } },
+)
 
 editor.loadDocument({
   documentId: 'note',
@@ -42,7 +41,7 @@ editor.loadDocument({
 })
 ```
 
-InkKit binds no formatting keys, so Cmd-B does nothing yet. The [Quickstart](/quickstart) builds this step by step, adds the keys, and makes the save try again when a snapshot can't be taken. InkKit is before 1.0, so [pin an exact version](/compatibility#versions).
+The [Quickstart](/quickstart) builds this step by step and makes the save wait while someone is still composing text. InkKit is before 1.0, so [pin an exact version](/compatibility#versions).
 
 ## What InkKit leaves out
 

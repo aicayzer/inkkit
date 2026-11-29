@@ -11,10 +11,10 @@ InkKit stores nothing. You pass adapters in the options of `InkKitEditor.mount`,
 | Markdown | Adapter option | What InkKit does with it |
 | --- | --- | --- |
 | `![alt](ref)` | `images` | Stores pasted and dropped images, writes `ref` into the document, and shows the image. |
-| `![alt](path)`, `![[name]]` | `files` | Shows every image, media or a file card for any kind of file. |
+| `![alt](path)`, `![[name]]` | `files` | Shows images, audio, video and PDFs, or a file card for any other file. |
 | `[[Note]]` | `wikiLinks` | Opens the note and suggests names after `[[`. |
 
-Every call except `images.presentation` receives a context with the `documentId` and `generation` it belongs to. Compare them with your current document before you store or open anything, because the document may have changed since the call began. When an adapter fails, `events.error` receives `image-unavailable` or `file-unavailable` with your error as `cause`.
+Every call except `images.presentation` receives a context with the `documentId` and `generation` it belongs to. Compare them with your current document before you store or open anything, because the document may have changed since the call began. When an adapter throws or rejects while the person edits, `events.error` receives `image-unavailable` or `file-unavailable` with your error as `cause`. During copy and print, the [clipboard and print calls](/guides/clipboard) report it instead.
 
 ## Show and store images
 
@@ -67,7 +67,7 @@ const files: FileAdapter = {
 
 - **Find the file by `reference.target`,** which leaves out the `#` fragment, such as `page=3`.
 - **A media `url` must be private to your app** and usable offline.
-- **Export for copy and print:** `![[name]]` images need `files.exportImage`. Path images fall back to `images.exportImage`.
+- **Export for copy and print:** `![[name]]` images need `files.exportImage`. Without it, path images fall back to `images.exportImage`.
 - **When a file changes,** call `editor.refreshReferences([target])` and InkKit asks again. The card stays until the new answer differs.
 
 ## Open wiki links

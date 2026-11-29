@@ -29,7 +29,7 @@ document.getElementById('editor')!.dataset.inkkitTheme = 'essential'
 
 ## Match your app with tokens
 
-Set `--inkkit-*` custom properties on the element that has `data-inkkit-theme`, or inside it:
+Set `--inkkit-*` custom properties on the editor's element:
 
 ```css
 #editor {
@@ -40,13 +40,13 @@ Set `--inkkit-*` custom properties on the element that has `data-inkkit-theme`, 
 }
 ```
 
-A theme sets its tokens with zero specificity, so your values win without `!important`. Tokens set on an ancestor of the themed element lose to the theme. [Tokens](/reference/tokens) lists every token with its default.
+A theme sets its tokens with zero specificity, so yours win without `!important` when you set them on the themed element or inside it. On an ancestor, a token the theme also sets loses to the theme. [Tokens](/reference/tokens) lists every token with its default.
 
 Themes and tokens are the only styling API. Never style `.ProseMirror`, InkKit's classes or its inner elements: they can change in any release. If the tokens can't give you a look you need, [open an issue](https://github.com/withmarfa/inkkit/issues).
 
 ## Follow your app's dark mode
 
-By default the editor follows the system setting, whatever your page's `color-scheme` says. If your app has its own appearance switch, set `--inkkit-color-scheme` for both choices:
+By default the editor follows the system setting, whatever your page's `color-scheme` says. If your app has its own appearance switch, set `--inkkit-color-scheme` for both choices. No theme sets it, so `:root` works:
 
 ```css
 :root[data-theme='light'] {
@@ -59,7 +59,7 @@ By default the editor follows the system setting, whatever your page's `color-sc
 }
 ```
 
-Every `light-dark()` value in a theme, and in your own tokens, then follows that choice. Set only `dark` and a light choice still turns dark on a system set to dark.
+Every `light-dark()` value in a theme, and in your own tokens, then follows that choice. If you set only `dark`, your light choice still turns dark when the system is dark.
 
 ## Translate the editor's text
 

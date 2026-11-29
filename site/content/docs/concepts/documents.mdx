@@ -13,7 +13,7 @@ InkKit holds one document and never writes it. Your app loads the text, saves fr
 | --- | --- | --- |
 | Load | `loadDocument(input)` | The document opens in formatted mode (TXT is always source) with an empty undo history. A pending image import is canceled. A load that fails changes nothing. |
 | Edit | Nothing | InkKit counts each edit as a `revision`, from 0, and calls your `changed` handler after it. Schedule a save there. |
-| Save | `snapshot(generation)` | Returns the exact text to write. If it throws, write nothing and don't count the document as saved or unchanged. |
+| Save | `snapshot(generation)` | Returns the exact text to write. |
 | Reload | `reloadDocument(input, generation)` | Loads a newer version of the same file, such as after another app changed it. Keeps the selection, focus, scroll and source mode; discards unsaved edits and undo history. |
 | Switch | `snapshot`, then `loadDocument` | Take the last text, then load the next document straight away, so no edit lands in between. |
 | Close | `snapshot`, then `await destroy()` | Take the last text, release the editor, then remove its element. |
@@ -41,7 +41,7 @@ await writeFile('a.md', saved.text)
 const changed = await readFile('a.md')
 editor.reloadDocument({ documentId: 'a.md', generation: 2, format: 'md', text: changed }, 1)
 
-// Switch: take the last text of a.md, then load b.md at once.
+// Switch: read b.md first, so nothing waits between the snapshot of a.md and the load.
 const b = await readFile('b.md')
 const last = editor.snapshot(2)
 editor.loadDocument({ documentId: 'b.md', generation: 3, format: 'md', text: b })
@@ -54,7 +54,7 @@ root.remove()
 await writeFile('b.md', final.text)
 ```
 
-**If a snapshot throws, the lines after it don't run.** Nothing is written, the editor stays on the document, and its edits are still unsaved. [Errors](/reference/errors) says when to try again.
+**If a snapshot throws, write nothing and don't count the document as saved or unchanged.** In the example, the lines after it don't run, so the editor stays on the document with its edits unsaved. [Errors](/reference/errors) says when to try again.
 
 ## Generations name loads
 
@@ -75,7 +75,7 @@ Leaving the generation out means the current one. Across a native bridge, always
 
 ## Unsaved changes and read-only
 
-A snapshot's `dirty` compares the text with the last load, not with your last save. To show unsaved changes, keep the `generation` and `revision` you wrote and compare them with later snapshots. A reload starts `revision` at 0 again.
+A snapshot's `dirty` compares the text with the last load, not with your last save. To show unsaved changes, keep the `generation` and `revision` you last wrote, or the new `generation` and revision 0 after a load or reload of text you read from the file. A snapshot with a different pair has unsaved changes.
 
 `setEditable(false)` stops every change. Selection, copy, find, snapshots and loads still work, and calls that would edit throw `read-only`.
 

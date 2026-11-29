@@ -52,13 +52,13 @@ editor.loadDocument({
 
 | Part | Why it's there |
 | --- | --- |
-| `generation: 1` | Names this load. Every call passes it, and a later load takes a greater number. |
+| `generation: 1` | Names this load. `snapshot(1)` passes it to read this load and no other, and a later load takes a greater number. |
 | `snapshot(1).text` | The note's exact Markdown, which is what you save. |
 | `keymap` | InkKit binds no formatting keys, so without this option Cmd-B and Cmd-I do nothing. `Mod` is Cmd on Apple platforms and Ctrl elsewhere. |
 
 ### Skip a save that isn't safe
 
-A snapshot throws, leaving nothing to save, while an IME is composing text or an image import runs. Add this function to `main.ts` and pass `{ changed: save }` to `mount` instead of the step 3 handler. It tries again when the cause clears.
+While an IME is composing text or an image import is running, `snapshot` throws and there is nothing to save. Add this function to `main.ts` and pass `{ changed: save }` to `mount` instead of the step 3 handler. It tries again every half second until the snapshot succeeds.
 
 ```ts title="main.ts"
 import { InkKitError } from '@withmarfa/inkkit'

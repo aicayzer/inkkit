@@ -38,9 +38,9 @@ function save(): string | undefined {
 
 ## How errors arrive
 
-- **A synchronous call throws; an asynchronous one rejects.** The call changed nothing, and the editor stays usable unless the code is `destroyed`. The exception is `internal`: the call may have partly applied, so take a fresh snapshot before you trust the editor's state.
+- **A synchronous call throws; an asynchronous one rejects.** The call changed nothing, and the editor stays usable unless the code is `destroyed`. Only `internal` differs: the call may have partly applied, so take a fresh snapshot before you trust the editor's state.
 - **`events.error` receives failures no call is waiting for,** such as an edit the person makes, a file that won't resolve or a step `destroy()` couldn't finish. `destroy()` never rejects. A failure a call reports doesn't also go to `events.error`.
-- **An exception in your own event handler stays yours.** InkKit passes it to `reportError()` and carries on. The exception is `clipboard`, whose failure is `clipboard-unavailable`.
+- **An exception in your own event handler stays yours.** InkKit passes it to `reportError()` and carries on. Only the `clipboard` handler differs: its failure arrives as `clipboard-unavailable`.
 - **Output that loses something isn't an error.** `clipboardSnapshot` and `printableSnapshot` report it in their own `error` and `warnings` fields.
 
 ## Error codes
