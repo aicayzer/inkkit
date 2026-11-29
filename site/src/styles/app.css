@@ -3,3 +3,17 @@
 @import 'fumadocs-ui/css/preset.css';
 
 @source '../../content';
+
+/* The phone menu's close button: an X, since the menu button it answers is not
+   a sidebar icon. Fumadocs draws its own icon here and offers no slot for it. */
+#nd-sidebar-mobile button[aria-label='Close Sidebar'] > svg {
+  display: none;
+}
+#nd-sidebar-mobile button[aria-label='Close Sidebar']::before {
+  content: '';
+  width: 1.25rem;
+  height: 1.25rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}

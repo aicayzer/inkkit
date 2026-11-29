@@ -36,10 +36,11 @@ function markdownLink(href: string): string {
 export async function getLLMText(page: Page): Promise<string> {
   const body = (await page.data.getText('processed'))
     // A component's children come indented; its Markdown stands on its own.
-    .replace(/^<Steps>\n([\s\S]*?)^<\/Steps>$/gm, (_, inner: string) =>
-      inner.replace(/^ {2}/gm, ''),
+    .replace(
+      /^<(Steps|Features)>\n([\s\S]*?)^<\/\1>$/gm,
+      (_, _name: string, inner: string) => inner.replace(/^ {2}/gm, ''),
     )
-    .replace(/^\s*<Playground\s*\/>\s*$/gm, '')
+    .replace(/^\s*<(Playground|Hero)\s*\/>\s*$/gm, '')
     .replace(/ \[#[^\]]+\]$/gm, '')
     .replace(
       /\]\((\/[^)\s]*)\)/g,

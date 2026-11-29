@@ -131,7 +131,7 @@ export function Playground() {
 
   return (
     <div className="not-prose my-6 overflow-hidden rounded-xl border bg-fd-card shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
+      <div className="flex items-center justify-between gap-2 border-b px-2 py-1.5">
         <Segmented
           label="View"
           value={view}
@@ -141,15 +141,32 @@ export function Playground() {
             { value: 'source', label: 'Markdown' },
           ]}
         />
-        <Segmented
-          label="Theme"
-          value={theme}
-          onChange={setTheme}
-          options={themes.map((value) => ({
-            value,
-            label: value[0].toUpperCase() + value.slice(1),
-          }))}
-        />
+        <label className="relative flex items-center">
+          <span className="sr-only">Theme</span>
+          <select
+            value={theme}
+            onChange={(event) => setTheme(event.target.value as Theme)}
+            className="cursor-pointer appearance-none rounded-md bg-transparent py-1 pe-6 ps-2 text-xs font-medium text-fd-muted-foreground transition-colors hover:text-fd-foreground focus-visible:outline-2 focus-visible:outline-fd-ring"
+          >
+            {themes.map((value) => (
+              <option key={value} value={value}>
+                {value[0]!.toUpperCase() + value.slice(1)} theme
+              </option>
+            ))}
+          </select>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            className="pointer-events-none absolute end-1.5 size-3 text-fd-muted-foreground"
+          >
+            <path
+              d="M4 6l4 4 4-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+            />
+          </svg>
+        </label>
       </div>
       <div
         data-inkkit-theme={theme}

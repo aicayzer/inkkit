@@ -1,0 +1,24 @@
+---
+title: InkKit and your app
+description: What InkKit handles inside the editor, what your app builds around it, and what InkKit doesn't do.
+job: A developer learns which parts InkKit handles and which their app builds.
+kind: concept
+---
+
+InkKit owns the document inside the element you give it. Your app owns everything around it.
+
+| InkKit | Your app |
+| --- | --- |
+| Formatted and source editing, with one undo history | Files, saving and sync, through [snapshots](/concepts/documents) |
+| Tables, footnotes, callouts, code highlighting and diagram previews | Image and file storage, through [adapters](/guides/storage) |
+| Safe paste, and copy and print output | The system clipboard and print dialogs, through [events](/guides/clipboard) |
+| Keyboard behavior inside the document | Toolbars, menus, shortcuts and the search field, through [commands](/guides/controls) |
+| Its own text and colors, as defaults | Labels, themes and tokens, through [options](/guides/appearance) |
+
+## What InkKit doesn't do
+
+- **Collaboration.** One editor holds one document; there is no real-time editing by several people.
+- **Plugins.** You configure InkKit through options, adapters, labels and tokens. It doesn't load your own ProseMirror plugins or node types.
+- **Framework components.** InkKit mounts into a DOM element, so a React or Vue wrapper is a few lines you write.
+
+InkKit is built on [Milkdown](https://milkdown.dev) and [ProseMirror](https://prosemirror.net). The source is on [GitHub](https://github.com/withmarfa/inkkit).
