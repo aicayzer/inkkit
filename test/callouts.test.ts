@@ -173,8 +173,8 @@ test.each([
   '> [!UN KNOWN]\n> Body\n',
   '> [!NOTE] - spaced marker\n> Body\n',
   '> [!NOTE]-- Title\n> Body\n',
-  '> [!NOTE] **formatted title**\n> Body\n',
-  '> [!NOTE] A [link](https://example.com) title\n> Body\n',
+  '> [!NOTE] An image ![alt](a.png) title\n> Body\n',
+  '> [!NOTE] **A** footnote[^1] title\n> Body\n',
 ])('unsupported variant remains editable literal source: %s', (source) =>
   run(source, (editor, _ctx, root) => {
     expect(root.querySelector('[data-inkkit-callout]')).toBeNull()
