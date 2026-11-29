@@ -171,10 +171,10 @@ export function Segmented<T extends string>(props: {
           onClick={() => props.onChange(option.value)}
           className={
             'relative flex flex-1 items-center justify-center gap-2 rounded-md py-1 text-[0.8125rem] font-medium whitespace-nowrap transition-colors ' +
-            (props.dense ? 'px-2 sm:px-3 ' : 'px-3 ') +
+            (props.dense ? 'px-1.5 min-[375px]:px-2 sm:px-3 ' : 'px-3 ') +
             (props.value === option.value
               ? 'bg-fd-background text-fd-foreground shadow-[0_1px_2px_rgb(0_0_0/0.08)] dark:bg-fd-accent'
-              : 'text-fd-muted-foreground hover:text-fd-foreground')
+              : 'text-fd-foreground/60 hover:text-fd-foreground')
           }
         >
           {option.lead}
@@ -203,13 +203,15 @@ function Picker<T extends string>(props: {
   onChange: (value: T) => void
   /** Classes for the face's text, such as hiding it on a phone. */
   textClassName?: string
+  /** Classes for the chevron, such as hiding it where a swatch alone is the face. */
+  chevronClassName?: string
   className?: string
 }) {
   const current = props.options.find((o) => o.value === props.value)
   return (
     <label
       className={
-        'relative flex h-8 min-w-0 shrink-0 items-center gap-1.5 rounded-lg bg-fd-muted ps-2.5 pe-2 text-[0.8125rem] font-medium text-fd-foreground focus-within:ring-2 focus-within:ring-fd-ring ' +
+        'relative flex h-8 min-w-0 items-center gap-1 rounded-lg bg-fd-muted ps-2 pe-1.5 text-[0.8125rem] min-[375px]:gap-1.5 min-[375px]:ps-2.5 min-[375px]:pe-2 font-medium text-fd-foreground focus-within:ring-2 focus-within:ring-fd-ring ' +
         (props.className ?? '')
       }
     >
@@ -220,7 +222,10 @@ function Picker<T extends string>(props: {
       <svg
         aria-hidden
         viewBox="0 0 16 16"
-        className="size-3 shrink-0 text-fd-muted-foreground"
+        className={
+          'size-3 shrink-0 text-fd-muted-foreground ' +
+          (props.chevronClassName ?? '')
+        }
       >
         <path
           d="M4 6l4 4 4-4"
@@ -320,7 +325,7 @@ function MarkdownView({
             >
               <span
                 aria-hidden
-                className="inkkit-markdown-number select-none pe-4 text-end text-fd-muted-foreground/50"
+                className="inkkit-markdown-number select-none pe-4 text-end text-fd-muted-foreground/80 dark:text-fd-muted-foreground/65"
               >
                 {index + 1}
               </span>
@@ -487,7 +492,7 @@ export function LiveEditor({ full = false }: { full?: boolean }) {
       }
     >
       {full ? (
-        <div className="flex shrink-0 items-center gap-1.5 border-b px-3 py-2 sm:gap-2 md:px-4">
+        <div className="flex shrink-0 items-center gap-1 border-b px-2 py-2 min-[375px]:gap-1.5 min-[375px]:px-3 sm:gap-2 md:px-4">
           <Segmented
             label="Sample"
             value={sample.id}
@@ -495,23 +500,26 @@ export function LiveEditor({ full = false }: { full?: boolean }) {
             options={sampleOptions}
             className="max-md:hidden"
           />
+          {/* The one control that gives way on a narrow phone: its name truncates. */}
           <Picker
             label="Sample"
             value={sample.id}
             onChange={choose}
             options={sampleOptions}
-            className="shrink md:hidden"
+            className="md:hidden"
           />
+          <div className="flex-1 max-lg:hidden" />
+          {paneSwitch}
+          {/* After the spacer, beside Reset, as the theme switch sits on a desktop. */}
           <Picker
             label="Theme"
             value={theme}
             onChange={setTheme}
             options={themeOptions}
             textClassName="max-sm:sr-only"
-            className="lg:hidden"
+            chevronClassName="max-[374px]:hidden"
+            className="shrink-0 lg:hidden"
           />
-          <div className="flex-1 max-lg:hidden" />
-          {paneSwitch}
           <Segmented
             label="Theme"
             value={theme}
@@ -524,7 +532,7 @@ export function LiveEditor({ full = false }: { full?: boolean }) {
             aria-label="Reset the sample"
             title="Reset"
             onClick={() => load(sample)}
-            className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-foreground"
+            className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-foreground min-[375px]:size-8"
           >
             <RotateCcw className="size-4" strokeWidth={1.75} />
           </button>
@@ -586,7 +594,9 @@ export function LiveEditor({ full = false }: { full?: boolean }) {
             (pane === 'markdown' ? '' : 'max-lg:hidden')
           }
         >
-          <div className="flex h-11 shrink-0 items-center gap-3 ps-5 pe-3 lg:ps-4">
+          {/* Each pane's label starts where its text does: Formatted at the
+              editor's padding, Markdown past the 2.75rem of line numbers. */}
+          <div className="flex h-11 shrink-0 items-center gap-3 ps-11 pe-3">
             <span className="text-xs font-medium text-fd-muted-foreground max-lg:hidden">
               Markdown
             </span>
