@@ -88,18 +88,7 @@ An edit that would save as a different document is refused with `preservation` a
 
 ## Generations name loads
 
-Every load carries your `documentId` and a `generation`, an integer greater than the loaded one: keep one counter for the editor, not one per file. Pass the loaded generation as the last argument of every call that takes one. If another is loaded, the call throws `stale-document` (an async call rejects) and changes nothing:
-
-```ts
-editor.loadDocument({ documentId: 'note', generation: 1, format: 'md', text })
-editor.snapshot(1) // The current text.
-
-editor.loadDocument({ documentId: 'note', generation: 2, format: 'md', text })
-editor.snapshot(1) // Throws stale-document: load 1 is gone.
-editor.loadDocument({ documentId: 'note', generation: 2, format: 'md', text }) // Throws invalid-argument: 2 isn't greater than 2.
-```
-
-Leaving the generation out means the current one; across a native bridge, always pass it.
+Every load carries your `documentId` and a `generation`, an integer greater than the loaded one, or the load throws `invalid-argument`. Keep one counter for the editor, not one per file. Pass the loaded generation as the last argument of every call that takes one. If another is loaded, the call throws `stale-document` and changes nothing. A call without it acts on whatever is loaded.
 
 ## Unsaved changes and read-only
 
