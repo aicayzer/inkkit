@@ -38,14 +38,14 @@ Press ==Save== when the <u>draft</u> is ready.
 | Front matter | Literal source, or a list of properties with `display.frontMatter: 'properties'` ([types](/reference/types)) |
 | Mermaid code blocks | Source with an offline preview, from the main entry only |
 
-Without the adapter or option, the Markdown stays literal and saves unchanged.
+Without the adapter or option, images, wiki links, embeds and front matter stay literal, and every case saves unchanged.
 
 ## Stays literal
 
 - **HTML blocks** and HTML in a table cell keep their block literal. Inline HTML shows as its source inside formatted text. InkKit never runs HTML and saves it as written, so an app that shows notes as HTML elsewhere must sanitize it.
-- **Math and emoji codes,** such as `$x^2$` and `:smile:`, are plain text.
+- **Math, emoji codes and block IDs,** such as `$x^2$`, `:smile:` and `^id`, are plain text.
 - **A table row with more cells than its header** keeps the table literal. A `|` inside a code span is the usual cause; write `\|`.
-- **Image references** `![alt][id]` and block references.
+- **Image references** such as `![alt][id]`.
 
 ## Line breaks
 

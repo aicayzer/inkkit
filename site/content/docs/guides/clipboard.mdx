@@ -29,7 +29,7 @@ const editor = await InkKitEditor.mount(root, {
 })
 ```
 
-Without the handler, InkKit writes text and HTML only, removes nothing on a cut and reports `clipboard-unavailable` to `events.error`. A write that throws or rejects reports the same code.
+Without the handler, InkKit writes only the selection's text, removes nothing on a cut and reports `clipboard-unavailable` to `events.error`. A write that throws or rejects reports the same code.
 
 ### Copy as Markdown
 
@@ -54,12 +54,12 @@ InkKit picks the route from what the input holds:
 | `markdown` | The Markdown source as written. It takes precedence over `text` and `html`. |
 | Spreadsheet cells | A table. |
 | Web HTML | Only what it can save as shown. |
-| Images | Each one stored by `ImageAdapter.importImage`. Without `images`, the paste is refused with `image-unsupported`. |
+| Images | Each one stored by `ImageAdapter.importImage`. [Without an `images` adapter](/guides/storage#show-and-store-images), the paste is refused. |
 | Plain text | The text, read as Markdown. |
 
 A paste that can't be saved as shown rejects with `preservation` and changes nothing. Offer Paste as Plain Text instead.
 
-Pasted links keep their address only if `format('link')` would accept it, as [Build a toolbar](/guides/controls#format-and-edit) describes. Any other address stays as text.
+Pasted links keep their address only if `format('link')` would accept it, as [Build toolbars, shortcuts and search](/guides/controls#format-and-edit) describes. Any other address stays as text.
 
 ### Paste as Plain Text
 

@@ -42,7 +42,7 @@ const images: ImageAdapter = {
 - **`exportImage` returns the bytes** for copy and print.
 - **Keep stored bytes after an image leaves the document,** because Undo can bring it back.
 
-Without `images`, a paste that holds an image is refused whole with `image-unsupported`. With `files` and no `images`, dropped image files go to your app instead, unless you set `files.imageDrops` to `'refuse'`.
+Without `images`, a paste that holds an image is refused whole with `image-unsupported`. With `files` and no `images`, InkKit leaves dropped image files to your app ([insert them](#insert-images-your-app-already-stored)), unless you set `files.imageDrops` to `'refuse'`.
 
 ## Show files
 

@@ -6,7 +6,7 @@ job: A native app developer hosts InkKit in a web view and saves through native 
 kind: how-to
 ---
 
-InkKit runs inside the web view as one bundled page. A small shim in that page mounts the editor, posts its events to native code and exposes the calls native code makes. The examples use Vite and a `WKWebView`; the rules apply to any bundler and web view.
+InkKit runs inside the web view as one bundled page. A small shim in that page mounts the editor, posts its events to native code and exposes the calls native code makes. The examples use Vite 8 and a `WKWebView`; the rules apply to any bundler and web view.
 
 ## Build one offline page
 
@@ -27,7 +27,7 @@ export default defineConfig({
 
 The page needs three things:
 
-- **UTF-8 declared,** as [Compatibility](/compatibility#package) says.
+- **UTF-8 declared,** as [Compatibility](/compatibility#package-format) says.
 - **A Content Security Policy** that allows the inline script and style, and `blob:` images. Add your custom URL scheme if you serve images through one.
 - **The generated notices** shipped with InkKit's own ([Compatibility](/compatibility#license-notices)).
 
@@ -40,9 +40,9 @@ import '@withmarfa/inkkit/style.css'
 const post = (message: object) =>
   (window as any).webkit.messageHandlers.inkkit.postMessage(message)
 
-function reply<T>(call: () => T) {
+async function reply<T>(call: () => T | Promise<T>) {
   try {
-    return { ok: true, value: call() }
+    return { ok: true, value: await call() }
   } catch (error) {
     if (!(error instanceof InkKitError)) throw error
     return { ok: false, code: error.code, message: error.message }
@@ -68,7 +68,7 @@ Object.assign(window, {
 post({ type: 'ready' })
 ```
 
-Add a call to `editorBridge` for each `InkKitEditor` method your app uses. Wrap it in `reply` when it throws an `InkKitError`.
+Add a call to `editorBridge` for each `InkKitEditor` method your app uses, wrapped in `reply`. It awaits asynchronous methods, so a rejection reaches native code as `ok: false` too.
 
 ## Call it from Swift
 
@@ -92,9 +92,9 @@ The reply is a dictionary, so a failed call doesn't throw in Swift. Check `ok` b
 - **Pass the generation the native side holds** to every call. Increment it natively before each load.
 - **Take the text at the save boundary.** The shim posts only the version from `changed`; native code calls `snapshot` when it writes. If the reply has `ok: false`, don't save and keep the document open ([Documents and saving](/concepts/documents)).
 - **Send `code` and `message`, never the error object,** which JSON can't carry.
-- **Return a promise only from what is asynchronous:** `mount`, `paste`, `clipboardSnapshot`, `printableSnapshot` and `destroy`. `callAsyncJavaScript` awaits it.
 - **Encode bytes as base64** in both directions. InkKit treats JSON `null` as an omitted argument.
-- **Points and rectangles are CSS pixels** in the web view's client area.
+- **Points and rectangles are CSS pixels** in the web view's client area. If native chrome covers part of the page, tell InkKit with `setViewport({ insets })` so the caret stays in view.
+- **Report your window's activation** with `setHostActive(active)` so InkKit draws the selection as active or inactive. `null` returns to the browser's detection.
 - **At teardown,** take a last snapshot, await `destroy()` in the page, then remove the message handler, which the content controller otherwise keeps alive.
 
 ## Connect adapters

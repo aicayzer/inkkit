@@ -68,7 +68,7 @@ editor.setKeymap({
 | `indent`, `outdent` | `Tab`, `Shift-Tab` |
 | `tableExit` | `Mod-Enter`, `Enter` |
 
-Bind `openLink` so keyboard users can open the link at the caret. It calls your `openLink` event handler, and without one links don't open.
+InkKit opens a link by calling your `openLink(href)` handler on a Mod-click, or on a plain click when the editor is read-only. Without the handler, links don't open. Bind `openLink` so keyboard users can open the link at the caret.
 
 ## Show a link menu
 
