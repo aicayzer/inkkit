@@ -6,11 +6,11 @@ job: A host developer wires their app's controls to the editor.
 kind: how-to
 ---
 
-InkKit draws no toolbar or menus. Your controls read availability from the command state and run commands.
+InkKit draws no toolbar or menus. Your controls read the command state and run commands.
 
 ## Keep controls in step
 
-`commandStateChanged` fires whenever availability, the caret or the mode changes, and once after each load. Its `commands` say what can run now and `caret` says what the selection holds:
+`commandStateChanged` fires when availability, the caret or the mode changes, and once after each load. `commands` says what can run now and `caret` what the selection holds:
 
 ```ts
 import { InkKitEditor } from '@withmarfa/inkkit'
@@ -50,15 +50,15 @@ editor.setKeymap({
 })
 ```
 
-`setKeymap` replaces the whole map. Undo, redo, `moveBlockUp`, `moveBlockDown`, `indent`, `outdent` and `tableExit` have defaults, which an omitted name keeps and `[]` removes. Bind `openLink` so keyboard users can open the link at the caret.
+`setKeymap` replaces the whole map. Undo, redo, `moveBlockUp`, `moveBlockDown`, `indent`, `outdent` and `tableExit` have defaults, which an omitted name keeps and `[]` removes. Bind `openLink` so keyboard users can open the link at the caret; it calls your `openLink` event handler, and without one links don't open.
 
 ## Show a link menu
 
-Give `events.linkMenu` a handler, and a right-click on a link selects it and calls you with the link and the pointer position instead of showing the web view's menu. Change or remove it with the `link` command above.
+Give `events.linkMenu` a handler, and a right-click on a link selects it and calls you with the link and the pointer position instead of showing the web view's menu.
 
 ## Search
 
-`findSession(onChange)` drives a find bar. Its `find(query)`, `next()`, `previous()`, `replace()` and `replaceAll()` select matches without taking focus from your search field, and `onChange` receives the current match and total. Matching is literal and ignores case. Open one session per editor, and call `close()` when the bar closes.
+`findSession(onChange)` drives a find bar. Its `find(query)`, `next()`, `previous()`, `replace()` and `replaceAll()` select matches without taking focus from your search field, and `onChange` receives the current match and total. Matching is literal and ignores case. Call `close()` when the bar closes.
 
 ## Outline and slash menu
 

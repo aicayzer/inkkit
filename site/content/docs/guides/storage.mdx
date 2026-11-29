@@ -48,7 +48,7 @@ Without `images`, a paste that holds an image is refused whole, with `image-unsu
 
 `files.resolve(reference, context)` returns a `FilePresentation`: an `image`, `audio`, `video` or `pdf` with a URL private to your app, a `file` card, `missing` or `error`. Find the file by `reference.target`, which leaves out the `#` fragment.
 
-Add `open` to put an Open button on cards, and `actions` on a `file` presentation for buttons of your own. When a file changes, call `refreshReferences([target])` and InkKit asks again.
+Add `open` to put an Open button on cards. Add `files.exportImage` so named images appear in copy and print. When a file changes, call `refreshReferences([target])` and InkKit asks again.
 
 ## Open wiki links
 
@@ -62,7 +62,7 @@ const wikiLinks: WikiLinkAdapter = {
 }
 ```
 
-`resolve` is synchronous. A `missing` link still opens, so your app can offer to create the note.
+`resolve` is synchronous. A `missing` link still opens.
 
 ## Insert images your app already stored
 
