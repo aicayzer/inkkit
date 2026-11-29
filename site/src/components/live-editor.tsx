@@ -536,7 +536,9 @@ export function LiveEditor({ full = false }: { full?: boolean }) {
 
       <div
         className={
-          'grid min-h-0 flex-1 lg:grid-cols-2 ' + (full ? '' : 'lg:h-[28rem]')
+          // A flex basis would override a height, so only the full page grows.
+          'grid min-h-0 lg:grid-cols-2 ' +
+          (full ? 'flex-1' : 'h-[30rem] lg:h-[32rem]')
         }
       >
         <section
