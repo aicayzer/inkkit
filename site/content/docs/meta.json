@@ -6,6 +6,7 @@
     "quickstart",
     "compatibility",
     "---Concepts---",
+    "concepts/host",
     "concepts/documents",
     "concepts/preservation",
     "concepts/markdown",

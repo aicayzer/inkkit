@@ -69,11 +69,20 @@ const serverLoader = createServerFn({ method: 'GET' })
   })
 
 const clientLoader = browserCollections.docs.createClientLoader({
-  component({ toc, frontmatter, default: MDX }) {
+  component({ toc, frontmatter, default: MDX }, { path }: { path: string }) {
+    // The home page opens with its own hero, so it shows no title, lead or contents.
+    const home = path === 'index.mdx'
     return (
-      <DocsPage toc={toc.length > 1 ? toc : []}>
-        <DocsTitle>{frontmatter.title}</DocsTitle>
-        <DocsDescription>{frontmatter.description}</DocsDescription>
+      <DocsPage
+        toc={home || toc.length < 2 ? [] : toc}
+        breadcrumb={{ enabled: !home }}
+      >
+        {home ? null : (
+          <>
+            <DocsTitle>{frontmatter.title}</DocsTitle>
+            <DocsDescription>{frontmatter.description}</DocsDescription>
+          </>
+        )}
         <DocsBody>
           <MDX components={useMDXComponents()} />
         </DocsBody>
@@ -86,7 +95,7 @@ function Page() {
   const { path, pageTree } = useFumadocsLoader(Route.useLoaderData())
   return (
     <DocsLayout {...baseOptions()} tree={pageTree}>
-      <Suspense>{clientLoader.useContent(path)}</Suspense>
+      <Suspense>{clientLoader.useContent(path, { path })}</Suspense>
     </DocsLayout>
   )
 }

@@ -1,13 +1,8 @@
-export const sample = `# A note that stays yours
+export const sample = `# Launch notes
 
-Edit this as you would in any editor, then switch to **Markdown** to see the file underneath. It is what your app saves, down to the \`*\` bullets and the blank lines you didn't touch.
+Edit anything here, as you would in any editor. Then switch to **Markdown**: the file underneath is *exactly* what your app saves, down to the [spelling you chose](https://inkkit.withmarfa.com/concepts/preservation).
 
-> [!TIP]
-> Type \`/\` on an empty line for blocks, or paste a table from a spreadsheet.
-
-## This week
-
-* [x] Draft the launch note
+* [x] Write the announcement
 * [ ] Check the ==pricing table==
 * [ ] Send it to __Sam__
 
@@ -15,6 +10,11 @@ Edit this as you would in any editor, then switch to **Markdown** to see the fil
 | :--- | ---: | ---: |
 | Solo | 1 | $8 |
 | Team | 5 | $24 |
+
+> [!TIP]
+> Type \`/\` on an empty line for more blocks, or paste a table from a spreadsheet.
+
+## Code and diagrams
 
 \`\`\`ts
 const editor = await InkKitEditor.mount(root, { changed })
@@ -24,8 +24,4 @@ const editor = await InkKitEditor.mount(root, { changed })
 flowchart LR
   Load --> Edit --> Save
 \`\`\`
-
-The saved file opens unchanged in any other app.[^1]
-
-[^1]: An edit rewrites only the blocks it touches.
 `
