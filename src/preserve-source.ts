@@ -16,6 +16,7 @@ import {
 } from './preserve-error'
 import { retainSplit, liftedSource } from './preserve-containers'
 import { parseDoc, parseTree, write, blockForm } from './preserve-parse'
+import { savingDocument } from './plain-brackets'
 import {
   sourceRange,
   definitionLabel,
@@ -103,9 +104,11 @@ export class LoadedSource {
           : parse(text)
         const blockText =
           previous?.forms.get(parsed.firstChild!) ??
-          (parsed.childCount === 1
-            ? blockForm(ctx, parsed.firstChild!)
-            : form(write(ctx, parsed)))
+          savingDocument(this.baseline, () =>
+            parsed.childCount === 1
+              ? blockForm(ctx, parsed.firstChild!)
+              : form(write(ctx, parsed)),
+          )
         // The editor shows the baseline, so its blocks are these nodes until
         // an edit replaces them, and their forms need not be written again.
         if (own) this.forms.set(this.baseline.child(index), blockText)
