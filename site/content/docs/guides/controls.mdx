@@ -34,7 +34,7 @@ Every command is unavailable while the editor is read-only, text is composing or
 - **`format(command, options?)`** runs one of the `FormatCommand` names, such as `bold` or `heading2`. Most toggle. `link` takes `{ destination }` to add or change a link, and removes it without one. `codeBlock` takes `{ language }`.
 - **`table(command, options?)`** inserts (`insert` with `{ rows, columns }`) and edits tables; see `TableCommand`.
 - **`moveBlock('up' | 'down')`** moves the blocks at the selection.
-- **`undo()` and `redo()`** step one history shared by both modes. `setEditingMode` switches modes.
+- **`undo()` and `redo()`** step one history shared by formatted and source mode, which `setEditingMode()` switches.
 
 ## Bind shortcuts
 
