@@ -1,6 +1,6 @@
 ---
-title: Connect images, files and wiki links to your storage
-sidebar_label: Connect images, files and links
+title: Connect images, files and wiki links
+sidebar_label: Connect storage
 description: Pass InkKit adapters at mount so it can show and store the images, files and notes a document refers to.
 job: A host developer connects InkKit to their app's storage for images, files and wiki links.
 kind: how-to
@@ -88,3 +88,9 @@ const wikiLinks: WikiLinkAdapter = {
 For images dropped onto your own window, store them first. Then call `editor.insertImages(images, point)` with each `reference` and `alt`, or `editor.appendImages(images)` to add them at the end of the document without moving the selection.
 
 Adapter failures reach `events.error` as `image-unavailable` or `file-unavailable`, with your error as `cause`. Each adapter's full contract is in [Types](/reference/types).
+
+## Next steps
+
+- [Copy, paste and print](/guides/clipboard): how pasted images reach `importImage`, and exported images reach the clipboard.
+- [Markdown support](/reference/markdown) for which Markdown each adapter turns on.
+- [Types](/reference/types#imageadapter) for every adapter member.

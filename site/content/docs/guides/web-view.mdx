@@ -90,7 +90,8 @@ The reply is a dictionary, so a failed call doesn't throw in Swift. Check `ok` b
 
 - **Wait for `ready`.** `mount` is asynchronous, so native code sends nothing before the shim posts it.
 - **Pass the generation the native side holds** to every call. Increment it natively before each load.
-- **Take the text at the save boundary.** The shim posts only the version from `changed`; native code calls `snapshot` when it writes. If the reply has `ok: false`, don't save and keep the document open ([Documents and saving](/concepts/documents)).
+- **Take the text at the save boundary.** The shim posts only the version from `changed`; native code calls `snapshot` when it writes. A reply with `ok: false` has nothing to save: keep the document open, and retry or not by its code ([Errors](/reference/errors)).
+- **Pass rich text as JSON.** For an RTF document, native code sends the `RichTextDocument` as a JSON string, which the shim parses before `loadDocument`, and the shim returns the snapshot's `document` the same way ([Edit plain text and rich text](/guides/formats#convert-rtf-on-apple-platforms)).
 - **Send `code` and `message`, never the error object,** which JSON can't carry.
 - **Encode bytes as base64** in both directions. InkKit treats JSON `null` as an omitted argument.
 - **Points and rectangles are CSS pixels** in the web view's client area. If native chrome covers part of the page, tell InkKit with `setViewport({ insets })` so the caret stays in view.
@@ -99,10 +100,16 @@ The reply is a dictionary, so a failed call doesn't throw in Swift. Check `ok` b
 
 ## Connect adapters
 
-Adapters belong in the shim, and you pass them to `mount` as options ([Connect images, files and links](/guides/storage)). For an asynchronous call, such as storing a pasted image, register the native handler with `addScriptMessageHandler(_:contentWorld:name:)`. Then `postMessage` returns a promise that native code settles.
+Adapters belong in the shim, and you pass them to `mount` as options ([Connect storage](/guides/storage)). For an asynchronous call, such as storing a pasted image, register the native handler with `addScriptMessageHandler(_:contentWorld:name:)`. Then `postMessage` returns a promise that native code settles.
 
 `ImageAdapter.presentation` and `WikiLinkAdapter.resolve` are synchronous, so answer them in the shim. A custom-scheme URL that a `WKURLSchemeHandler` serves works for images.
 
 ## Forward native keys and focus
 
 If native code receives keys first, forward them with `insertText(text, generation)` and `keyDown(input, generation)`. A `true` result means InkKit handled the key, so native code must not. A load doesn't focus the editor: call `focus(generation)` when editing should start.
+
+## Next steps
+
+- [Connect storage](/guides/storage) for images, files and wiki links.
+- [Copy, paste and print](/guides/clipboard) to wire the system clipboard and print dialog.
+- [Errors](/reference/errors) for what each `code` in a reply means.

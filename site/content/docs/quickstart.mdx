@@ -1,25 +1,25 @@
 ---
 title: Quickstart
-description: Mount an InkKit editor, load a Markdown note, bind Cmd-B and Cmd-I, and save the exact text back to localStorage.
+description: Mount an InkKit editor, load a Markdown note, and save it back to localStorage exactly as written.
 job: A developer mounts an editor, loads a document and saves it safely.
 kind: tutorial
 ---
 
-- **You'll build** a page with one editor that keeps a Markdown note in `localStorage`.
-- **You need** a web project with a bundler, such as Vite.
-- **You'll have** an editor that saves 500 ms after the person stops typing, writes the Markdown exactly as it was authored, and skips a save it can't make safely.
+Build a page with an editor that keeps a Markdown note in `localStorage`. You need a web project with a bundler, such as Vite.
 
 <Steps>
 
 ### Install the package
 
-```sh
+Install an exact version, because a minor release before 1.0 can change the API.
+
+```sh title="Terminal"
 npm install --save-exact @withmarfa/inkkit
 ```
 
-[Compatibility](/compatibility) says why to pin an exact version.
+### Add an element
 
-### Give the editor an element
+Give the editor an empty element in a page that declares UTF-8.
 
 ```html title="index.html"
 <!doctype html>
@@ -28,75 +28,75 @@ npm install --save-exact @withmarfa/inkkit
 <script type="module" src="./main.ts"></script>
 ```
 
-InkKit owns everything inside the element, so leave it empty. Declare UTF-8 as shown; [Compatibility](/compatibility) says why.
-
 ### Mount, load and save
 
-```ts title="main.ts"
-import { InkKitEditor, InkKitError } from '@withmarfa/inkkit'
-import '@withmarfa/inkkit/style.css'
+Mount the editor, load the stored note, and write the note back after every change.
 
-const generation = 1
-let timer: ReturnType<typeof setTimeout> | undefined
+```ts title="main.ts"
+import { InkKitEditor } from '@withmarfa/inkkit'
+import '@withmarfa/inkkit/style.css'
 
 const editor = await InkKitEditor.mount(
   document.getElementById('editor')!,
-  {
-    changed() {
-      clearTimeout(timer)
-      timer = setTimeout(save, 500)
-    },
-    error(error) {
-      console.error(error.code, error.message)
-    },
-  },
+  { changed: () => localStorage.setItem('note', editor.snapshot(1).text) },
   { keymap: { bold: ['Mod-b'], italic: ['Mod-i'] } },
 )
 
 editor.loadDocument({
   documentId: 'note',
-  generation,
+  generation: 1,
   format: 'md',
   text: localStorage.getItem('note') ?? '# Hello\n\nStart writing.\n',
 })
+```
+
+| Part | Why it's there |
+| --- | --- |
+| `generation: 1` | Names this load. Every call passes it, and a later load takes a greater number. |
+| `snapshot(1).text` | The note's exact Markdown, which is what you save. |
+| `keymap` | InkKit binds no formatting keys. Without this option, Cmd-B and Cmd-I do nothing. |
+
+### Skip a save that isn't safe
+
+A snapshot that throws has nothing to save, so pass `changed: save` to `mount` with this function, which tries again when the cause clears on its own.
+
+```ts title="main.ts"
+import { InkKitError } from '@withmarfa/inkkit'
+
+let retry: ReturnType<typeof setTimeout> | undefined
 
 function save() {
+  clearTimeout(retry)
   try {
-    localStorage.setItem('note', editor.snapshot(generation).text)
+    localStorage.setItem('note', editor.snapshot(1).text)
   } catch (error) {
     if (!(error instanceof InkKitError)) throw error
     if (error.code === 'composition' || error.code === 'operation-pending')
-      timer = setTimeout(save, 500)
+      retry = setTimeout(save, 500)
     else console.error('Not saved:', error.code)
   }
 }
 ```
 
-| Part | What it does |
-| --- | --- |
-| `changed` | Fires after each edit. The sample restarts a 500 ms timer, so it saves once typing pauses. |
-| `snapshot(generation).text` | The document's exact Markdown. Save this text and nothing else. |
-| `generation` | Names this load. Pass it to every call, and give each later load a greater number. |
-| `keymap` | InkKit binds no formatting keys. Without this option, Cmd-B and Cmd-I do nothing. |
+[Errors](/reference/errors) says what each code means and what to do about it.
 
-A snapshot that throws means nothing was saved. `composition` and `operation-pending` clear on their own, so the sample tries again; it logs any other code and leaves the stored note as it was. [Documents and saving](/concepts/documents) covers each code.
+</Steps>
 
-### Check it works
+## See it work
 
-Run your dev server, type in the editor and reload the page. The note comes back as you left it. Press Cmd-B (Ctrl-B on Windows and Linux) on selected text to bold it.
+Run your dev server and type in the editor. Reload the page, and the note comes back as you left it. Select a word and press Cmd-B (Ctrl-B on Windows and Linux) to make it bold.
 
-To see the saving rule at work, run this in the browser console, reload, and add a word to the first line:
+Now see what sets InkKit apart. Run this in the browser console, reload, and add a word to the heading:
 
 ```js
 localStorage.setItem('note', '# Hello\n\n*  one\n*  two\n')
 ```
 
-After the save, `localStorage.getItem('note')` shows the list still written with `*  `. InkKit changes only the block you edited.
-
-</Steps>
+Run `localStorage.getItem('note')`. The list is still written with `*  `, because InkKit rewrote only the heading you edited.
 
 ## Next steps
 
+- [Documents and saving](/concepts/documents): generations, switching documents and closing the editor.
 - [Embed in a web view](/guides/web-view) if your app is native.
-- [Connect images, files and links](/guides/storage) to your app's storage.
-- [Build toolbars, shortcuts and search](/guides/controls) around the editor.
+- [Connect storage](/guides/storage) for images, files and wiki links.
+- [Build controls](/guides/controls): a toolbar, shortcuts and search.

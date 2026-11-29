@@ -13,12 +13,41 @@ kind: concept
 
 <Features>
 
-- **Your files stay as written.** An unedited file saves byte for byte, and an edit rewrites only the blocks it touches. [How it works](/concepts/preservation)
-- **It runs offline.** One bundle, no network requests, no service behind it.
-- **It fits any web view.** A web page, `WKWebView` or Android WebView, with your app's own toolbar, menus and storage.
+- **Your files stay as written.** An unedited file saves byte for byte, and an edit rewrites only the blocks it touches. [See an edit saved](/concepts/preservation)
+- **It runs offline.** One bundle with every dependency inside. No network requests, no service behind it. [Build an offline page](/guides/web-view#build-one-offline-page)
+- **Your app stays in charge.** Storage, toolbars, menus and shortcuts are yours. InkKit edits the document between them. [See who does what](/concepts/documents#what-inkkit-does-and-what-your-app-does)
 
 </Features>
 
-## Start
+## Mount, load and save
 
-The [Quickstart](/quickstart) mounts an editor, loads a note and saves it. [InkKit and your app](/concepts/host) says what InkKit handles and what you build around it.
+This is a whole integration. It mounts an editor, loads a note and saves the note's exact Markdown after every change:
+
+```ts
+import { InkKitEditor } from '@withmarfa/inkkit'
+import '@withmarfa/inkkit/style.css'
+
+const root = document.getElementById('editor')!
+const editor = await InkKitEditor.mount(root, {
+  changed() {
+    localStorage.setItem('note', editor.snapshot(1).text)
+  },
+})
+
+editor.loadDocument({
+  documentId: 'note',
+  generation: 1,
+  format: 'md',
+  text: localStorage.getItem('note') ?? '',
+})
+```
+
+The [Quickstart](/quickstart) builds it step by step, and adds a save that skips a snapshot it can't take safely. InkKit is before 1.0, so [pin an exact version](/compatibility#versions).
+
+## What InkKit leaves out
+
+InkKit has no real-time collaboration, no plugin system and no React or Vue components; [What InkKit leaves out](/concepts/documents#what-inkkit-leaves-out) says what to do instead.
+
+## For agents
+
+Read [llms.txt](https://inkkit.withmarfa.com/llms.txt) for a list of every page. Each page also has a Markdown copy at its address with `.md` added, such as `/quickstart.md`.

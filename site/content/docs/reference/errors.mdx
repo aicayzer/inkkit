@@ -5,11 +5,11 @@ job: A host developer handles an InkKit failure by its code.
 kind: reference
 ---
 
-Every failure is an `InkKitError`. Branch on its `code`, never its `message`, which is for logs. When the failure started outside InkKit, such as in an adapter, the original error is its `cause`.
+Look up an `InkKitError` code to learn what it means and what your app should do. Branch on the `code`, never the `message`, which is for logs. When the failure started outside InkKit, such as in an adapter, the original error is its `cause`.
 
-## Handle an error
+## Handle a failed save
 
-Most codes need one of three responses: retry later, drop the work, or log and fix your code. This save handles all three:
+A snapshot that throws has nothing to save. Most codes need one of three responses: retry later, drop the save, or log and fix your code. This save handles all three:
 
 ```ts
 import { InkKitError } from '@withmarfa/inkkit'

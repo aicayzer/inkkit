@@ -1,17 +1,65 @@
 ---
 title: Documents and saving
-description: How generations name each load, when to take the text you save, and what to do when a snapshot throws.
+description: How a document moves from load to save to close, which parts InkKit handles and which your app builds, and what InkKit leaves out.
 job: A host developer learns the rules that keep their app from losing or overwriting a person's text.
 kind: concept
 ---
 
-InkKit holds one document and never writes it. Your app loads the text, takes a `snapshot()` when it saves, and names the load it means in every call.
+InkKit holds one document and never writes it. Your app loads the text, saves from a snapshot, and names the load it means in every call, so a late call can't reach the wrong document.
+
+## The save lifecycle
+
+| Step | Your app calls | What happens |
+| --- | --- | --- |
+| Load | `loadDocument(input)` | The document opens in formatted mode (TXT is always source) with an empty undo history. A pending image import is canceled. A load that fails changes nothing. |
+| Edit | Nothing | InkKit counts each edit as a `revision`, from 0, and calls `changed` after it. |
+| Save | `snapshot(generation)` | Returns the exact text to write. If it throws, there is nothing to write. |
+| Reload | `reloadDocument(input)` | Loads a newer version of the same file, such as after another app changed it. Keeps the selection, focus, scroll and source mode; discards unsaved edits and undo history. |
+| Switch | `snapshot`, then `loadDocument` | Take the last text, then load the next document straight away, so no edit lands in between. |
+| Close | `snapshot`, then `await destroy()` | Take the last text, release the editor, then remove its element. |
+
+## A worked example
+
+One editor opens `a.md`, saves an edit, picks up a change made by another app, switches to `b.md` and closes:
+
+```ts
+declare function readFile(path: string): Promise<string>
+declare function writeFile(path: string, text: string): Promise<void>
+
+// Load: generation 1 names this load.
+const a = await readFile('a.md')
+editor.loadDocument({ documentId: 'a.md', generation: 1, format: 'md', text: a })
+
+// Edit: the person types, and InkKit calls changed after each edit.
+
+// Save: the snapshot holds the exact text and its revision.
+const saved = editor.snapshot(1)
+await writeFile('a.md', saved.text)
+
+// Reload: another app changed a.md, so it loads again as generation 2.
+const changed = await readFile('a.md')
+editor.reloadDocument({ documentId: 'a.md', generation: 2, format: 'md', text: changed })
+
+// Switch: take the last text of a.md, then load b.md at once.
+const b = await readFile('b.md')
+const last = editor.snapshot(2)
+editor.loadDocument({ documentId: 'b.md', generation: 3, format: 'md', text: b })
+await writeFile('a.md', last.text)
+
+// Close: take the last text of b.md, then release the editor.
+const final = editor.snapshot(3)
+await editor.destroy()
+root.remove()
+await writeFile('b.md', final.text)
+```
+
+**If a snapshot throws, the lines after it don't run.** Nothing is written, and the editor stays on the document. [Errors](/reference/errors) says when to try again.
 
 ## Generations name loads
 
-Every load carries a `documentId`, your name for the document, and a `generation`, an integer you choose. Each load or reload must bring a greater generation than the one loaded, even for the same file. InkKit counts the edits within a load as the `revision`, from 0.
+Every load carries a `documentId`, your name for the document, and a `generation`, an integer you choose. Each load or reload brings a greater generation than the one loaded, even for the same file.
 
-Pass the generation you loaded as the last argument of each call. If another generation is loaded, the call throws `stale-document`, or rejects if it is asynchronous, and changes nothing:
+Pass the loaded generation as the last argument of each call. If another generation is loaded, the call throws `stale-document`, or rejects if it is asynchronous, and changes nothing:
 
 ```ts
 editor.loadDocument({ documentId: 'note', generation: 1, format: 'md', text })
@@ -24,42 +72,31 @@ editor.loadDocument({ documentId: 'note', generation: 2, format: 'md', text }) /
 
 Leaving the generation out means the current one. Across a native bridge, always pass it.
 
-## Save from a snapshot
-
-`changed` fires after each edit, so it is the place to schedule a save. When you write, call `snapshot(generation)` and write its `text`, the exact source. [Quickstart](/quickstart) shows a complete save.
-
-**A snapshot that throws saved nothing.** Never treat it as an unchanged document:
-
-| Code | What to do |
-| --- | --- |
-| `composition` or `operation-pending` | Retry later. [Errors](/reference/errors) says when. |
-| `stale-document` | Don't write: the document you meant was replaced. |
-| `preservation` or `internal` | Don't write. Keep the document open and tell the person. |
+## Unsaved changes and read-only
 
 A snapshot's `dirty` compares the text with the last load, not with your last save. To show unsaved changes, keep the `revision` you wrote and compare it with later ones.
 
-## Reload, switch and close
-
-- **`loadDocument`** starts the new document in formatted mode (TXT is always source) with an empty undo history, and cancels a pending image import.
-- **`reloadDocument(input)`** loads a newer version of the same file, such as after another app changed it. It keeps the selection, focus, scroll and source mode, and discards unsaved edits and undo history.
-- **To switch documents,** take a snapshot, then call `loadDocument` with the next generation straight away, so no edit lands in between. A load that fails changes nothing.
-- **To close,** take a snapshot, then await `destroy()` before you remove the element.
-
-If the snapshot throws when you switch or close, stay on the document:
-
-```ts
-let loaded = 1
-
-function switchTo(documentId: string, text: string, write: (text: string) => void) {
-  write(editor.snapshot(loaded).text) // Throws: nothing below runs.
-  const next = loaded + 1
-  editor.loadDocument({ documentId, generation: next, format: 'md', text })
-  loaded = next
-}
-```
-
-## Read-only
-
 `setEditable(false)` stops every change. Selection, copy, find, snapshots and loads still work, and calls that would edit throw `read-only`.
 
-The [errors reference](/reference/errors) describes every code, and the [API reference](/reference/editor) lists which calls take a generation.
+## What InkKit does and what your app does
+
+InkKit owns the document inside the element you give it. Your app owns everything around it.
+
+| InkKit does | Your app does, through |
+| --- | --- |
+| Formatted and source editing with one undo history | Files, saving and sync: snapshots |
+| Tables, footnotes, callouts, code highlighting and diagram previews | Image and file bytes, references and wiki links: [adapters](/guides/storage) |
+| Safe paste, and copy and print output | The system clipboard and print dialogs: [events](/guides/clipboard) |
+| Keyboard behavior inside the document | Toolbars, menus, shortcuts and the search field: [commands](/guides/controls) |
+| Default text and colors | Labels, themes and tokens: [options](/guides/appearance) |
+
+To place a new need, ask whether two apps would build it the same way without storage or platform knowledge. If so, InkKit handles it. If not, InkKit offers an adapter, event, option or token, and your app decides.
+
+## What InkKit leaves out
+
+- **Collaboration.** One editor holds one document, with no real-time editing by several people.
+- **Plugins.** You configure InkKit through options, adapters, labels and tokens. It doesn't load your own ProseMirror plugins or node types.
+- **Framework components.** InkKit mounts into a DOM element, so a React or Vue wrapper is a few lines you write: mount in an effect, and await `destroy()` when the component goes away.
+- **File conversion.** InkKit edits Markdown, plain text and a JSON form of rich text. Your app reads and writes the files, and converts RTF ([Edit plain text and rich text](/guides/formats)).
+
+InkKit is built on [Milkdown](https://milkdown.dev) and [ProseMirror](https://prosemirror.net). The source is on [GitHub](https://github.com/withmarfa/inkkit).

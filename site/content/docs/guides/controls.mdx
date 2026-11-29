@@ -1,6 +1,6 @@
 ---
-title: Build a toolbar, shortcuts and search around InkKit
-sidebar_label: Build toolbars, shortcuts and search
+title: Build a toolbar, shortcuts and search
+sidebar_label: Build controls
 description: Wire your own buttons, menus, keyboard shortcuts, find bar and outline to InkKit's command state and commands.
 job: A host developer wires their app's controls to the editor.
 kind: how-to
@@ -83,3 +83,9 @@ Give `events.linkMenu` a handler. A right-click on a link then selects it and ca
 `headings()` lists the document's headings, and `navigateHeading(heading)` moves to one. An entry goes stale when the document changes and then throws `stale-document`, so refresh the outline from `commandStateChanged` when the revision changes.
 
 Pass `slashMenu: { enabled: true }` to offer blocks when the person types `/` on an empty line. Add your own blocks with `slashMenu.customCommands`.
+
+## Next steps
+
+- [Copy, paste and print](/guides/clipboard) to add Copy as Markdown and Paste as Plain Text to your menus.
+- [Style and localize](/guides/appearance) to match the editor to your controls.
+- [InkKitEditor](/reference/editor) for every command and its return value.

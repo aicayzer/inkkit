@@ -7,6 +7,8 @@ kind: concept
 
 InkKit never regenerates your document. An unedited document saves byte for byte, and an edit rewrites only the blocks it touches. A person's Markdown doesn't churn in version control because they opened it.
 
+An editor that saves by exporting its document tree writes every block in its own style. Fix one typo, and every `*` bullet can become `-`, every `===` heading a `#` heading, and every `__bold__` a `**bold**`. InkKit keeps the file you loaded and changes only what the person changed.
+
 ## A small edit, saved
 
 Load this document, written with `__`, `*` bullets and a setext heading:
@@ -39,7 +41,7 @@ The heading, the blank lines and the `*` bullets stay. The edited paragraph keep
 
 - **An unedited document,** including line endings, a byte order mark, trailing spaces and a missing final newline.
 - **Every block an edit doesn't reach,** with the blank lines between blocks and unused link definitions.
-- **The untouched spelling inside an edited block** where InkKit can keep it: `__bold__`, `*` or `+` bullets, setext headings, reference labels and code fence characters.
+- **The untouched spelling inside an edited block** where InkKit can keep it: `__bold__`, `*` or `+` bullets, setext headings, reference labels, code fence characters, and text in plain brackets with no definition, such as `[S1]`.
 - **The document's conventions** in the lines an edit writes: CRLF or CR line endings, quote markers and list indentation.
 
 ## What InkKit writes afresh
@@ -65,4 +67,4 @@ Who made the edit decides where the refusal arrives:
 
 The person can make the same change in source mode, which takes text exactly as typed and reads it when they switch back.
 
-A load that can't show the Markdown throws `preservation` and leaves the previous document loaded. A snapshot can throw it too: don't write ([Documents and saving](/concepts/documents)). To edit the same text as plain text, load it as `txt`.
+A load that can't show the Markdown throws `preservation` and leaves the previous document loaded. To edit the same text as plain text, load it as `txt` ([Edit plain text and rich text](/guides/formats)). A snapshot can throw `preservation` too, and then there is nothing to write ([Errors](/reference/errors)).

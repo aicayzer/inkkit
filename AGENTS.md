@@ -8,7 +8,7 @@ Checks, CI lanes and releases are in [development](docs/maintainers/development.
 
 InkKit owns what happens to the document inside the editor root:
 
-- Markdown parsing, the supported dialect and source preservation ([preservation](site/content/docs/concepts/preservation.mdx), [Markdown support](site/content/docs/concepts/markdown.mdx)).
+- Markdown parsing, the supported dialect and source preservation ([preservation](site/content/docs/concepts/preservation.mdx), [Markdown support](site/content/docs/reference/markdown.mdx)).
 - Editing behavior in formatted, source and TXT modes: formatting, tables, footnotes, references, callouts, comments, image placement, find and replace, undo history, and the composition, generation and read-only guards.
 - Paste and drop import and its safety: web HTML, spreadsheets, plain text and link schemes.
 - What it draws: code highlighting, diagram validation and Pele previews, file and media cards, and their labels, focus and keyboard access.
@@ -45,7 +45,7 @@ Choose checks from the changed behavior with the table in [bounded verification]
 - Repository prose follows the Google developer documentation style guide, in American English. Code comments explain reasons or constraints the code cannot show.
 - No personal details in the repository: no absolute paths, account names, or a real person's address or machine as test data or an example.
 - A behavior change needs a regression test that fails without it, through the public facade, including failure and untidy input: CRLF, unusual list markers, Unicode, composition, stale generations.
-- A public API change updates its doc comments, and any site page that describes it, in the same pull request. `pnpm test:docs` fails when an export or a member a host calls or implements has no doc comment, when the Errors or Formats page leaves out a code, or when a sample stops type-checking.
+- A public API change updates its doc comments, and any site page that describes it, in the same pull request. `pnpm test:docs` fails when an export or a member a host calls or implements has no doc comment, when the Errors or Markdown support page leaves out a code, or when a sample stops type-checking.
 - A performance claim cites a measurement: command, machine, document and before and after medians. Record lasting results in `docs/maintainers/performance.md`.
 - Use feature branches and scoped Conventional Commits, and preserve unrelated changes. `main` takes squash-merged pull requests with passing CI and resolved conversations. WithMarfa's merge rules for agents, not this repository, decide when the merging agent may merge without waiting for CI; the pull request says which rule applies.
 - CI uses GitHub-hosted runners only, because the repository is public.

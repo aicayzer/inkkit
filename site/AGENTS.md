@@ -11,6 +11,6 @@ The site at inkkit.withmarfa.com: Fumadocs on TanStack Start, served by one Clou
 
 ## Checks
 
-- `pnpm test:docs` at the root writes the reference, fails on an export or host-facing member with no doc comment or a code missing from the Errors or Formats page, and type-checks every TypeScript sample against the built package. Run `pnpm build` first.
+- `pnpm test:docs` at the root writes the reference, fails on an export or host-facing member with no doc comment or a code missing from the Errors or Markdown support page, and type-checks every TypeScript sample against the built package. Run `pnpm build` first.
 - `pnpm --filter inkkit-site dev` serves the site on port 3100; `build` prerenders it. Judge the playground (`src/components/playground.tsx`) by screenshots in light and dark, at desktop and phone width.
 - A merge to `main` that touches the site or the package publishes it through `.github/workflows/site.yml`, which then checks that `/version.json` reports the commit.

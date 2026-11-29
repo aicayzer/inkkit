@@ -1,0 +1,122 @@
+---
+title: Edit plain text and rich text
+sidebar_label: Edit plain and rich text
+description: Open plain text and RTF documents beside Markdown, convert RTF on Apple platforms, and convert a document between Markdown and RTF.
+job: A developer opens plain text and rich text documents in their editor and converts between formats.
+kind: how-to
+---
+
+An editor opens Markdown and plain text unless you say otherwise. To edit rich text too, add `rtf` to the `formats` option, and your app converts RTF files to and from a JSON document.
+
+## Choose the formats
+
+The `formats` option lists the formats an editor opens, from `md`, `txt` and `rtf`. It defaults to `['md', 'txt']`, and loading a format you didn't list throws `invalid-argument`.
+
+| Format | Editing | What saving keeps (`promise`) |
+| --- | --- | --- |
+| `md` | Formatted or source mode | `exact`: an unedited file saves its bytes, and an edit changes only what it touched. |
+| `txt` | Source mode only, with no Markdown | `exact` |
+| `rtf` | Formatted mode only | `structure`: structure and marks stay; fonts, colors and sizes take InkKit's style. |
+
+`editor.formats` reports the formats you mounted, each with its `promise`.
+
+## Edit plain text
+
+Load the text with `format: 'txt'`:
+
+```ts
+editor.loadDocument({ documentId: 'todo.txt', generation, format: 'txt', text })
+```
+
+A TXT document is always in source mode, so `setEditingMode` returns `false`. Nothing in it is read as Markdown, and the snapshot returns the text as typed.
+
+## Edit rich text
+
+InkKit never reads or writes RTF. Your app converts the file to a `RichTextDocument`, a JSON tree of paragraphs, lists, simple tables and inline marks, and loads it with `document` in place of `text`:
+
+```ts
+import { InkKitEditor, type RichTextDocument } from '@withmarfa/inkkit'
+
+declare const letter: RichTextDocument // Your app's conversion of the RTF file.
+
+const rtfEditor = await InkKitEditor.mount(
+  root,
+  { changed: scheduleSave },
+  { formats: ['rtf'] },
+)
+rtfEditor.loadDocument({
+  documentId: 'letter.rtf',
+  generation,
+  format: 'rtf',
+  document: letter,
+})
+
+const saved = rtfEditor.snapshot(generation).document // Convert this back to RTF.
+```
+
+An RTF document has no headings, code, quotes, tasks, images or footnotes. Those commands are unavailable, and Markdown the person types stays text.
+
+**A table holds at most 1,000 columns and 100,000 cells,** the limits of the Swift converter below, which refuses a larger table because a short RTF file can declare millions of empty cells. A larger table in the document you load throws `invalid-argument`, and a table command that would pass a limit returns `false`.
+
+## Convert RTF on Apple platforms
+
+The `InkKitRTF` Swift package in the InkKit repository converts both ways with `RTFConverter`. Use the release that matches the npm package you bundle. Its `RichTextDocument` encodes to the JSON the editor loads:
+
+```swift
+import InkKitRTF
+
+// Open: RTF to the JSON the shim passes to loadDocument.
+let document = try RTFConverter.document(contentsOf: fileURL)
+let json = try JSONEncoder().encode(document)
+
+// Save: the JSON of snapshot(generation).document back to RTF.
+let edited = try JSONDecoder().decode(RichTextDocument.self, from: snapshotJSON)
+try RTFConverter.rtfData(from: edited).write(to: fileURL, options: .atomic)
+```
+
+The converter never drops content. It throws `RTFConversionError.unsupportedContent` with each kind it can't hold:
+
+- Pictures, files and embedded objects, headers and footers, footnotes, comments and equations.
+- Merged cells, tables inside tables, lists inside tables, tables over the size limits and, on iOS, any table.
+- Hidden text (`hiddenText`) and tracked deletions (`trackedChanges`), which Apple's reader would show as ordinary text.
+
+Word's cross-reference links keep their text without the link. Decoding refuses JSON with a key the model doesn't have, because writing the document again would lose it.
+
+[Embed in a web view](/guides/web-view) shows how the JSON crosses the bridge.
+
+## Convert between Markdown and rich text
+
+`convertDocument(format)` returns the loaded document as Markdown or RTF and changes nothing. Load the result as a new generation:
+
+```ts
+import { InkKitEditor } from '@withmarfa/inkkit'
+
+const rtfEditor = await InkKitEditor.mount(
+  root,
+  { changed: scheduleSave },
+  { formats: ['md', 'rtf'] },
+)
+rtfEditor.loadDocument({ documentId: 'note', generation, format: 'md', text })
+
+const converted = rtfEditor.convertDocument('rtf')
+if (converted.format === 'rtf') {
+  console.log(converted.lost) // [{ code: 'heading', count: 2 }]
+  rtfEditor.loadDocument({
+    documentId: 'note',
+    generation: generation + 1,
+    format: 'rtf',
+    document: converted.document,
+  })
+}
+```
+
+**Tell the person what was lost before you save over the original.** Each entry in `lost` names a kind of content the conversion couldn't keep and how many places lost it. [Markdown support](/reference/markdown#what-a-conversion-loses) lists every code.
+
+- **Formats:** the target must be one the editor offers. Any pair other than Markdown and RTF throws `invalid-argument`, except that the same format returns a copy with nothing lost. Your app converts TXT.
+- **Failures:** the call throws what `snapshot()` throws, and `preservation` when the result couldn't be saved, such as a table over the size limits in a conversion to RTF.
+
+## Next steps
+
+- [Embed in a web view](/guides/web-view) to call the editor from Swift.
+- [Markdown support](/reference/markdown) for what a Markdown document can hold.
+- [Documents and saving](/concepts/documents) for loads, snapshots and generations.

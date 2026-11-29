@@ -5,7 +5,7 @@ job: A developer checks that InkKit runs where their app runs.
 kind: reference
 ---
 
-InkKit runs in current WebKit and Chromium. It is ES modules only, and a bundler must load it.
+InkKit runs in current WebKit and Chromium, as ES modules that a bundler loads.
 
 ## Browser engines
 
@@ -30,7 +30,7 @@ Both entries export the same API. Import from one of them throughout your app.
 import { InkKitEditor } from '@withmarfa/inkkit/core'
 ```
 
-`rendering.diagramPreview: false` hides previews in the full entry without removing the code.
+To hide previews in the full entry without removing the code, set `rendering.diagramPreview: false`.
 
 ## Package format
 
@@ -38,6 +38,7 @@ import { InkKitEditor } from '@withmarfa/inkkit/core'
 - **Exported paths:** `@withmarfa/inkkit`, `@withmarfa/inkkit/core`, `@withmarfa/inkkit/style.css` and the themes under `@withmarfa/inkkit/themes/`.
 - **Every runtime dependency is bundled,** so your own dependency audit doesn't see them.
 - **The page must declare UTF-8,** such as with `<meta charset="utf-8">`. Without it, WebKit can read a single-file page as Latin-1 and the script doesn't load.
+- **The `InkKitRTF` Swift package** in the same repository needs iOS 27 or macOS 27. Use the release that matches the npm package you bundle.
 
 ## License notices
 
