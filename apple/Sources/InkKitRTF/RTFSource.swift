@@ -5,7 +5,9 @@ import Foundation
 /// The system RTF reader drops several kinds of content without reporting it: pictures and
 /// embedded objects (`\pict`, `\object`, `\NeXTGraphic`, `\bin`), shapes and text boxes, headers,
 /// footers, footnotes, comments and equations. It shows hidden text (`\v`) and Word's tracked
-/// deletions (`\deleted`) as ordinary text. It also stops at the first closing brace that ends the
+/// deletions (`\deleted`) as ordinary text, except in the destinations it skips (`\*` groups,
+/// `\stylesheet`, `\info` and `\fldinst`), where Word writes hidden formatting that never
+/// reaches the text. It also stops at the first closing brace that ends the
 /// document, so text after an unbalanced `}` disappears. The scan finds these in the source,
 /// so the conversion can refuse them.
 enum RTFSource {
@@ -25,6 +27,8 @@ enum RTFSource {
     /// Word's equation groups. `\mmathPr`, the document's equation settings, holds no equation.
     private static let equationWords: Set<String> = ["mmath", "moMath", "moMathPara"]
     private static let nestedTableWords: Set<String> = ["nestcell", "nestrow", "nesttableprops"]
+    /// Words that make their group a destination the reader skips.
+    private static let skippedDestinationWords: Set<String> = ["stylesheet", "info", "fldinst"]
     private static let tableWords: Set<String> = ["trowd", "intbl", "cell", "row", "itap"]
 
     /// Throws ``RTFConversionError/notRTF`` or ``RTFConversionError/unreadable``, and reports
@@ -60,15 +64,19 @@ enum RTFSource {
 
         var findings = Findings(start: index)
         var depth = 0
+        // One entry per open group: whether it, or a group around it, is a skipped destination.
+        var skipped: [Bool] = []
         var closed = false
         while index < count {
             let byte = bytes[index]
             switch byte {
             case UInt8(ascii: "{"):
                 depth += 1
+                skipped.append(skipped.last ?? false)
                 index += 1
             case UInt8(ascii: "}"):
                 depth -= 1
+                _ = skipped.popLast()
                 index += 1
                 if depth == 0 {
                     closed = true
@@ -78,6 +86,7 @@ enum RTFSource {
                 guard index < count else { break }
                 guard isLetter(bytes[index]) else {
                     // A control symbol such as \\, \{, \} or \'hh: skip the symbol character.
+                    if bytes[index] == UInt8(ascii: "*"), !skipped.isEmpty { skipped[skipped.count - 1] = true }
                     index += 1
                     continue
                 }
@@ -104,7 +113,8 @@ enum RTFSource {
                     index = min(count, index + length)
                     continue
                 }
-                record(word, parameter: parameter, in: &findings)
+                if skippedDestinationWords.contains(word), !skipped.isEmpty { skipped[skipped.count - 1] = true }
+                record(word, parameter: parameter, inSkippedDestination: skipped.last ?? false, in: &findings)
             default:
                 index += 1
             }
@@ -122,7 +132,9 @@ enum RTFSource {
         return .success(findings)
     }
 
-    private static func record(_ word: String, parameter: Int?, in findings: inout Findings) {
+    private static func record(
+        _ word: String, parameter: Int?, inSkippedDestination: Bool, in findings: inout Findings
+    ) {
         if attachmentWords.contains(word) {
             findings.unsupported.insert(.attachment)
         } else if headerFooterWords.contains(word) {
@@ -135,9 +147,9 @@ enum RTFSource {
             findings.unsupported.insert(.equation)
         } else if mergedCellWords.contains(word) {
             findings.unsupported.insert(.mergedTableCells)
-        } else if word == "v", (parameter ?? 1) != 0 {
+        } else if word == "v", (parameter ?? 1) != 0, !inSkippedDestination {
             findings.unsupported.insert(.hiddenText)
-        } else if word == "deleted", (parameter ?? 1) != 0 {
+        } else if word == "deleted", (parameter ?? 1) != 0, !inSkippedDestination {
             findings.unsupported.insert(.trackedChanges)
         } else if nestedTableWords.contains(word) || (word == "itap" && (parameter ?? 1) > 1) {
             findings.unsupported.insert(.nestedTable)

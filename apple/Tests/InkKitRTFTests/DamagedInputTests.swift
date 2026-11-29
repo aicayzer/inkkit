@@ -169,6 +169,31 @@ struct DamagedInputTests {
         }
     }
 
+    @Test("Hidden text in a destination the reader skips is not refused", arguments: [
+        (#"{\rtf1\ansi{\stylesheet{\*\cs1 \v Hidden;}}a}"#, "a"),
+        (#"{\rtf1\ansi{\*\foo {\v x}}a}"#, "a"),
+        (#"{\rtf1\ansi{\*\xe {\v x}}a}"#, "a"),
+        (#"{\rtf1\ansi{\info{\title \v x}}a}"#, "a"),
+        (#"{\rtf1\ansi{\stylesheet{\s1 \deleted x;}}a}"#, "a"),
+    ])
+    func hiddenInSkippedDestination(rtf: String, text: String) throws {
+        let document = try RTFConverter.document(fromRTF: Data(rtf.utf8))
+        #expect(document == doc(p(t(text))))
+    }
+
+    @Test("Hidden text in a field instruction does not hide the link's text")
+    func hiddenInFieldInstruction() throws {
+        let rtf = #"{\rtf1\ansi{\field{\*\fldinst {\v HYPERLINK "https://a/"}}{\fldrslt site}}}"#
+        #expect(try RTFConverter.document(fromRTF: Data(rtf.utf8)) == doc(p(t("site", .link(href: "https://a/")))))
+    }
+
+    @Test("Hidden text after a skipped destination closes is still refused")
+    func hiddenAfterSkippedDestination() {
+        #expect(throws: RTFConversionError.unsupportedContent([.hiddenText])) {
+            try RTFConverter.document(fromRTF: Data(#"{\rtf1\ansi{\*\foo x}a{\v hidden}b}"#.utf8))
+        }
+    }
+
     @Test("A tracked deletion is refused, because the reader shows it as visible text", arguments: [
         #"{\rtf1\ansi a{\deleted gone}b}"#,
         #"{\rtf1\ansi a{\revised\revauth1\deleted gone}b}"#,

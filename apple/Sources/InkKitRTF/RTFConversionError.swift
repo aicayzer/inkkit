@@ -40,10 +40,13 @@ public enum RTFConversionError: Error, Equatable, Hashable, Sendable {
         /// A table of more than ``RichTextDocument/maximumTableColumns`` columns or
         /// ``RichTextDocument/maximumTableCells`` cells, which a short file can declare.
         case largeTable
-        /// Hidden text (`\v`), which the system reader shows as ordinary text.
+        /// Hidden text (`\v`), which the system reader shows as ordinary text. Hidden text in a
+        /// destination the reader skips (`\*` groups, the stylesheet, the info group and field
+        /// instructions) does not reach the document and is not reported.
         case hiddenText
         /// A tracked deletion (`\deleted`), as Word writes for deleted text it still holds for
-        /// review. The system reader shows it as ordinary text.
+        /// review. The system reader shows it as ordinary text. It is not reported in a skipped
+        /// destination, as for ``hiddenText``.
         case trackedChanges
 
         public static func < (lhs: Self, rhs: Self) -> Bool {
