@@ -1996,7 +1996,9 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
   /**
    * The loaded document converted to `format`, which must be offered, with what the conversion
    * lost. It changes nothing: load the result as a new generation. Markdown converts to RTF and
-   * RTF to Markdown; the same format returns a copy. Throws `invalid-argument` for any other pair.
+   * RTF to Markdown; the same format returns a copy. Throws `invalid-argument` for any other pair,
+   * and `preservation` when the result could not be saved or loaded again, such as a table with
+   * more than 1,000 columns or 100,000 cells in a conversion to RTF.
    */
   convertDocument(
     format: DocumentFormat,
@@ -2157,8 +2159,9 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
 
   /** Runs a table command and returns whether it applied. False in source and TXT modes, outside a
    *  table for commands that need one, inside a table for `insert`, for `addRowBefore` and
-   *  `deleteRow` when the selection reaches the header row, and at a boundary a move can't cross.
-   *  `commandState` reports the same answer. */
+   *  `deleteRow` when the selection reaches the header row, at a boundary a move can't cross, and
+   *  in an RTF document when a new row or column would make the table larger than RTF allows
+   *  (1,000 columns or 100,000 cells). `commandState` reports the same answer. */
   table(
     command: TableCommand,
     options?: TableOptions,

@@ -38,6 +38,7 @@ import {
 import { keymap } from '@milkdown/kit/prose/keymap'
 import { $prose, $shortcut } from '@milkdown/kit/utils'
 import { clipboardText } from './clipboard'
+import { formatInput } from './format-input'
 import { removesStructure } from './hidden-comments'
 import {
   expectInteger,
@@ -91,6 +92,22 @@ function selectsHeader(state: EditorState): boolean {
   return isInTable(state) && selectedRect(state).top === 0
 }
 
+/** Whether adding a row or column at the selection would make the table larger than the
+ *  document's format allows. The format's guard would refuse the edit after the command ran, so
+ *  the command would still report that it applied. */
+function exceedsFormat(
+  ctx: Ctx,
+  state: EditorState,
+  command: TableCommand,
+): boolean {
+  const fits = formatInput(ctx).richText()?.tableFits
+  const row = command === 'addRowBefore' || command === 'addRowAfter'
+  const column = command === 'addColumnBefore' || command === 'addColumnAfter'
+  if (!fits || !(row || column) || !isInTable(state)) return false
+  const { map } = selectedRect(state)
+  return !fits(map.height + (row ? 1 : 0), map.width + (column ? 1 : 0))
+}
+
 /** Checks the same default operations without dispatching a transaction. */
 export function tableAvailability(ctx: Ctx): Record<TableCommand, boolean> {
   const view = ctx.get(editorViewCtx)
@@ -113,7 +130,8 @@ export function tableAvailability(ctx: Ctx): Record<TableCommand, boolean> {
     deleteTable,
   }
   for (const [name, action] of Object.entries(actions))
-    available[name as keyof typeof actions] = action(state)
+    available[name as keyof typeof actions] =
+      action(state) && !exceedsFormat(ctx, state, name as TableCommand)
   if (selectsHeader(state)) available.addRowBefore = available.deleteRow = false
   available.exit = commands.get(exitTable.key)()(state)
   if (!isInTable(state)) return available
@@ -342,6 +360,7 @@ export function tableCommand(
     return commands.call(insertTableCommand.key, { row, col })
   }
   if (command === 'exit') return commands.call(exitTable.key)
+  if (exceedsFormat(ctx, view.state, command)) return false
   if (command.startsWith('move') || command === 'sortRows')
     return refineTable(view, command, options)
   if (

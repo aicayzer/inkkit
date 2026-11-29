@@ -430,11 +430,15 @@ describe('lists and tables', () => {
         editor.loadDocument(rich(wide))
         select(editor, 'first', { caret: 'end' })
         const generation = editor.commandState().generation
-        // The command applies to the cell, and the guard refuses what it would write.
-        editor.table('addColumnAfter')
+        const { table: commands } = editor.commandState().commands
+        expect(commands.addColumnAfter).toBe(false)
+        expect(commands.addColumnBefore).toBe(false)
+        expect(commands.addRowAfter).toBe(true)
+        expect(editor.table('addColumnAfter')).toBe(false)
+        expect(editor.table('addColumnBefore')).toBe(false)
         expect(richSnapshot(editor).document).toEqual(wide)
         expect(editor.commandState().generation).toBe(generation)
-        editor.table('addRowAfter')
+        expect(editor.table('addRowAfter')).toBe(true)
         expect(
           (richSnapshot(editor).document.blocks[0] as { rows: unknown[] }).rows,
         ).toHaveLength(2)
@@ -448,7 +452,12 @@ describe('lists and tables', () => {
           editor.loadDocument(rich(full))
           select(editor, 'first', { caret: 'end' })
           const generation = editor.commandState().generation
-          editor.table('addRowAfter')
+          const { table: commands } = editor.commandState().commands
+          expect(commands.addRowAfter).toBe(false)
+          expect(commands.addRowBefore).toBe(false)
+          expect(commands.addColumnAfter).toBe(false)
+          expect(editor.table('addRowAfter')).toBe(false)
+          expect(editor.table('addRowBefore')).toBe(false)
           expect(richSnapshot(editor).document).toEqual(full)
           expect(editor.commandState().generation).toBe(generation)
         }),

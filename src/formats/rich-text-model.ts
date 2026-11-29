@@ -25,6 +25,11 @@ export const maximumListStart = 2_147_483_647
 export const maximumTableColumns = 1_000
 export const maximumTableCells = 100_000
 
+/** Whether a table of this size is within both limits. */
+export function tableFits(rows: number, columns: number): boolean {
+  return columns <= maximumTableColumns && rows * columns <= maximumTableCells
+}
+
 /** Characters a run never holds: they would change the structure, stand for an attachment or end
  *  the text when RTF is written. */
 const forbidden = /[\u0000\n\r\u000b\u000c\u0085\u2028\u2029\ufffc]/

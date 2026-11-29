@@ -185,6 +185,57 @@ describe('Markdown to RTF', () => {
       },
     ))
 
+  describe('a table larger than RTF can hold is refused, because the host could not read it back', () => {
+    const markdownTable = (rows: number, columns: number) => {
+      const line = (cell: string) =>
+        `| ${Array(columns).fill(cell).join(' | ')} |`
+      return [
+        line('h'),
+        line('-'),
+        ...Array.from({ length: rows - 1 }, () => line('c')),
+        '',
+      ].join('\n')
+    }
+
+    test('too many columns', () =>
+      withRichEditor({}, ({ editor }) => {
+        editor.loadDocument(text('md', markdownTable(2, 1001)))
+        expect(() => editor.convertDocument('rtf')).toThrowError(
+          expect.objectContaining({ code: 'preservation' }),
+        )
+        editor.loadDocument(text('md', markdownTable(2, 1000)))
+        const converted = editor.convertDocument('rtf')
+        expect(converted.lost).toEqual([])
+        expect(() =>
+          editor.loadDocument(
+            rich((converted as { document: RichTextDocument }).document),
+          ),
+        ).not.toThrow()
+      }))
+
+    test(
+      'too many cells',
+      () =>
+        withRichEditor({}, ({ editor }) => {
+          editor.loadDocument(text('md', markdownTable(2001, 50)))
+          expect(() => editor.convertDocument('rtf')).toThrowError(
+            expect.objectContaining({ code: 'preservation' }),
+          )
+        }),
+      30_000,
+    )
+
+    test('a large table inside a list is written as lines, so it is not refused', () =>
+      withRichEditor({}, ({ editor }) => {
+        const table = markdownTable(2, 1001)
+          .split('\n')
+          .map((line) => `  ${line}`)
+          .join('\n')
+        editor.loadDocument(text('md', `- item\n\n${table}`))
+        expect(() => editor.convertDocument('rtf')).not.toThrow()
+      }))
+  })
+
   test('from source mode, what was typed there converts', () =>
     withRichEditor({}, ({ editor }) => {
       const loaded = text('md', 'One\n')
@@ -442,7 +493,11 @@ function randomDocument(next: () => number): RichTextDocument {
       if (next() < 0.15)
         marks.push({
           type: 'link',
-          href: pick(['https://a.example/', 'mailto:a@cyzr.me', 'rel/path']),
+          href: pick([
+            'https://a.example/',
+            'mailto:a@example.com',
+            'rel/path',
+          ]),
         })
       return marks.length
         ? { type: 'text', text: pick(texts), marks }

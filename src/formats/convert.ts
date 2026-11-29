@@ -25,8 +25,15 @@ import {
   linkProblem,
   maximumListDepth,
   maximumListStart,
+  maximumTableCells,
+  maximumTableColumns,
+  tableFits,
 } from './rich-text-model'
-import { proseToRichText, richTextToProse } from './rich-text-prose'
+import {
+  proseToRichText,
+  richTextToProse,
+  unrepresentable,
+} from './rich-text-prose'
 
 // Conversion between Markdown and rich text. It is the one module that reads both formats; the
 // rich text handler itself reaches no Markdown code.
@@ -219,8 +226,14 @@ class MarkdownReader {
       case 'bullet_list':
       case 'ordered_list':
         return [this.list(node, depth + 1)]
-      case 'table':
-        return depth > 0 ? this.tableLines(node) : [this.table(node)]
+      case 'table': {
+        if (depth > 0) return this.tableLines(node)
+        if (!tableFits(node.childCount, node.firstChild?.childCount ?? 0))
+          throw unrepresentable(
+            `a table of more than ${maximumTableColumns} columns or ${maximumTableCells} cells`,
+          )
+        return [this.table(node)]
+      }
       case 'hr':
         this.lost.add('rule')
         return []
