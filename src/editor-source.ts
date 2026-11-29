@@ -314,6 +314,41 @@ export class SourceSurface {
     this.element.remove()
   }
 
+  /** What a failed call puts back with `restore`: the textarea's text and selection, and the pairs
+   *  that bracket pairing tracks in it. */
+  capture() {
+    const { value, selectionStart, selectionEnd, selectionDirection } =
+      this.element
+    return {
+      value,
+      selectionStart,
+      selectionEnd,
+      selectionDirection,
+      known: this.known,
+      pairs: [...this.pairs],
+    }
+  }
+
+  /** Puts back what `capture` took. The textarea is written only when it differs, and only when it
+   *  is the surface that shows, and nothing is sent. */
+  restore(point: ReturnType<SourceSurface['capture']>, shown: boolean): void {
+    const plain = this.element
+    if (shown) {
+      if (plain.value !== point.value) this.setSourceValue(point.value)
+      if (
+        plain.selectionStart !== point.selectionStart ||
+        plain.selectionEnd !== point.selectionEnd
+      )
+        plain.setSelectionRange(
+          point.selectionStart,
+          point.selectionEnd,
+          point.selectionDirection ?? undefined,
+        )
+    }
+    this.known = point.known
+    this.pairs = point.pairs
+  }
+
   showTypedSource(text: string, from: number, to: number): void {
     this.setSourceValue(text)
     this.element.setSelectionRange(

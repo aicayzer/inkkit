@@ -163,10 +163,10 @@ for (const mode of ['plain', 'display', 'folded'] as const) {
     // With every block hidden, ProseMirror itself looks at each top-level decoration for each
     // block on every update, so the cost there grows with the square of the note (issue #516, which
     // this guard does not fix). The sizes differ by a factor of 4, so a quadratic path costs about
-    // 16 times as much and sits on this bound: the folded run guards only against growth worse than
-    // quadratic, and does not detect the quadratic path itself.
+    // 16 times as much and passes the folded run's bound of 32 with room: that run guards only
+    // against growth worse than quadratic, and does not detect the quadratic path itself.
     // `test/display-fold.test.ts` bounds the fold plugin's own reads.
-    const factor = folded ? 16 : 8
+    const factor = folded ? 32 : 8
     // Four times the document may cost linearly more. The small timer allowance absorbs
     // timer granularity and shared-runner noise; quadratic paths exceed this budget.
     for (const name of [

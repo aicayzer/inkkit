@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { editorViewCtx } from '@milkdown/kit/core'
-import { InkKitError } from '../src/core'
+import { InkKitEditor, InkKitError } from '../src/core'
 import { ctxOf } from './editor-access'
 import { input, withEditor, type Mounted } from './formats/harness'
 
@@ -129,3 +129,160 @@ test('a failed setTextInputPreferences keeps the preferences the surfaces follow
     expect(mounted.plain.getAttribute('spellcheck')).toBe('true')
     expect(dom.getAttribute('spellcheck')).toBe('true')
   }))
+
+test('a failed edit in source mode puts the refused text out of the textarea, so the next input cannot save it', () =>
+  withEditor(undefined, (mounted) => {
+    const { editor, plain } = mounted
+    editor.loadDocument(input('md', text))
+    editor.setEditingMode('source')
+    plain.setSelectionRange(2, 4)
+    const before = editor.snapshot()
+    const show = vi.spyOn(editor['source'], 'showTypedSource')
+    // The last step of the call, which comes after the textarea shows the new text.
+    vi.spyOn(
+      editor as unknown as { publishCommandState(): void },
+      'publishCommandState',
+    ).mockImplementationOnce(() => {
+      throw refusal()
+    })
+
+    expect(() => editor.replaceSource('Refused\n')).toThrow(
+      expect.objectContaining({ code: 'stale-document' }),
+    )
+
+    expect(show).toHaveBeenCalledTimes(1)
+    show.mockClear()
+    expect(editor.snapshot()).toEqual(before)
+    expect(plain.value).toBe(text)
+    expect([plain.selectionStart, plain.selectionEnd]).toEqual([2, 4])
+    // The next native input adopts what the textarea holds, which must not be the refused text.
+    plain.dispatchEvent(new Event('input'))
+    expect(editor.snapshot().text).toBe(text)
+    expect(show).not.toHaveBeenCalled()
+  }))
+
+test('a failed setEditable leaves the editor as editable as it was, and the same call works afterwards', () =>
+  withEditor(undefined, (mounted) => {
+    const { editor, plain } = mounted
+    editor.loadDocument(input('md', text))
+    const editability = editor['session']['editability']
+    vi.spyOn(
+      editor as unknown as { mediaPolicy(): void },
+      'mediaPolicy',
+    ).mockImplementationOnce(() => {
+      throw refusal()
+    })
+
+    expect(() => editor.setEditable(false)).toThrow(
+      expect.objectContaining({ code: 'stale-document' }),
+    )
+
+    expect(editor.editable).toBe(true)
+    expect(plain.readOnly).toBe(false)
+    expect(ctxOf(editor).get(editorViewCtx).editable).toBe(true)
+    // A snapshot that required the editor's editability is current again.
+    expect(editor['session']['editability']).toBe(editability)
+    expect(editor.setEditable(false)).toBeUndefined()
+    expect(editor.editable).toBe(false)
+    expect(plain.readOnly).toBe(true)
+  }))
+
+test('a failed setSlashMenuEnabled leaves the slash menu as it was', () =>
+  withEditor({ slashMenu: { enabled: true } }, (mounted) => {
+    const { editor } = mounted
+    editor.loadDocument(input('md', text))
+    vi.spyOn(editor['suggestions']!, 'closeSession').mockImplementationOnce(
+      () => {
+        throw refusal()
+      },
+    )
+
+    expect(() => editor.setSlashMenuEnabled(false)).toThrow(
+      expect.objectContaining({ code: 'stale-document' }),
+    )
+
+    expect(editor['slashMenu']?.enabled).toBe(true)
+    editor.setSlashMenuEnabled(false)
+    expect(editor['slashMenu']?.enabled).toBe(false)
+  }))
+
+test('a failed setTextInputPreferences keeps the bracket pairs that pairing tracks', () =>
+  withEditor({ textInput: { pairBrackets: true } }, (mounted) => {
+    const { editor, plain } = mounted
+    editor.loadDocument(input('md', 'a\n'))
+    editor.setEditingMode('source')
+    plain.setSelectionRange(1, 1)
+    plain.dispatchEvent(
+      new InputEvent('beforeinput', {
+        inputType: 'insertText',
+        data: '(',
+        cancelable: true,
+        bubbles: true,
+      }),
+    )
+    const pairs = editor['source']['pairs']
+    expect(pairs).toHaveLength(1)
+    const tracked = structuredClone(pairs)
+    const epoch = editor['pairEpoch']
+    vi.spyOn(
+      editor as unknown as { applyInputPolicy(): void },
+      'applyInputPolicy',
+    ).mockImplementationOnce(() => {
+      throw refusal()
+    })
+
+    expect(() => editor.setTextInputPreferences({})).toThrow(
+      expect.objectContaining({ code: 'stale-document' }),
+    )
+
+    expect(editor['source']['pairs']).toEqual(tracked)
+    expect(editor['pairEpoch']).toBe(epoch)
+  }))
+
+test('a restore that cannot redraw the surface is reported as internal, and focus follows the surface that shows', async () => {
+  const root = document.createElement('div')
+  document.body.append(root)
+  const errors: InkKitError[] = []
+  const editor = await InkKitEditor.mount(root, {
+    changed() {},
+    error: (error) => errors.push(error),
+  })
+  try {
+    editor.loadDocument(input('md', text))
+    editor.setEditingMode('source')
+    const plain = root.querySelector('textarea')!
+    plain.focus()
+    const view = ctxOf(editor).get(editorViewCtx)
+    const original = (
+      editor as unknown as { updateSurface(): void }
+    ).updateSurface.bind(editor)
+    let calls = 0
+    vi.spyOn(
+      editor as unknown as { updateSurface(): void },
+      'updateSurface',
+    ).mockImplementation(() => {
+      calls++
+      // The switch has put focus on the formatted node, which the restore cannot draw away.
+      if (calls === 1) {
+        view.dom.focus()
+        expect(document.activeElement).toBe(view.dom)
+        throw refusal()
+      }
+      original()
+    })
+    failNextDispatch({ editor, root, plain, changes: [], states: [] }, true)
+
+    expect(() => editor.setEditingMode('formatted')).toThrow(
+      expect.objectContaining({ code: 'stale-document' }),
+    )
+    expect(calls).toBe(1)
+
+    expect(errors).toHaveLength(1)
+    expect(errors[0]).toMatchObject({ code: 'internal' })
+    // The surface was not redrawn, but focus does not stay on the formatted node.
+    expect(document.activeElement).toBe(plain)
+  } finally {
+    await editor.destroy()
+    root.remove()
+  }
+})

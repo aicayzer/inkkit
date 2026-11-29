@@ -69,13 +69,18 @@ export class DocumentSession {
   }
 
   /** The counters a failed call puts back with `restore`. */
-  mark(): { revision: number; modes: number } {
-    return { revision: this.revisions, modes: this.modes }
+  mark(): { revision: number; modes: number; editability: number } {
+    return {
+      revision: this.revisions,
+      modes: this.modes,
+      editability: this.editability,
+    }
   }
 
   restore(mark: ReturnType<DocumentSession['mark']>): void {
     this.revisions = mark.revision
     this.modes = mark.modes
+    this.editability = mark.editability
   }
 
   modeChanged(): void {

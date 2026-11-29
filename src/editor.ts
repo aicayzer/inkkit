@@ -1245,7 +1245,8 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
    * changes nothing and sends nothing. An edit that the preservation check refuses during the call
    * is thrown, not sent to `events.error`. When the call fails with a refusal or another coded
    * failure, every step it took is undone: the document, selection and history return to their
-   * state before the call, and the state events it raised are dropped. An `internal` failure keeps
+   * state before the call, with the editing mode, editability, preferences, slash menu and the
+   * source surface's text, and the state events it raised are dropped. An `internal` failure keeps
    * what happened and sends its events, since the editor's state can no longer be trusted to match.
    * Anything else thrown arrives as an `InkKitError`. A call made inside another runs as part of
    * it. Promises reject instead of throwing.
@@ -1299,6 +1300,10 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       state: this.editor.ctx.get(editorViewCtx).state,
       revision: this.session.mark(),
       mode: this.mode,
+      writable: this.writable,
+      slashMenu: this.slashMenu,
+      pairEpoch: this.pairEpoch,
+      source: this.source.capture(),
       inputPreferences: this.inputPreferences,
       displayState: this.displayState,
       lastMarkdown: this.lastMarkdown,
@@ -1333,11 +1338,18 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     this.session.restore(before.revision)
     const surfaceChanged =
       this.mode !== before.mode ||
+      this.writable !== before.writable ||
       this.inputPreferences !== before.inputPreferences
     this.mode = before.mode
+    this.writable = before.writable
+    this.slashMenu = before.slashMenu
+    this.pairEpoch = before.pairEpoch
     this.inputPreferences = before.inputPreferences
     this.displayState = before.displayState
     if (surfaceChanged) this.restoreSurface()
+    // The typed text that a refused call showed is replaced after the surface is drawn, so that
+    // the next input from the textarea cannot adopt it.
+    this.source.restore(before.source, this.literalSurface)
     this.lastMarkdown = before.lastMarkdown
     this.search.restore(before.search)
     this.text.restore(before.text)
@@ -1345,17 +1357,33 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
   }
 
   /** Shows the surface and input attributes of the restored mode and preferences, which a failed
-   *  call may have half changed. Nothing here is reported: the call's own failure is. */
+   *  call may have half changed. A failure to draw them is reported as `internal`, since the
+   *  surface may then differ from the editor's state; the call's own failure still reaches its
+   *  caller. Focus that was inside the editor moves to the surface that shows. */
   private restoreSurface(): void {
     const suppressed = this.reportingSuppressed
+    const { activeElement } = this.root.ownerDocument
+    const focused = !!activeElement && this.root.contains(activeElement)
     this.reportingSuppressed = true
     try {
       this.updateSurface()
-    } catch {
-      // The surface is as the failed call left it, and the failure to report is the call's own.
+    } catch (error) {
+      this.report(
+        new InkKitError(
+          'internal',
+          'The failed call could not be undone on screen',
+          { cause: error },
+        ),
+      )
     } finally {
       this.reportingSuppressed = suppressed
     }
+    if (!focused) return
+    const shown = this.literalSurface
+      ? this.source.element
+      : this.editor.ctx.get(editorViewCtx).dom
+    if (this.root.ownerDocument.activeElement !== shown)
+      shown.focus({ preventScroll: true })
   }
 
   /** Calls the editor makes to its own public methods, to publish command state, keep the selection
