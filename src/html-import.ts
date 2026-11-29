@@ -489,6 +489,19 @@ export function topLevel(schema: Schema, content: Fragment): Node[] {
 }
 
 /**
+ * How far the start of a slice of several blocks is open, no deeper than its
+ * first isolating block, such as a table, which insertion places whole.
+ */
+function placedWhole(content: Fragment, open: number): number {
+  let node = content.firstChild
+  for (let depth = 0; depth < open && node; depth++) {
+    if (node.type.spec.isolating) return depth
+    node = node.firstChild
+  }
+  return open
+}
+
+/**
  * Returns the slice with every part whose Markdown would read back as
  * different structure replaced by a form that reads back the same, keeping as
  * much of its text and formatting as possible.
@@ -508,12 +521,15 @@ export function importableSlice(ctx: Ctx, slice: Slice): Slice {
   })
   const mixed = inlineCount > 0 && inlineCount < slice.content.childCount
   if (result.eq(content) && !mixed) {
-    // A wrapped run beside other blocks, such as a list item after a table,
-    // no longer sits at the depth the slice was opened at, so the slice is
-    // inserted closed. A wrapped run alone keeps joining what is beside it.
-    if (content.childCount > 1 && !content.eq(slice.content))
-      return new Slice(content, 0, 0)
-    const start = openDepth(slice.content, slice.openStart, true)
+    // A block that insertion places whole, such as a table, leaves the slice
+    // opened deeper than what follows it holds, which fails when a wrapped run
+    // is what follows. The slice is not opened beyond that block.
+    const wrapped = content.childCount > 1 && !content.eq(slice.content)
+    const start = openDepth(
+      slice.content,
+      wrapped ? placedWhole(slice.content, slice.openStart) : slice.openStart,
+      true,
+    )
     const end = openDepth(slice.content, slice.openEnd, false)
     return start === slice.openStart && end === slice.openEnd
       ? slice
