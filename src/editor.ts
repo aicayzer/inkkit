@@ -1300,6 +1300,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       state: this.editor.ctx.get(editorViewCtx).state,
       revision: this.session.mark(),
       mode: this.mode,
+      focus: this.root.ownerDocument.activeElement,
       writable: this.writable,
       slashMenu: this.slashMenu,
       pairEpoch: this.pairEpoch,
@@ -1346,7 +1347,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     this.pairEpoch = before.pairEpoch
     this.inputPreferences = before.inputPreferences
     this.displayState = before.displayState
-    if (surfaceChanged) this.restoreSurface()
+    const drawn = surfaceChanged ? this.restoreSurface() : undefined
     // The typed text that a refused call showed is replaced after the surface is drawn, so that
     // the next input from the textarea cannot adopt it.
     this.source.restore(before.source, this.literalSurface)
@@ -1354,36 +1355,56 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     this.search.restore(before.search)
     this.text.restore(before.text)
     this.history.restore(before.history)
-  }
-
-  /** Shows the surface and input attributes of the restored mode and preferences, which a failed
-   *  call may have half changed. A failure to draw them is reported as `internal`, since the
-   *  surface may then differ from the editor's state; the call's own failure still reaches its
-   *  caller. Focus that was inside the editor moves to the surface that shows. */
-  private restoreSurface(): void {
-    const suppressed = this.reportingSuppressed
-    const { activeElement } = this.root.ownerDocument
-    const focused = !!activeElement && this.root.contains(activeElement)
-    this.reportingSuppressed = true
-    try {
-      this.updateSurface()
-    } catch (error) {
+    if (surfaceChanged) this.restoreFocus(before.focus)
+    // The host hears of a failed restore last, from an editor that is whole again, so that what
+    // its handler reads or calls is the restored editor, and what it throws cannot stop the restore.
+    if (drawn)
       this.report(
         new InkKitError(
           'internal',
           'The failed call could not be undone on screen',
-          { cause: error },
+          { cause: drawn.error },
         ),
       )
+  }
+
+  /** Shows the surface and input attributes of the restored mode and preferences, which a failed
+   *  call may have half changed. Returns the failure to draw them, which the caller reports as
+   *  `internal` once every step of the restore is done, since the surface may then differ from the
+   *  editor's state; the call's own failure still reaches its caller. */
+  private restoreSurface(): { error: unknown } | undefined {
+    const suppressed = this.reportingSuppressed
+    this.reportingSuppressed = true
+    try {
+      this.updateSurface()
+      return undefined
+    } catch (error) {
+      return { error }
     } finally {
       this.reportingSuppressed = suppressed
     }
-    if (!focused) return
-    const shown = this.literalSurface
-      ? this.source.element
-      : this.editor.ctx.get(editorViewCtx).dom
-    if (this.root.ownerDocument.activeElement !== shown)
-      shown.focus({ preventScroll: true })
+  }
+
+  /** Puts focus where it was before a failed call, which the call may have moved. Focus that the
+   *  call left on the surface that is hidden again, or moved from where it was into the editor,
+   *  goes back to `before` if that is still in the page, or else to the surface that shows. Focus
+   *  that the call did not move, such as a control inside the editor's container, stays. */
+  private restoreFocus(before: Element | null): void {
+    const doc = this.root.ownerDocument
+    const current = doc.activeElement
+    if (!current || current === before || !this.root.contains(current)) return
+    const view = this.editor.ctx.get(editorViewCtx)
+    const [shown, hidden] = this.literalSurface
+      ? [this.source.element, view.dom.parentElement]
+      : [view.dom, this.source.element]
+    const usable =
+      before &&
+      before !== doc.body &&
+      before.isConnected &&
+      !hidden?.contains(before)
+    if (usable) (before as HTMLElement).focus({ preventScroll: true })
+    else if (hidden?.contains(current)) shown.focus({ preventScroll: true })
+    else if (!before || before === doc.body) (current as HTMLElement).blur()
   }
 
   /** Calls the editor makes to its own public methods, to publish command state, keep the selection

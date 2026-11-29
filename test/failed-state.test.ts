@@ -1,6 +1,13 @@
 import { expect, test, vi } from 'vitest'
 import { editorViewCtx } from '@milkdown/kit/core'
-import { InkKitEditor, InkKitError } from '../src/core'
+import {
+  InkKitEditor,
+  InkKitError,
+  type CommandState,
+  type DocumentSnapshot,
+  type EditorEvents,
+  type EditorOptions,
+} from '../src/core'
 import { ctxOf } from './editor-access'
 import { input, withEditor, type Mounted } from './formats/harness'
 
@@ -285,4 +292,289 @@ test('a restore that cannot redraw the surface is reported as internal, and focu
     await editor.destroy()
     root.remove()
   }
+})
+
+type Handlers = Partial<EditorEvents>
+
+/** Mounts an editor with extra handlers, which may use the mounted editor once a call runs. */
+async function withHost<T>(
+  handlers: (mounted: () => Mounted) => Handlers,
+  options: EditorOptions | undefined,
+  run: (mounted: Mounted) => T | Promise<T>,
+): Promise<T> {
+  const root = document.createElement('div')
+  document.body.append(root)
+  const changes: DocumentSnapshot[] = []
+  const states: CommandState[] = []
+  let mounted!: Mounted
+  const editor = await InkKitEditor.mount(
+    root,
+    {
+      changed: (snapshot) => changes.push(snapshot),
+      commandStateChanged: (state) => states.push(state),
+      ...handlers(() => mounted),
+    },
+    options,
+  )
+  mounted = {
+    editor,
+    root,
+    plain: root.querySelector('textarea')!,
+    changes,
+    states,
+  }
+  try {
+    return await run(mounted)
+  } finally {
+    await editor.destroy()
+    root.remove()
+  }
+}
+
+/** Makes the next `count` input policy updates fail. The first one also runs `first`. */
+function failPolicy(editor: InkKitEditor, count: number, first?: () => void) {
+  const spy = vi.spyOn(
+    editor as unknown as { applyInputPolicy(): void },
+    'applyInputPolicy',
+  )
+  for (let index = 0; index < count; index++)
+    spy.mockImplementationOnce(() => {
+      if (index === 0) first?.()
+      throw refusal()
+    })
+}
+
+/** What a host handler can read of the editor: the state a failed call must have put back. */
+const observe = (mounted: Mounted) => ({
+  text: mounted.editor.snapshot().text,
+  typed: mounted.plain.value,
+  spellcheck: mounted.editor['inputPreferences'].spellcheck,
+  lastMarkdown: mounted.editor['lastMarkdown'],
+  canUndo: mounted.editor.commandState().commands.undo,
+})
+
+/** A source-mode editor with typed text, whose next `setTextInputPreferences` fails twice: once in
+ *  the call and once more when the restore redraws the surface. The failed call also overwrote the
+ *  textarea's text and the last saved Markdown, which the restore has to put back. */
+async function failedRestore(
+  handlers: (mounted: () => Mounted) => Handlers,
+  check: (mounted: Mounted, before: ReturnType<typeof observe>) => void,
+) {
+  await withHost(
+    handlers,
+    { textInput: { spellcheck: true } },
+    async (mounted) => {
+      const { editor, plain } = mounted
+      editor.loadDocument(input('md', text))
+      editor.setEditingMode('source')
+      editor.insertText(' typed', editor.snapshot().generation)
+      const before = observe(mounted)
+      expect(before.typed).toContain('typed')
+      expect(before.canUndo).toBe(true)
+      failPolicy(editor, 2, () => {
+        plain.value = 'refused'
+        editor['lastMarkdown'] = 'refused'
+      })
+      expect(() =>
+        editor.setTextInputPreferences({ spellcheck: false }),
+      ).toThrow(expect.objectContaining({ code: 'stale-document' }))
+      check(mounted, before)
+    },
+  )
+}
+
+test('a restore failure reaches error only once the editor is fully restored, and a call from the handler works', async () => {
+  const seen: ReturnType<typeof observe>[] = []
+  let nested: InkKitError | undefined
+  await failedRestore(
+    (get) => ({
+      error: (error) => {
+        expect(error).toMatchObject({ code: 'internal' })
+        seen.push(observe(get()))
+        // A call made from the handler starts from the restored editor and sends its events.
+        try {
+          get().editor.setEditable(false)
+        } catch (failure) {
+          nested = failure as InkKitError
+        }
+      },
+    }),
+    (mounted, before) => {
+      expect(seen).toEqual([before])
+      expect(nested).toBeUndefined()
+      expect(mounted.editor.editable).toBe(false)
+      expect(mounted.states.at(-1)?.editable).toBe(false)
+    },
+  )
+})
+
+test('a throwing error handler neither stops the restore nor replaces the call failure', async () => {
+  const reportError = vi.fn()
+  vi.stubGlobal('reportError', reportError)
+  try {
+    const thrown = new Error('handler failed')
+    await failedRestore(
+      () => ({
+        error: () => {
+          throw thrown
+        },
+      }),
+      (mounted, before) => {
+        expect(observe(mounted)).toEqual(before)
+      },
+    )
+    expect(reportError).toHaveBeenCalledWith(thrown)
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
+test('focus on a control inside the editor stays there when a call fails', () =>
+  withEditor(undefined, (mounted) => {
+    const { editor, root } = mounted
+    editor.loadDocument(input('md', text))
+    const surface = ctxOf(editor).get(editorViewCtx).dom.parentElement!
+    for (const parent of [surface, root]) {
+      const control = document.createElement('button')
+      parent.append(control)
+      control.focus()
+      expect(document.activeElement).toBe(control)
+      failPolicy(editor, 1)
+
+      expect(() =>
+        editor.setTextInputPreferences({ spellcheck: false }),
+      ).toThrow(expect.objectContaining({ code: 'stale-document' }))
+
+      expect(document.activeElement).toBe(control)
+      control.remove()
+    }
+  }))
+
+test('focus outside the editor stays outside when a failed call moved it in', () =>
+  withEditor(undefined, (mounted) => {
+    const { editor } = mounted
+    editor.loadDocument(input('md', text))
+    const view = ctxOf(editor).get(editorViewCtx)
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    outside.focus()
+    failPolicy(editor, 1, () => view.dom.focus())
+
+    expect(() => editor.setTextInputPreferences({ spellcheck: false })).toThrow(
+      expect.objectContaining({ code: 'stale-document' }),
+    )
+    expect(document.activeElement).toBe(outside)
+
+    // With nothing focused before the call, nothing is focused after it.
+    outside.blur()
+    expect(document.activeElement).toBe(document.body)
+    failPolicy(editor, 1, () => view.dom.focus())
+    expect(() => editor.setTextInputPreferences({ spellcheck: false })).toThrow(
+      expect.objectContaining({ code: 'stale-document' }),
+    )
+    expect(document.activeElement).toBe(document.body)
+    outside.remove()
+  }))
+
+test('focus moves to the formatted surface when a failed switch left it on the textarea that is hidden again', () =>
+  withEditor(undefined, (mounted) => {
+    const { editor, plain } = mounted
+    editor.loadDocument(input('md', text))
+    const view = ctxOf(editor).get(editorViewCtx)
+    view.dom.focus()
+    const original = (
+      editor as unknown as { updateSurface(): void }
+    ).updateSurface.bind(editor)
+    vi.spyOn(
+      editor as unknown as { updateSurface(): void },
+      'updateSurface',
+    ).mockImplementationOnce(() => {
+      original()
+      plain.focus()
+      expect(document.activeElement).toBe(plain)
+      throw refusal()
+    })
+
+    expect(() => editor.setEditingMode('source')).toThrow(
+      expect.objectContaining({ code: 'stale-document' }),
+    )
+
+    expect(plain.hidden).toBe(true)
+    expect(document.activeElement).toBe(view.dom)
+  }))
+
+test('a failed call while the textarea is focused keeps its range selection', () =>
+  withEditor(undefined, (mounted) => {
+    const { editor, plain } = mounted
+    editor.loadDocument(input('md', text))
+    editor.setEditingMode('source')
+    plain.focus()
+    plain.setSelectionRange(2, 5)
+    failPolicy(editor, 1)
+
+    expect(() => editor.setTextInputPreferences({ spellcheck: false })).toThrow(
+      expect.objectContaining({ code: 'stale-document' }),
+    )
+
+    expect(document.activeElement).toBe(plain)
+    expect([plain.selectionStart, plain.selectionEnd]).toEqual([2, 5])
+    expect(plain.value).toBe(text)
+  }))
+
+test('a failed call in formatted mode leaves the hidden textarea alone', () =>
+  withEditor(undefined, (mounted) => {
+    const { editor, plain } = mounted
+    editor.loadDocument(input('md', text))
+    plain.value = 'kept aside'
+    plain.setSelectionRange(1, 4)
+    const write = vi.spyOn(plain, 'setSelectionRange')
+    failPolicy(editor, 1, () => {
+      plain.value = 'moved by the call'
+    })
+
+    expect(() => editor.setTextInputPreferences({ spellcheck: false })).toThrow(
+      expect.objectContaining({ code: 'stale-document' }),
+    )
+
+    // The restore does not write the textarea that does not show, so nothing of it changes.
+    expect(write).not.toHaveBeenCalled()
+    expect(plain.hidden).toBe(true)
+  }))
+
+test('a call that succeeds runs no restore', () =>
+  withEditor(undefined, (mounted) => {
+    const { editor } = mounted
+    editor.loadDocument(input('md', text))
+    const restore = vi.spyOn(
+      editor as unknown as { restoreSurface(): void },
+      'restoreSurface',
+    )
+    const source = vi.spyOn(editor['source'], 'restore')
+    editor.setTextInputPreferences({ spellcheck: false })
+    editor.setEditable(false)
+    editor.setEditingMode('source')
+    expect(restore).not.toHaveBeenCalled()
+    expect(source).not.toHaveBeenCalled()
+  }))
+
+test('destroy from inside a failing call sends no restore error, and the call failure still arrives', async () => {
+  const errors: InkKitError[] = []
+  let destroyed: Promise<void> | undefined
+  await withHost(
+    () => ({ error: (error) => errors.push(error) }),
+    undefined,
+    async ({ editor }) => {
+      editor.loadDocument(input('md', text))
+      failPolicy(editor, 1, () => {
+        destroyed = editor.destroy()
+      })
+
+      expect(() =>
+        editor.setTextInputPreferences({ spellcheck: false }),
+      ).toThrow(expect.objectContaining({ code: 'stale-document' }))
+      await destroyed
+
+      expect(errors).toEqual([])
+    },
+  )
 })
