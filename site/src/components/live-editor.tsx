@@ -46,6 +46,23 @@ function useMediaQuery(query: string) {
   return matches
 }
 
+/** Resolves once `element` is within about a screen of the viewport. */
+function nearScreen(element: Element): Promise<void> {
+  if (typeof IntersectionObserver === 'undefined') return Promise.resolve()
+  return new Promise((resolve) => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect()
+          resolve()
+        }
+      },
+      { rootMargin: '100% 0px' },
+    )
+    observer.observe(element)
+  })
+}
+
 function useSiteIsDark() {
   const [dark, setDark] = useState(false)
   useEffect(() => {
@@ -183,7 +200,9 @@ export function Segmented<T extends string>(props: {
             <span className="absolute -end-1.5 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-fd-foreground px-1 text-[0.625rem] leading-none font-semibold text-fd-background tabular-nums ring-2 ring-fd-card">
               <span className="sr-only">, </span>
               {option.badge}
-              <span className="sr-only"> lines changed</span>
+              <span className="sr-only">
+                {option.badge === 1 ? ' line changed' : ' lines changed'}
+              </span>
             </span>
           ) : null}
         </button>
@@ -403,9 +422,16 @@ export function LiveEditor({ full = false }: { full?: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sideBySide, pane])
 
+  // The sample the reader chose, which the editor loads once it has mounted.
+  const chosen = useRef<Sample>(samples[0]!)
+
   function load(next: Sample) {
+    chosen.current = next
     const mounted = editor.current
-    if (!mounted) return
+    if (!mounted) {
+      show(next.text, false)
+      return
+    }
     generation.current += 1
     mounted.loadDocument({
       documentId: `${next.id}-${generation.current}`,
@@ -420,6 +446,10 @@ export function LiveEditor({ full = false }: { full?: boolean }) {
     let cancelled = false
     let mounted: InkKitEditor | undefined
     const start = async () => {
+      // The landing page's editor loads only as it nears the screen, so a
+      // phone reading the top of the page doesn't fetch it.
+      if (!full && root.current) await nearScreen(root.current)
+      if (cancelled) return
       const { InkKitEditor } = await import('@withmarfa/inkkit')
       if (cancelled || !root.current) return
       mounted = await InkKitEditor.mount(
@@ -440,7 +470,7 @@ export function LiveEditor({ full = false }: { full?: boolean }) {
         return
       }
       editor.current = mounted
-      load(samples[0]!)
+      load(chosen.current)
       setReady(true)
     }
     start().catch((error: unknown) => {
