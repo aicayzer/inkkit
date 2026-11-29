@@ -1,4 +1,4 @@
-import defaultMdxComponents from 'fumadocs-ui/mdx'
+import { getDocsKitMDXComponents } from '@withmarfa/docs-kit/mdx'
 import type { MDXComponents } from 'mdx/types'
 import type { ReactNode } from 'react'
 import { Hero } from './hero'
@@ -19,12 +19,11 @@ function Features({ children }: { children: ReactNode }) {
 }
 
 export function useMDXComponents(components?: MDXComponents): MDXComponents {
-  return {
-    ...defaultMdxComponents,
+  return getDocsKitMDXComponents({
     Steps,
     Playground,
     Hero,
     Features,
     ...components,
-  }
+  })
 }

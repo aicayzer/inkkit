@@ -1,0 +1,13 @@
+{
+  "root": true,
+  "title": "Home",
+  "pages": [
+    "---Get started---",
+    "index",
+    "quickstart",
+    "compatibility",
+    "---Concepts---",
+    "concepts/documents",
+    "concepts/preservation"
+  ]
+}

@@ -211,6 +211,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm test:docs
+      - run: pnpm --filter inkkit-site test
       - run: pnpm --filter inkkit-site build
 
   # Tests the InkKitRTF Swift package. A change that does not touch the package,

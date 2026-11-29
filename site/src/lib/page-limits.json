@@ -1,0 +1,39 @@
+{
+  "kinds": {
+    "concept": {
+      "words": 500
+    },
+    "how-to": {
+      "words": 600
+    },
+    "tutorial": {
+      "words": 800
+    },
+    "reference": {}
+  },
+  "terminalLines": 12,
+  "startTerminalLines": 12,
+  "jobWords": 30,
+  "titleWords": 12,
+  "descriptionWords": 40,
+  "folders": {
+    "(home)": {
+      "kind": "concept",
+      "kinds": ["tutorial"]
+    },
+    "guides": {
+      "kind": "how-to"
+    },
+    "reference": {
+      "limit": 1500,
+      "reason": "Lookup page: the package's own members and codes, listed once."
+    }
+  },
+  "pages": {
+    "(home)/compatibility.mdx": {
+      "kind": "reference",
+      "limit": 450,
+      "reason": "Lookup page: where InkKit runs and which entry to choose."
+    }
+  }
+}

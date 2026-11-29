@@ -36,6 +36,33 @@ function save(): string | undefined {
 }
 ```
 
+## Handle an error
+
+Most codes need one of three responses: retry later, drop the work, or log and fix your code. This save handles all three:
+
+```ts
+import { InkKitError } from '@withmarfa/inkkit'
+
+function save(): string | undefined {
+  try {
+    return editor.snapshot(generation).text
+  } catch (error) {
+    if (!(error instanceof InkKitError)) throw error
+    switch (error.code) {
+      case 'composition':
+      case 'operation-pending':
+        scheduleSave() // Retry later.
+        break
+      case 'stale-document':
+      case 'destroyed':
+        break // Another load or editor replaced this one. Drop the save.
+      default:
+        console.error(error.code, error.message, error.cause) // Fix the call or the adapter.
+    }
+  }
+}
+```
+
 ## How errors arrive
 
 - **A synchronous call throws; an asynchronous one rejects.** The call changed nothing, and the editor stays usable unless the code is `destroyed`. Only `internal` differs: the call may have partly applied, so take a fresh snapshot before you trust the editor's state.
