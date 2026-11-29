@@ -37,7 +37,7 @@ const table = `# Spring orders
 | Sage      |    6 |   $21 |
 | Mint      |   15 |   $30 |
 
-Edit a cell, and the other rows keep the spacing that lines up their pipes. The alignment row, \`:---\` and \`---:\`, stays as written.
+Edit a cell, and only its text changes. InkKit doesn't pad the table again, so that row's pipes can fall out of line while every other row stays as typed. The alignment row, \`:---\` and \`---:\`, stays as written.
 
 ## Delivery
 
@@ -51,10 +51,11 @@ This table is a block of its own, so an edit to the first one leaves it as it is
 
 const code = `# Mount the editor
 
-Mount InkKit on any element, and save its Markdown when it changes:
+Mount InkKit on an empty element, and save its Markdown when it changes:
 
 \`\`\`ts
 import { InkKitEditor } from '@withmarfa/inkkit'
+import '@withmarfa/inkkit/style.css'
 
 const editor = await InkKitEditor.mount(element, {
   changed: (snapshot) => save(snapshot.text),
