@@ -8,7 +8,7 @@ Pushing a `v*` tag starts `.github/workflows/release.yml`. It publishes only whe
 
 1. The tag is `v` followed by the `version` in `package.json`.
 2. The tagged commit is on `main` (its tip or an ancestor), or is exactly the tip of the explicit `release/<version>` maintenance branch matching `package.json`. A tag on an unmerged feature branch, a different version's maintenance branch, or an obsolete maintenance candidate fails.
-3. The whole CI workflow runs on the tagged commit with every lane switched on, whatever the tag changed: formatting, `pnpm check`, the built-playground check, the playground and Swift lanes, and the whole browser suite in Chromium and WebKit. The editor lanes also run in Chromium and WebKit on every pull request. A release additionally opens the packed-consumer pages in both engines, where a pull request uses Chromium only. The [CI policy](development.md#ci-policy) lists the lanes.
+3. The whole CI workflow runs on the tagged commit with every lane switched on, whatever the tag changed: formatting, `pnpm check`, the built-playground check, the playground and Swift lanes, and the whole browser suite in Chromium and WebKit. The browser lane runs in Chromium and WebKit on every pull request that changes what the browser suites read. A release additionally opens the packed-consumer pages in both engines, where a pull request uses Chromium only. The [CI policy](development.md#ci-policy) lists the lanes.
 4. The publish job publishes the `package-candidate` archive that the CI `check` job packed and tested, through npm trusted publishing.
 
 These checks live in the tagged commit's own `release.yml`, and two settings outside the workflow add to them:
