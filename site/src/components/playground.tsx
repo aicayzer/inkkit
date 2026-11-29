@@ -172,12 +172,13 @@ export function Playground() {
         data-inkkit-theme={theme}
         style={{ ['--inkkit-color-scheme' as string]: dark ? 'dark' : 'light' }}
         className={
-          'inkkit-playground h-[26rem] max-sm:h-[22rem] ' +
+          // On a phone the editor takes its full height, so the page scrolls and nothing scrolls inside it.
+          'inkkit-playground sm:h-[28rem] ' +
           (failed ? 'hidden' : ready ? '' : 'invisible')
         }
       >
-        {/* InkKit owns this element's class list, and scrolls it in both views. */}
-        <div ref={root} style={{ height: '100%', overflowY: 'auto' }} />
+        {/* InkKit owns this element's class list, so app.css sizes it. */}
+        <div ref={root} />
       </div>
       {failed ? (
         <p className="px-4 py-6 text-sm text-fd-muted-foreground">

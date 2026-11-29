@@ -1,9 +1,24 @@
-import { loader } from 'fumadocs-core/source'
+import { loader, type LoaderPlugin } from 'fumadocs-core/source'
 import { docs } from 'collections/server'
+
+/** A page's `sidebar_label`, a shorter name for the sidebar only, in place of a title that wraps. */
+const sidebarLabels: LoaderPlugin = {
+  name: 'inkkit:sidebar-label',
+  transformPageTree: {
+    file(node, filePath) {
+      const file = filePath ? this.storage.read(filePath) : undefined
+      if (file?.format !== 'page') return node
+      const label = (file.data as { sidebar_label?: unknown }).sidebar_label
+      if (typeof label === 'string' && label !== '') node.name = label
+      return node
+    },
+  },
+}
 
 export const source = loader({
   baseUrl: '/',
   source: docs.toFumadocsSource(),
+  plugins: [sidebarLabels],
 })
 
 export type Page = (typeof source)['$inferPage']
