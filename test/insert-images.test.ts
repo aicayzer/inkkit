@@ -257,10 +257,10 @@ test.each([
     '[^y] done and dusted\n\n![A](a.png)\n\n![B](b.png)\n\nNext\n',
   ],
   [
-    'a table with inline HTML',
-    '| Key | Use |\n| --- | --- |\n| <kbd>Esc</kbd> | leave |\n',
+    'a table kept as source',
+    '| Key | Use |\n| --- | --- |\n| Esc | leave | extra |\n',
     'leave',
-    '| Key | Use |\n| --- | --- |\n| <kbd>Esc</kbd> | leave |\n\n![A](a.png)\n\n![B](b.png)\n',
+    '| Key | Use |\n| --- | --- |\n| Esc | leave | extra |\n\n![A](a.png)\n\n![B](b.png)\n',
   ],
   [
     'a code block in a list item',

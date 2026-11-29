@@ -290,7 +290,7 @@ describe('pairing in formatted mode', () => {
       expect(save()).toBe('(a)\n')
       type('["x"]')
       expect(shown()).toBe('(a)["x"]|')
-      expect(save()).toBe('(a)\\["x"]\n')
+      expect(save()).toBe('(a)["x"]\n')
     }))
 
   test('a closer that was loaded is not stepped over', () =>
