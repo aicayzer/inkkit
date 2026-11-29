@@ -48,7 +48,7 @@ Without `images`, a paste that holds an image is refused whole, with `image-unsu
 
 `files.resolve(reference, context)` returns a `FilePresentation`: media with a URL private to your app, a `file` card, `missing` or `error`. Find the file by `reference.target`, which leaves out the `#` fragment.
 
-Named images also need `files.exportImage`. When a file changes, call `refreshReferences([target])` and InkKit asks again.
+`![[name]]` images also need `files.exportImage`; path images fall back to `images.exportImage`. When a file changes, call `refreshReferences([target])` and InkKit asks again.
 
 ## Open wiki links
 

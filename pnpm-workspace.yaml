@@ -1,3 +1,13 @@
+# The root is the package. `site/` is the documentation site, which builds
+# from it.
+packages:
+  - site
+
+allowBuilds:
+  esbuild: true
+  sharp: true
+  workerd: true
+
 patchedDependencies:
   prosemirror-drop-indicator@0.1.4: patches/prosemirror-drop-indicator@0.1.4.patch
   prosemirror-view@1.42.6: patches/prosemirror-view@1.42.6.patch

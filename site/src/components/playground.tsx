@@ -149,9 +149,13 @@ export function Playground() {
       <div
         data-inkkit-theme={theme}
         style={{ ['--inkkit-color-scheme' as string]: dark ? 'dark' : 'light' }}
-        className="inkkit-playground h-[26rem] overflow-y-auto max-sm:h-[22rem]"
+        className={
+          'inkkit-playground h-[26rem] max-sm:h-[22rem] ' +
+          (ready ? '' : 'invisible')
+        }
       >
-        <div ref={root} className={ready ? '' : 'invisible'} />
+        {/* InkKit owns this element's class list, and scrolls it in both views. */}
+        <div ref={root} style={{ height: '100%', overflowY: 'auto' }} />
       </div>
     </div>
   )

@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "inkkit-docs",
+  // WithMarfa's account, so a deploy cannot land in another one.
+  "account_id": "fb81b3c1ad68ef6dbd689897e8897b10",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "src/server.ts",
+  // Prerender writes each page as `<path>/index.html`, which
+  // `drop-trailing-slash` answers at `<path>`.
+  "assets": {
+    "binding": "ASSETS",
+    "html_handling": "drop-trailing-slash",
+  },
+  "observability": { "enabled": true },
+  "routes": [{ "pattern": "inkkit.withmarfa.com", "custom_domain": true }],
+}

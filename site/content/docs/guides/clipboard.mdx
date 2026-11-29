@@ -27,7 +27,7 @@ For **Paste as Plain Text**, call `pasteAsPlainText(text)`, which never formats 
 
 A paste that can't be saved as shown rejects with `preservation` and changes nothing; offer Paste as Plain Text instead.
 
-Pasted links keep their address only if it is relative or uses `http`, `https`, `mailto` or `tel`. Any other address is kept as text. To allow your app's own schemes, list them in `linkSchemes`.
+Pasted links keep their address only if `format('link')` would accept it, as [Build a toolbar](/guides/controls#format-and-edit) describes. Any other address is kept as text.
 
 ## Print
 

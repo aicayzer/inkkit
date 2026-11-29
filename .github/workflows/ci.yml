@@ -195,8 +195,8 @@ jobs:
           path: _local/playwright/
           retention-days: 7
 
-  # The documentation site's reference check and code samples, against the
-  # package this pull request builds.
+  # The documentation site: its reference check, code samples and build,
+  # against the package this pull request builds.
   site:
     needs: changes
     if: ${{ needs.changes.outputs.site == 'true' }}
@@ -211,6 +211,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm test:docs
+      - run: pnpm --filter inkkit-site build
 
   # Tests the InkKitRTF Swift package. A change that does not touch the package,
   # its fixtures or this workflow skips the job. Tags run it, and the release
