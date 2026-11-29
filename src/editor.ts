@@ -3102,16 +3102,18 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
   }
 
   /** Dropped files land as one paragraph per path at the drop point: in place of an empty block, after
-   *  the top-level block otherwise, so a list or quote is not opened up by them. */
+   *  the top-level block otherwise, so a list or quote is not opened up by them. Throws
+   *  `invalid-argument`, and changes nothing, when a path is empty. */
   insertPaths(
     paths: string[],
     at: ClientPoint,
     expectedGeneration?: number,
   ): boolean {
     this.assertAlive()
-    expectArray(paths, 'paths').forEach((path, index) =>
-      expectString(path, `paths[${index}]`),
-    )
+    expectArray(paths, 'paths').forEach((path, index) => {
+      if (expectString(path, `paths[${index}]`) === '')
+        throw invalidArgument(`paths[${index}] must not be empty`)
+    })
     const point = clientPoint(at, 'at')
     this.assertMutation(expectedGeneration)
     if (paths.length === 0) return false
