@@ -86,7 +86,7 @@ An edit that would save as a different document is refused with `preservation` a
 
 ## Generations name loads
 
-Every load carries your `documentId` and a `generation`, an integer greater than the loaded one, or the load throws `invalid-argument`. Keep one counter for the editor, not one per file. Pass the loaded generation as the last argument of every call that takes one. If another is loaded, the call throws `stale-document` and changes nothing. A call without it acts on whatever is loaded.
+Every load carries your `documentId` and a `generation`, an integer greater than the loaded one, or the load throws `invalid-argument`. Keep one counter for the editor, not one per file. Pass the generation of the load you mean as the last argument of every call that takes one. If another load has replaced it, the call throws `stale-document` and changes nothing. A call without it acts on whatever is loaded, so a late save can write one file's text into another.
 
 ## Unsaved changes and read-only
 
