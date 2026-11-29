@@ -507,9 +507,12 @@ function labelsPage(entries) {
   const body = source.match(/defaultLabels[^{]*\{([\s\S]*?)\n\}/)[1]
   const rows = [...body.matchAll(/^\s+(\w+):\s*([\s\S]*?),?$/gm)].map(
     ([, name, value]) => {
-      // A plain string shows as its text; an expression, such as one that depends on the platform, as written.
+      // A plain string reads as text; an expression, such as one that depends on the platform, as code.
       const literal = value.match(/^'([^']*)'$/)?.[1]
-      const shown = `\`${cell(literal ?? value)}\``
+      const shown =
+        literal === undefined
+          ? `\`${cell(value)}\``
+          : cell(literal.replace(/[\\`*_[\]<]/g, '\\$&'))
       return {
         name,
         cells: [
