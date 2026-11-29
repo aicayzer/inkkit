@@ -1354,12 +1354,18 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
         : {}),
     })
     if (this.call) this.call.refusal ??= error
-    else this.events.error?.(error)
+    else if (!this.destroyed) this.events.error?.(error)
   }
 
-  /** Reports a failure no call is waiting for. */
+  /** Reports a failure no call is waiting for. A destroyed editor reports nothing: the host has
+   *  torn it down, so a deferred operation that finds it gone has no one to tell. */
   private report(error: unknown): void {
-    const failure = coded(error)
+    if (this.destroyed) return
+    this.deliverError(coded(error))
+  }
+
+  /** Delivers a failure to `events.error`, destroyed or not. */
+  private deliverError(failure: InkKitError): void {
     this.diagnostics.capture({
       kind: 'error',
       code: failure.code,
@@ -2107,26 +2113,42 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     return true
   }
 
-  /** Cancels pending work and releases the editor. It never rejects. Afterwards every other member
-   *  throws `destroyed`. */
+  /** Cancels pending work, closes the editor's find sessions and releases the editor. It never
+   *  rejects: a teardown step that fails does not stop the rest, and each failure goes to
+   *  `events.error` as `internal`. Afterwards every other member throws `destroyed`. */
   async destroy(): Promise<void> {
     if (this.destroyed) return
-    this.diagnostics.destroy(this.editor.ctx)
+    const failures: unknown[] = []
+    const attempt = (step: () => void) => {
+      try {
+        step()
+      } catch (error) {
+        failures.push(error)
+      }
+    }
+    attempt(() => this.diagnostics.destroy(this.editor.ctx))
     this.destroyed = true
+    for (const session of [...this.findSessions]) attempt(() => session.close())
     this.findSessions.clear()
-    this.clipboard.clear()
+    attempt(() => this.clipboard.clear())
     this.ready = false
-    this.session.close()
-    this.history.reset()
-    this.output.cancel()
-    this.mediaPolicy()
-    this.pasteController.destroy()
-    this.activation.destroy()
-    this.clipboard.destroy()
-    this.source.destroy()
-    this.diagrams.destroy()
-    await this.editor.destroy()
-    if (this.ownsRootClass) this.root.classList.remove('inkkit-root')
+    attempt(() => this.session.close())
+    attempt(() => this.history.reset())
+    attempt(() => this.output.cancel())
+    attempt(() => this.mediaPolicy())
+    attempt(() => this.pasteController.destroy())
+    attempt(() => this.activation.destroy())
+    attempt(() => this.clipboard.destroy())
+    attempt(() => this.source.destroy())
+    attempt(() => this.diagrams.destroy())
+    try {
+      await this.editor.destroy()
+    } catch (error) {
+      failures.push(error)
+    } finally {
+      if (this.ownsRootClass) this.root.classList.remove('inkkit-root')
+    }
+    for (const failure of failures) this.deliverError(coded(failure))
   }
 
   private keymapPlugin = createKeymapPlugin({
