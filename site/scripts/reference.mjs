@@ -278,11 +278,47 @@ function signature(code) {
   // Overloads share one entry: each declaration starts a line with its name.
   const declarations = code
     .split(/\n(?=(?:static |get |set )?[A-Za-z_$][\w$]*[<(])/)
-    .map((part) => part.replace(/;\s*$/, ''))
-  const line = declarations[0].replace(/\s+/g, ' ').replace(/\{ /g, '{ ').trim()
+    .map((part) =>
+      part
+        .replace(/;\s*$/, '')
+        .replace(/\s+/g, ' ')
+        .replace(/; \}/g, ' }')
+        .trim(),
+    )
+  const [line] = declarations
   if (declarations.length === 1 && line.length <= 110 && !line.includes('`'))
     return `\`${line}\``
-  return fence(declarations.join('\n'))
+  return fence(declarations.map(wrapParameters).join('\n'))
+}
+
+// A long declaration puts each parameter on its own line, so the block needs no sideways scroll.
+function wrapParameters(declaration) {
+  if (declaration.length <= 72) return declaration
+  let depth = 0
+  let open = -1
+  const breaks = []
+  for (let i = 0; i < declaration.length; i++) {
+    const char = declaration[i]
+    if ('(<{['.includes(char)) {
+      if (char === '(' && depth === 0 && open < 0) open = i
+      depth++
+    } else if (')>}]'.includes(char) && declaration[i - 1] !== '=') {
+      depth--
+      if (char === ')' && depth === 0 && open >= 0) {
+        breaks.push(i)
+        break
+      }
+    } else if (char === ',' && depth === 1 && open >= 0) breaks.push(i)
+  }
+  if (open < 0 || breaks.length === 0) return declaration
+  const close = breaks.pop()
+  const parameters = []
+  let start = open + 1
+  for (const at of [...breaks, close]) {
+    parameters.push(declaration.slice(start, at).trim())
+    start = at + 1
+  }
+  return `${declaration.slice(0, open + 1)}\n${parameters.map((p) => `  ${p},`).join('\n')}\n${declaration.slice(close)}`
 }
 
 function editorPage(entries) {
