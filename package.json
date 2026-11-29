@@ -40,9 +40,6 @@
     "registry": "https://registry.npmjs.org/"
   },
   "packageManager": "pnpm@11.0.9",
-  "engines": {
-    "node": ">=26"
-  },
   "scripts": {
     "build": "node scripts/clean-build.mjs && tsc -p tsconfig.build.json && vite build --config vite.package.config.ts && node scripts/build-host-notices.ts && node scripts/finish-build.mjs",
     "typecheck": "tsc --noEmit",

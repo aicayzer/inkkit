@@ -1,6 +1,6 @@
 # Development
 
-CI runs Node.js 26, and the package declares Node.js 26 or later (`engines` in `package.json`). Older Node.js versions are not supported. Use the package-manager version in `package.json`.
+CI runs Node.js 26, and development needs it: `.node-version` names it, and the repository's scripts run TypeScript files directly. The published package declares no `engines` field, because it is fully bundled and has no runtime dependencies; a host needs Node.js only for its own bundler. Use the package-manager version in `package.json`.
 
 ```sh
 pnpm install --frozen-lockfile
