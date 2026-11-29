@@ -11,7 +11,7 @@ In a web page, InkKit handles copy and paste itself. Your app takes part for ima
 
 An ordinary copy writes readable text and semantic HTML, never Markdown syntax. Author comments and private image URLs stay out.
 
-When a copy or cut holds an image or a diagram, InkKit writes nothing itself. It calls `events.clipboard` with a `ClipboardOutput`, whose `html` embeds each picture and whose `images` and `diagrams` carry the bytes. Write the system clipboard, then resolve; a cut removes the selection only then. Without the handler, InkKit writes text and HTML without the pictures, removes nothing on a cut and reports `clipboard-unavailable`.
+When a copy or cut holds an image or a diagram, InkKit writes nothing itself. It calls `events.clipboard` with a `ClipboardOutput`, whose `html` embeds each picture and whose `images` and `diagrams` carry the bytes. Write the system clipboard, then resolve; a cut removes the selection only then. Without the handler, InkKit writes text and HTML only, removes nothing on a cut and reports `clipboard-unavailable`.
 
 For **Copy as Markdown**, write the `markdown` of `clipboardSnapshot('selection')`, or of `clipboardSnapshot('document')` for the whole file.
 

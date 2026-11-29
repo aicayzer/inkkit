@@ -6,7 +6,7 @@ job: A host developer wires their app's controls to the editor.
 kind: how-to
 ---
 
-InkKit draws no toolbar or menus. Your controls read availability from the command state and run commands, passing the generation like every other call.
+InkKit draws no toolbar or menus. Your controls read availability from the command state and run commands.
 
 ## Keep controls in step
 
@@ -65,5 +65,3 @@ Give `events.linkMenu` a handler, and a right-click on a link selects it and cal
 `headings()` lists the document's headings, and `navigateHeading(heading)` moves to one. An entry goes stale when the document changes and then throws `stale-document`, so refresh the outline from `commandStateChanged` when the revision changes.
 
 Pass `slashMenu: { enabled: true }` to offer blocks when the person types `/` on an empty line, and add your own with `customCommands`.
-
-Typing preferences are in `textInput` and folding and line numbers in `display`; see the [API reference](/reference/editor#editoroptions).

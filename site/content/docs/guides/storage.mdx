@@ -38,7 +38,7 @@ const images: ImageAdapter = {
 ```
 
 - **`presentation` is synchronous** and runs on every render, so answer from memory. `undefined` shows the alt text.
-- **`importImage` returns the reference** InkKit writes into the Markdown. While it runs, `snapshot` throws `operation-pending`. Stop when `context.signal` aborts. If it rejects, InkKit inserts a placeholder.
+- **`importImage` returns the reference** InkKit writes into the Markdown. Stop when `context.signal` aborts. If it rejects, InkKit inserts a placeholder.
 - **`exportImage` returns the bytes** for copy and print.
 - **Keep stored bytes after an image leaves the document,** because Undo can bring it back.
 
@@ -62,7 +62,7 @@ const wikiLinks: WikiLinkAdapter = {
 }
 ```
 
-`resolve` is synchronous. A `missing` link is drawn with a dashed underline and still opens, so your app can offer to create the note.
+`resolve` is synchronous. A `missing` link still opens, so your app can offer to create the note.
 
 ## Insert images your app already stored
 

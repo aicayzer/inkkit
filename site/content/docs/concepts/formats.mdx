@@ -19,11 +19,11 @@ InkKit never reads or writes RTF itself. Your app converts the file to a `RichTe
 
 On Apple platforms, the `InkKitRTF` Swift package in this repository does both conversions with `RTFConverter`. Use the same version as the npm package you bundle. It refuses what it can't hold, such as pictures, merged cells and footnotes, rather than dropping it.
 
-An RTF document has no headings, code, quotes, tasks, images or footnotes: those commands are unavailable, and typed Markdown stays text. Paragraphs can be aligned with the `align*` format commands.
+An RTF document has no headings, code, quotes, tasks, images or footnotes: those commands are unavailable, and typed Markdown stays text.
 
 ## Conversion
 
-`convertDocument(format)` returns the loaded document converted between Markdown and RTF, and changes nothing. The result has `lost`, a list of what the conversion couldn't keep and how many times. `format` must be one the editor offers. It throws what `snapshot()` throws, and `invalid-argument` for any pair involving TXT, which the Swift package converts.
+`convertDocument(format)` returns the loaded document converted between Markdown and RTF, and changes nothing. The result has `lost`, a list of what the conversion couldn't keep and how many times. `format` must be one the editor offers. It throws what `snapshot()` throws, and `invalid-argument` for any pair other than Markdown and RTF, except that the same format returns a copy. Your app converts TXT.
 
 Load the result as a new generation, and tell the person before you save over the original.
 

@@ -69,7 +69,7 @@ post({ type: 'ready' })
 
 - **Wait for `ready`.** `mount` is asynchronous, so native code sends nothing before the shim posts it.
 - **Pass the generation the native side holds** to every call. Increment it natively before each load.
-- **Take the text at the save boundary.** The shim posts only the version from `changed`; native code calls `snapshot` when it writes, which checks for composition and pending imports. If it fails, don't save and keep the document open; `composition` and `operation-pending` clear on their own, so try again.
+- **Take the text at the save boundary.** The shim posts only the version from `changed`; native code calls `snapshot` when it writes. If that throws, don't save and keep the document open ([Documents and saving](/concepts/documents)).
 - **Send `code` and `message`, never the error object,** which JSON can't carry.
 - **Await only what returns a promise:** `mount`, `paste`, `clipboardSnapshot`, `printableSnapshot` and `destroy`.
 - **Encode bytes as base64** in both directions. InkKit treats JSON `null` as an omitted argument.

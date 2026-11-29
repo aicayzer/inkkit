@@ -15,8 +15,6 @@ An unedited document saves byte for byte, and an edit rewrites only the blocks i
 - **The document's conventions** in the lines an edit writes: CRLF or CR line endings, quote markers and list indentation.
 - **Markdown InkKit doesn't draw,** such as HTML blocks, as editable source ([Markdown support](/concepts/markdown)).
 
-Folding, highlighting, diagram previews and showing comments never change the source.
-
 ## When InkKit writes a block afresh
 
 A new block, or an edit its own source can't express, is written in canonical form: `-` bullets, `*` emphasis, `**` strong, fenced code and `---` rules. Cases you notice:
@@ -38,6 +36,6 @@ Who made the edit decides where the refusal arrives:
 | `paste()` | A rejected promise |
 | The person typing, pasting or dropping | A call to `events.error` |
 
-A refused edit needs no recovery. The person can make the change in source mode, which takes text exactly as typed and reads it when they switch back.
+The person can make the change in source mode, which takes text exactly as typed and reads it when they switch back.
 
 A load that can't show the Markdown throws `preservation` and leaves the previous document loaded. A snapshot can throw it too: don't write ([Documents and saving](/concepts/documents)). To edit the same text as plain text, load it as `txt`.
