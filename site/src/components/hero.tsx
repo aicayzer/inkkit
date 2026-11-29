@@ -7,8 +7,8 @@ export function Hero() {
       </h1>
       <p className="mt-4 max-w-[38rem] text-lg leading-relaxed text-fd-muted-foreground text-pretty">
         InkKit is a Markdown editor for web pages and web views. People edit
-        formatted text, and your app saves the Markdown, unchanged wherever
-        they didn&apos;t edit it.
+        formatted text, and your app saves the Markdown, unchanged wherever they
+        didn&apos;t edit it.
       </p>
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <a
