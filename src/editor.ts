@@ -680,6 +680,7 @@ export interface CommandState extends DocumentVersion {
     insertFootnote: boolean
     editReferenceDefinition: boolean
     format: Record<FormatCommand, boolean>
+    /** Whether `table(command)` applies at the selection now, for every command. */
     table: Record<TableCommand, boolean>
     moveBlockUp: boolean
     moveBlockDown: boolean
@@ -701,7 +702,8 @@ export interface EditorEvents<F extends DocumentFormat = TextDocumentFormat> {
   linkMenu?(link: LinkMenuTarget, point: ClientPoint): void
   /** The Copy button on a code block was clicked. Without this handler, no button is drawn. */
   copy?(text: string): void
-  /** A failure that no call is waiting for, such as one in an edit the person made. */
+  /** A failure that no call is waiting for, such as one in an edit the person made, or a step of
+   *  `destroy` that failed. */
   error?(error: InkKitError): void
   /** The person copied or cut a selection that holds an image or a diagram. Resolve after the
    *  native clipboard write succeeds; a cut removes the selection only then. */
@@ -1243,7 +1245,8 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
    * changes nothing and sends nothing. An edit that the preservation check refuses during the call
    * is thrown, not sent to `events.error`. When the call fails with a refusal or another coded
    * failure, every step it took is undone: the document, selection and history return to their
-   * state before the call, and the state events it raised are dropped. An `internal` failure keeps
+   * state before the call, with the editing mode, editability, preferences, slash menu and the
+   * source surface's text, and the state events it raised are dropped. An `internal` failure keeps
    * what happened and sends its events, since the editor's state can no longer be trusted to match.
    * Anything else thrown arrives as an `InkKitError`. A call made inside another runs as part of
    * it. Promises reject instead of throwing.
@@ -1296,6 +1299,14 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     return {
       state: this.editor.ctx.get(editorViewCtx).state,
       revision: this.session.mark(),
+      mode: this.mode,
+      focus: this.root.ownerDocument.activeElement,
+      writable: this.writable,
+      slashMenu: this.slashMenu,
+      pairEpoch: this.pairEpoch,
+      source: this.source.capture(),
+      inputPreferences: this.inputPreferences,
+      displayState: this.displayState,
       lastMarkdown: this.lastMarkdown,
       search: this.search.capture(),
       text: this.text.capture(),
@@ -1326,10 +1337,74 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     // A fold that the refused edit opened stays open, so the person sees what it would have changed.
     if (call.opened?.length) openHeadingFolds(view, call.opened)
     this.session.restore(before.revision)
+    const surfaceChanged =
+      this.mode !== before.mode ||
+      this.writable !== before.writable ||
+      this.inputPreferences !== before.inputPreferences
+    this.mode = before.mode
+    this.writable = before.writable
+    this.slashMenu = before.slashMenu
+    this.pairEpoch = before.pairEpoch
+    this.inputPreferences = before.inputPreferences
+    this.displayState = before.displayState
+    const drawn = surfaceChanged ? this.restoreSurface() : undefined
+    // The typed text that a refused call showed is replaced after the surface is drawn, so that
+    // the next input from the textarea cannot adopt it.
+    this.source.restore(before.source, this.literalSurface)
     this.lastMarkdown = before.lastMarkdown
     this.search.restore(before.search)
     this.text.restore(before.text)
     this.history.restore(before.history)
+    if (surfaceChanged) this.restoreFocus(before.focus)
+    // The host hears of a failed restore last, from an editor that is whole again, so that what
+    // its handler reads or calls is the restored editor, and what it throws cannot stop the restore.
+    if (drawn)
+      this.report(
+        new InkKitError(
+          'internal',
+          'The failed call could not be undone on screen',
+          { cause: drawn.error },
+        ),
+      )
+  }
+
+  /** Shows the surface and input attributes of the restored mode and preferences, which a failed
+   *  call may have half changed. Returns the failure to draw them, which the caller reports as
+   *  `internal` once every step of the restore is done, since the surface may then differ from the
+   *  editor's state; the call's own failure still reaches its caller. */
+  private restoreSurface(): { error: unknown } | undefined {
+    const suppressed = this.reportingSuppressed
+    this.reportingSuppressed = true
+    try {
+      this.updateSurface()
+      return undefined
+    } catch (error) {
+      return { error }
+    } finally {
+      this.reportingSuppressed = suppressed
+    }
+  }
+
+  /** Puts focus where it was before a failed call, which the call may have moved. Focus that the
+   *  call left on the surface that is hidden again, or moved from where it was into the editor,
+   *  goes back to `before` if that is still in the page, or else to the surface that shows. Focus
+   *  that the call did not move, such as a control inside the editor's container, stays. */
+  private restoreFocus(before: Element | null): void {
+    const doc = this.root.ownerDocument
+    const current = doc.activeElement
+    if (!current || current === before || !this.root.contains(current)) return
+    const view = this.editor.ctx.get(editorViewCtx)
+    const [shown, hidden] = this.literalSurface
+      ? [this.source.element, view.dom.parentElement]
+      : [view.dom, this.source.element]
+    const usable =
+      before &&
+      before !== doc.body &&
+      before.isConnected &&
+      !hidden?.contains(before)
+    if (usable) (before as HTMLElement).focus({ preventScroll: true })
+    else if (hidden?.contains(current)) shown.focus({ preventScroll: true })
+    else if (!before || before === doc.body) (current as HTMLElement).blur()
   }
 
   /** Calls the editor makes to its own public methods, to publish command state, keep the selection
@@ -1354,12 +1429,18 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
         : {}),
     })
     if (this.call) this.call.refusal ??= error
-    else this.events.error?.(error)
+    else if (!this.destroyed) this.events.error?.(error)
   }
 
-  /** Reports a failure no call is waiting for. */
+  /** Reports a failure no call is waiting for. A destroyed editor reports nothing: the host has
+   *  torn it down, so a deferred operation that finds it gone has no one to tell. */
   private report(error: unknown): void {
-    const failure = coded(error)
+    if (this.destroyed) return
+    this.deliverError(coded(error))
+  }
+
+  /** Delivers a failure to `events.error`, destroyed or not. */
+  private deliverError(failure: InkKitError): void {
     this.diagnostics.capture({
       kind: 'error',
       code: failure.code,
@@ -2075,7 +2156,9 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
   }
 
   /** Runs a table command and returns whether it applied. False in source and TXT modes, outside a
-   *  table for commands that need one, and at a boundary a move can't cross. */
+   *  table for commands that need one, inside a table for `insert`, for `addRowBefore` and
+   *  `deleteRow` when the selection reaches the header row, and at a boundary a move can't cross.
+   *  `commandState` reports the same answer. */
   table(
     command: TableCommand,
     options?: TableOptions,
@@ -2107,26 +2190,42 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     return true
   }
 
-  /** Cancels pending work and releases the editor. It never rejects. Afterwards every other member
-   *  throws `destroyed`. */
+  /** Cancels pending work, closes the editor's find sessions and releases the editor. It never
+   *  rejects: a teardown step that fails does not stop the rest, and each failure goes to
+   *  `events.error` as `internal`. Afterwards every other member throws `destroyed`. */
   async destroy(): Promise<void> {
     if (this.destroyed) return
-    this.diagnostics.destroy(this.editor.ctx)
+    const failures: unknown[] = []
+    const attempt = (step: () => void) => {
+      try {
+        step()
+      } catch (error) {
+        failures.push(error)
+      }
+    }
+    attempt(() => this.diagnostics.destroy(this.editor.ctx))
     this.destroyed = true
+    for (const session of [...this.findSessions]) attempt(() => session.close())
     this.findSessions.clear()
-    this.clipboard.clear()
+    attempt(() => this.clipboard.clear())
     this.ready = false
-    this.session.close()
-    this.history.reset()
-    this.output.cancel()
-    this.mediaPolicy()
-    this.pasteController.destroy()
-    this.activation.destroy()
-    this.clipboard.destroy()
-    this.source.destroy()
-    this.diagrams.destroy()
-    await this.editor.destroy()
-    if (this.ownsRootClass) this.root.classList.remove('inkkit-root')
+    attempt(() => this.session.close())
+    attempt(() => this.history.reset())
+    attempt(() => this.output.cancel())
+    attempt(() => this.mediaPolicy())
+    attempt(() => this.pasteController.destroy())
+    attempt(() => this.activation.destroy())
+    attempt(() => this.clipboard.destroy())
+    attempt(() => this.source.destroy())
+    attempt(() => this.diagrams.destroy())
+    try {
+      await this.editor.destroy()
+    } catch (error) {
+      failures.push(error)
+    } finally {
+      if (this.ownsRootClass) this.root.classList.remove('inkkit-root')
+    }
+    for (const failure of failures) this.deliverError(coded(failure))
   }
 
   private keymapPlugin = createKeymapPlugin({

@@ -85,6 +85,12 @@ export function tableContext(state: EditorState):
   }
 }
 
+/** Whether the selection reaches the header row. A GFM table has exactly one, and it stays first,
+ *  so no row can be added before it and it cannot be deleted. */
+function selectsHeader(state: EditorState): boolean {
+  return isInTable(state) && selectedRect(state).top === 0
+}
+
 /** Checks the same default operations without dispatching a transaction. */
 export function tableAvailability(ctx: Ctx): Record<TableCommand, boolean> {
   const view = ctx.get(editorViewCtx)
@@ -93,9 +99,10 @@ export function tableAvailability(ctx: Ctx): Record<TableCommand, boolean> {
   const available = Object.fromEntries(
     tableCommands.map((name) => [name, false]),
   ) as Record<TableCommand, boolean>
-  available.insert = commands.get(insertTableCommand.key)({ row: 3, col: 2 })(
-    state,
-  )
+  // A cell holds no table, and inserting beside a cell's text splits the table it is in.
+  available.insert =
+    !isInTable(state) &&
+    commands.get(insertTableCommand.key)({ row: 3, col: 2 })(state)
   const actions = {
     addRowBefore,
     addRowAfter,
@@ -107,6 +114,7 @@ export function tableAvailability(ctx: Ctx): Record<TableCommand, boolean> {
   }
   for (const [name, action] of Object.entries(actions))
     available[name as keyof typeof actions] = action(state)
+  if (selectsHeader(state)) available.addRowBefore = available.deleteRow = false
   available.exit = commands.get(exitTable.key)()(state)
   if (!isInTable(state)) return available
   const rect = selectedRect(state)
@@ -328,6 +336,7 @@ export function tableCommand(
   const view = ctx.get(editorViewCtx)
   const commands = ctx.get(commandsCtx)
   if (command === 'insert') {
+    if (isInTable(view.state)) return false
     const row = options?.rows ?? 3,
       col = options?.columns ?? 2
     return commands.call(insertTableCommand.key, { row, col })
@@ -366,6 +375,7 @@ export function tableCommand(
   }
   if (command === 'addRowBefore' || command === 'addRowAfter') {
     if (!isInTable(view.state)) return false
+    if (command === 'addRowBefore' && selectsHeader(view.state)) return false
     const { tableStart } = selectedRect(view.state)
     const add = command === 'addRowBefore' ? addRowBefore : addRowAfter
     return add(view.state, (tr) => {
@@ -394,6 +404,7 @@ export function tableCommand(
     deleteColumn,
     deleteTable,
   }
+  if (command === 'deleteRow' && selectsHeader(view.state)) return false
   // Removing a row, column or table removes any hidden comments in it.
   return actions[command as keyof typeof actions](view.state, (tr) =>
     view.dispatch(tr.setMeta(removesStructure, true)),
