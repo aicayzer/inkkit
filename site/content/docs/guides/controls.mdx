@@ -33,7 +33,7 @@ Every command is unavailable while the editor is read-only, text is composing or
 
 - **`format(command, options?)`** runs a `FormatCommand`: `heading1` to `heading6`, `paragraph`, `bold`, `italic`, `strikethrough`, `highlight`, `underline`, `superscript`, `subscript`, `code`, `codeBlock`, `quote`, `bulletList`, `orderedList`, `taskList`, `toggleTask`, `alignLeft`, `alignCenter`, `alignRight`, `alignJustify` and `link`. Most toggle. `codeBlock` takes `{ language }`.
 - **`format('link', { destination })`** adds or changes a link, and `format('link')` removes it. A destination that is empty, or that isn't relative or on `http`, `https`, `mailto`, `tel` or a scheme in `linkSchemes`, throws `invalid-argument`. `normalizeLinkAddress(text)` turns what the person typed into an address to pass, adding `https://` or `mailto:`, or returns `undefined`.
-- **`table(command, options?)`** inserts (`insert` with `{ rows, columns }`) and edits tables; see `TableCommand`.
+- **`table(command, options?)`** inserts a table outside a table (`insert` with `{ rows, columns }`) and edits the one at the selection; see `TableCommand`.
 - **`moveBlock('up' | 'down')`** moves the blocks at the selection.
 - **`undo()` and `redo()`** step one history shared by formatted and source mode, which `setEditingMode()` switches.
 

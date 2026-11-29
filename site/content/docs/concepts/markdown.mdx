@@ -15,7 +15,7 @@ Formatted mode draws CommonMark, GitHub Flavored Markdown and a few common exten
 | Links, reference links and autolinks, including bare URLs | Formatted |
 | Code blocks | Formatted, with syntax highlighting |
 | Footnotes `[^1]` | Formatted. A reference with no definition keeps its block literal. |
-| Callouts `> [!NOTE]` | Formatted for any type name, with an optional title and `+` or `-` to fold |
+| Callouts `> [!NOTE]` | Formatted for any type name, with an optional title and `+` or `-` to fold. A title keeps inline formatting and links; one holding a footnote reference, HTML, an image, a reference link or a comment keeps the callout literal. |
 | Highlight `==text==` | Formatted |
 | `<u>`, `<sup>`, `<sub>` | Formatted when written exactly, in lowercase with no attributes |
 | Comments `<!-- -->` and `%% %%` | Hidden until `setCommentsVisible(true)` |

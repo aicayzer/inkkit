@@ -10,7 +10,7 @@ Every failure is an `InkKitError`. Branch on its `code`, never its `message`, wh
 ## How errors arrive
 
 - **A synchronous call throws; an asynchronous one rejects.** Either way, the call changed nothing, except for `internal`. `destroy` never rejects.
-- **`events.error` receives failures no call is waiting for,** such as an edit the person makes or a file that won't resolve. A failure a call reports doesn't also go there.
+- **`events.error` receives failures no call is waiting for,** such as an edit the person makes, a file that won't resolve or a step `destroy()` couldn't finish. A failure a call reports doesn't also go there.
 - **An exception in your own event handler stays yours.** InkKit reports it with `reportError()` and carries on. A `clipboard` handler that fails is reported as `clipboard-unavailable`.
 
 Any code but `destroyed` leaves the editor usable. After `internal`, take a fresh snapshot before you trust the editor's state.
