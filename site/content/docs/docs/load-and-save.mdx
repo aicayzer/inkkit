@@ -14,14 +14,12 @@ InkKit holds one document and never writes it. Your app loads the text, saves fr
 | --- | --- | --- |
 | Load | `loadDocument(input)` | Opens the document in formatted mode (TXT in source) with no undo history, and cancels a pending image import. A failed load changes nothing. |
 | Edit | Nothing | Each edit adds 1 to `revision` (0 after a load), then InkKit calls your `changed` handler. Schedule a save there. |
-| Save | `snapshot(generation)` | Returns the exact text to write. |
-| Reload | `reloadDocument(input, generation)` | Loads a newer version of the same file. Keeps selection, focus, scroll and source mode; drops unsaved edits and undo history. |
+| Save | `snapshot(generation)` | Returns the exact text to write. Write one save at a time, so an older one can't finish last. |
+| Reload | `reloadDocument(input, generation)` | Loads a newer version of the same file. Keeps selection, focus, scroll and source mode; drops unsaved edits and undo history, so check for [unsaved changes](#unsaved-changes-and-read-only) first. |
 | Switch | `snapshot`, then `loadDocument` | Read the next file first, so no `await` and no edit falls between the two calls. |
 | Close | `snapshot`, then `await destroy()` | Release the editor, then remove its element. |
 
 ## A worked example
-
-One editor through every step:
 
 ```ts
 declare function readFile(path: string): Promise<string>
