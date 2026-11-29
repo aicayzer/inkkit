@@ -91,7 +91,7 @@ An edit that would save as a different document is refused with `preservation` a
 
 ## Generations name loads
 
-Every load carries your `documentId` and a `generation`, an integer greater than the loaded one, even for the same file. Pass the loaded generation as the last argument of every call that takes one. If another is loaded, the call throws `stale-document` (an async call rejects) and changes nothing:
+Every load carries your `documentId` and a `generation`, an integer greater than the loaded one: keep one counter for the editor, not one per file. Pass the loaded generation as the last argument of every call that takes one. If another is loaded, the call throws `stale-document` (an async call rejects) and changes nothing:
 
 ```ts
 editor.loadDocument({ documentId: 'note', generation: 1, format: 'md', text })
