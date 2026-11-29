@@ -1296,6 +1296,9 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     return {
       state: this.editor.ctx.get(editorViewCtx).state,
       revision: this.session.mark(),
+      mode: this.mode,
+      inputPreferences: this.inputPreferences,
+      displayState: this.displayState,
       lastMarkdown: this.lastMarkdown,
       search: this.search.capture(),
       text: this.text.capture(),
@@ -1326,10 +1329,31 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     // A fold that the refused edit opened stays open, so the person sees what it would have changed.
     if (call.opened?.length) openHeadingFolds(view, call.opened)
     this.session.restore(before.revision)
+    const surfaceChanged =
+      this.mode !== before.mode ||
+      this.inputPreferences !== before.inputPreferences
+    this.mode = before.mode
+    this.inputPreferences = before.inputPreferences
+    this.displayState = before.displayState
+    if (surfaceChanged) this.restoreSurface()
     this.lastMarkdown = before.lastMarkdown
     this.search.restore(before.search)
     this.text.restore(before.text)
     this.history.restore(before.history)
+  }
+
+  /** Shows the surface and input attributes of the restored mode and preferences, which a failed
+   *  call may have half changed. Nothing here is reported: the call's own failure is. */
+  private restoreSurface(): void {
+    const suppressed = this.reportingSuppressed
+    this.reportingSuppressed = true
+    try {
+      this.updateSurface()
+    } catch {
+      // The surface is as the failed call left it, and the failure to report is the call's own.
+    } finally {
+      this.reportingSuppressed = suppressed
+    }
   }
 
   /** Calls the editor makes to its own public methods, to publish command state, keep the selection

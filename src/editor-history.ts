@@ -149,14 +149,22 @@ export class SourceHistory {
     )
   }
 
+  /** What a failed call puts back with `restore`. A step is never changed after it is made, so
+   *  the lists are copied and the steps are not. */
   capture() {
     return {
+      pendingSource: this.pendingSource,
+      typedSteps: [...this.typedSteps],
+      undoneSteps: [...this.undoneSteps],
       formattedRedoLimit: this.formattedRedoLimit,
       formattedUndone: this.formattedUndone,
     }
   }
 
   restore(point: ReturnType<SourceHistory['capture']>): void {
+    this.pendingSource = point.pendingSource
+    this.typedSteps = point.typedSteps
+    this.undoneSteps = point.undoneSteps
     this.formattedRedoLimit = point.formattedRedoLimit
     this.formattedUndone = point.formattedUndone
   }
