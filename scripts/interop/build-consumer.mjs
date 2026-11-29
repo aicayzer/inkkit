@@ -22,7 +22,7 @@ await writeFile(
   JSON.stringify({
     private: true,
     type: 'module',
-    dependencies: { '@aicayzer/inkkit': `file:${consumerTarball}` },
+    dependencies: { '@withmarfa/inkkit': `file:${consumerTarball}` },
     devDependencies: { vite: '8.3.3', 'vite-plugin-singlefile': '2.3.3' },
   }),
 )
@@ -58,7 +58,7 @@ if (/<script[^>]+\bsrc=|<link[^>]+\bhref=/i.test(html))
   throw Error('Consumer bundle is not self-contained')
 const { version } = JSON.parse(
   await readFile(
-    join(destination, 'node_modules/@aicayzer/inkkit/package.json'),
+    join(destination, 'node_modules/@withmarfa/inkkit/package.json'),
     'utf8',
   ),
 )

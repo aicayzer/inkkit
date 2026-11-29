@@ -47,4 +47,7 @@ jobs:
           node --version
           npm --version
           version="${GITHUB_REF_NAME#v}"
-          npm publish "./release/$version/aicayzer-inkkit-$version.tgz" --access public --provenance
+          # npm refuses a prerelease without a dist-tag; keep it off latest.
+          dist_tag=latest
+          case "$version" in *-*) dist_tag=next ;; esac
+          npm publish "./release/$version/withmarfa-inkkit-$version.tgz" --access public --provenance --tag "$dist_tag"

@@ -1,6 +1,6 @@
 import { withHistoryClock } from './history-clock.mjs'
-import { InkKitEditor, InkKitError } from '@aicayzer/inkkit'
-import '@aicayzer/inkkit/style.css'
+import { InkKitEditor, InkKitError } from '@withmarfa/inkkit'
+import '@withmarfa/inkkit/style.css'
 import {
   ControlledImages,
   ControlledFiles,

@@ -89,7 +89,7 @@ The source fixture has 10,000 Unicode paragraphs, 478,888 UTF-8 bytes and CRLF e
 | redo  |  11.5 (11.1–24.5) |     11.2 (11–24.2) |      38 (37–41) |       38 (37–40) |       60.5 (38–62) |        60.5 (37–63) |
 | paste |  12.4 (12.1–26.4) |   12.5 (12.3–12.6) |      38 (38–40) |       41 (37–42) |         63 (40–64) |        62.5 (38–64) |
 
-**The under-35 ms criterion in [#206](https://github.com/aicayzer/inkkit/issues/206) remains unmet in WebKit and native WKWebView on this fixture.** Native ranges overlap, and this work demonstrates no source-typing improvement. Correctness passes do not satisfy the latency criterion.
+**The under-35 ms criterion in [#206](https://github.com/withmarfa/inkkit/issues/206) remains unmet in WebKit and native WKWebView on this fixture.** Native ranges overlap, and this work demonstrates no source-typing improvement. Correctness passes do not satisfy the latency criterion.
 
 A separate listener-free textarea diagnostic reproduced the native delay. Intercepting insertion with `setRangeText()`, disabling wrapping, layout containment and disabling spelling/correction did not meet the target. Resetting the textarea during input was slower when its full cost was included. A five-second `sample PID 5 1 -file OUTPUT` capture during repeated trusted input placed most sampled insertion work in WebCore's insertion/layout stack. These diagnostics support further engine-level investigation; none is shipped as a workaround.
 
@@ -123,7 +123,7 @@ A separate five-context loading probe per mode and engine recorded 202 navigatio
 
 The separate long-note scaling case passed in both modes and both engines. Built mode also passed the nine changed accessibility/style cases in each engine. The intentional-failure configuration exited non-zero in both engines with the expected assertion, fixture observations, screenshot and trace. These expected failures are kept separate from passing evidence.
 
-The ranges do not overlap within either engine, supporting the built fixture for this workload. Three observations per mode do not establish tail latency or complete-suite savings. CI adopts the built fixture while keeping check names, sharding, engine rules and retries unchanged. [The audit pull request](https://github.com/aicayzer/inkkit/pull/423) records a separate same-workload hosted comparison; these local results do not establish a hosted improvement. The final complete browser suites and native checks remain release-candidate gates.
+The ranges do not overlap within either engine, supporting the built fixture for this workload. Three observations per mode do not establish tail latency or complete-suite savings. CI adopts the built fixture while keeping check names, sharding, engine rules and retries unchanged. [The audit pull request](https://github.com/withmarfa/inkkit/pull/423) records a separate same-workload hosted comparison; these local results do not establish a hosted improvement. The final complete browser suites and native checks remain release-candidate gates.
 
 ## Long-note work, 27 October 2026
 

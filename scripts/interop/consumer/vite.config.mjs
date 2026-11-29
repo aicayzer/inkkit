@@ -12,7 +12,9 @@ export default defineConfig({
           if (chunk.type !== 'chunk') continue
           for (const [id, module] of Object.entries(chunk.modules)) {
             // Inkkit bundles lowlight and highlight.js into its highlight chunk.
-            const group = /@aicayzer\/inkkit\/dist\/chunks\/highlight-/.test(id)
+            const group = /@withmarfa\/inkkit\/dist\/chunks\/highlight-/.test(
+              id,
+            )
               ? 'highlighting'
               : 'other'
             sizes[group] = (sizes[group] ?? 0) + module.renderedLength
@@ -33,8 +35,8 @@ export default defineConfig({
       process.env.INKKIT_CONSUMER_ENTRY === 'core'
         ? [
             {
-              find: /^@aicayzer\/inkkit$/,
-              replacement: '@aicayzer/inkkit/core',
+              find: /^@withmarfa\/inkkit$/,
+              replacement: '@withmarfa/inkkit/core',
             },
           ]
         : [],
