@@ -54,9 +54,9 @@ If a snapshot throws, **write nothing** and don't count the document as saved or
 
 ## What an edit rewrites
 
-InkKit never regenerates your document. An unedited document saves byte for byte, and an edit rewrites only the blocks it touches, so a file doesn't churn in version control because someone opened it.
+An unedited document saves byte for byte, and an edit rewrites only the blocks it touches, so a file doesn't churn in version control because someone opened it.
 
-Load this document, written with a setext heading, `__` and `*` bullets:
+Load this document, written with a setext heading, `__` bold and `*` bullets:
 
 ```md
 Project notes
@@ -104,4 +104,4 @@ const unsaved = (snapshot: DocumentVersion) =>
   snapshot.generation !== onDisk.generation || snapshot.revision !== onDisk.revision
 ```
 
-`setEditable(false)` stops every edit; selection, copy, find, snapshots and loads still work, and edit calls throw `read-only`.
+When your app can't write the file, call `setEditable(false)`, so the person can't make edits you would lose. Snapshots, loads, selection and find still work.
