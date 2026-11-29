@@ -2105,7 +2105,9 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
   }
 
   /** Runs a table command and returns whether it applied. False in source and TXT modes, outside a
-   *  table for commands that need one, and at a boundary a move can't cross. */
+   *  table for commands that need one, inside a table for `insert`, for `addRowBefore` and
+   *  `deleteRow` when the selection reaches the header row, and at a boundary a move can't cross.
+   *  `commandState` reports the same answer. */
   table(
     command: TableCommand,
     options?: TableOptions,
