@@ -1,5 +1,4 @@
 import { ctxOf } from './editor-access'
-import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { editorViewCtx } from '@milkdown/kit/core'
 import { TextSelection } from '@milkdown/kit/prose/state'
@@ -612,14 +611,8 @@ test('insertImages and insertPaths take a client point', () =>
     { images },
   ))
 
-test('ShortcutName lists every binding, as the API reference documents them', () => {
+test('ShortcutName lists every binding once', () => {
   const names: readonly ShortcutName[] = shortcutNames
-  const reference = readFileSync('docs/reference/appearance.mdx', 'utf8')
-  const section = reference.slice(reference.indexOf('\n## Shortcuts\n'))
-  const documented = new Set(
-    [...section.matchAll(/`([a-z][A-Za-z0-9]*)`/g)].map((match) => match[1]),
-  )
-  for (const name of names) expect(documented, name).toContain(name)
   expect(new Set(names).size).toBe(names.length)
   expect(names).toContain('tableSortRows')
   expect(names).not.toContain('link')

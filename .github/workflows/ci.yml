@@ -69,8 +69,6 @@ jobs:
         if: ${{ needs.changes.outputs.editor == 'true' }}
       - run: pnpm build
         if: ${{ needs.changes.outputs.editor == 'true' }}
-      - run: pnpm test:docs
-        if: ${{ needs.changes.outputs.editor == 'true' }}
       - run: pnpm test:package
         env:
           INKKIT_PACKAGE_ENGINES: ${{ github.event_name == 'pull_request' && 'chromium' || 'chromium,webkit' }}
@@ -168,8 +166,8 @@ jobs:
           path: _local/playwright/
           retention-days: 7
 
-  # The playground and docs demo specs: they run when playground, demo or
-  # preset files change, not with the engine suite.
+  # The playground specs: they run when playground or preset files change, not
+  # with the engine suite.
   browser-playground:
     needs: changes
     if: ${{ needs.changes.outputs.playground == 'true' }}
@@ -194,18 +192,22 @@ jobs:
           path: _local/playwright/
           retention-days: 7
 
-  docs:
+  # The documentation site's reference check and code samples, against the
+  # package this pull request builds.
+  site:
     needs: changes
     if: ${{ needs.changes.outputs.site == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26'
-      - run: npx --yes mint@4.2.1125 validate
-        working-directory: docs
+      - run: npm install --global pnpm@11.0.9
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test:docs
 
   # Tests the InkKitRTF Swift package. A change that does not touch the package,
   # its fixtures or this workflow skips the job. Tags run it, and the release
@@ -238,7 +240,7 @@ jobs:
         browser-chromium,
         browser-webkit,
         browser-playground,
-        docs,
+        site,
         swift,
       ]
     if: ${{ always() }}

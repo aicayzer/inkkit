@@ -70,19 +70,20 @@ function declarationText(node) {
     cursor = member.end
   }
   text += full.slice(cursor, node.end)
-  return text
-    .replace(/^export (declare )?/, '')
-    .replace(/\n\s*\n/g, '\n')
+  return text.replace(/^export (declare )?/, '').replace(/\n\s*\n/g, '\n')
 }
 
 function load() {
   const api = new API({ cwd: root })
-  const config = resolve(root, 'scripts/api-docs/tsconfig.json')
+  const config = resolve(site, 'scripts/api-tsconfig.json')
   const snapshot = api.updateSnapshot({ openProjects: [config] })
   try {
     const project = snapshot.getProject(config)
-    const source = project.program.getSourceFile(resolve(root, 'dist/index.d.ts'))
-    if (!source) throw new Error('Run `pnpm build` first: dist/index.d.ts is missing.')
+    const source = project.program.getSourceFile(
+      resolve(root, 'dist/index.d.ts'),
+    )
+    if (!source)
+      throw new Error('Run `pnpm build` first: dist/index.d.ts is missing.')
     const exports = project.checker.getExportsOfModule(
       project.checker.getSymbolAtLocation(source),
     )
@@ -125,7 +126,8 @@ function problems(entries) {
     if (!entry.doc) found.push(`${entry.name} has no doc comment`)
     if (fullyDocumented.has(entry.name))
       for (const member of entry.members)
-        if (!member.doc) found.push(`${entry.name}.${member.name} has no doc comment`)
+        if (!member.doc)
+          found.push(`${entry.name}.${member.name} has no doc comment`)
   }
   const closedLists = [
     ['editorErrorCodes', 'content/docs/reference/errors.mdx'],
@@ -137,7 +139,8 @@ function problems(entries) {
     if (!body) throw new Error(`src/types.ts has no ${list}`)
     const text = readFileSync(resolve(site, page), 'utf8')
     for (const [, code] of body.matchAll(/'([^']+)'/g))
-      if (!text.includes(`\`${code}\``)) found.push(`${page} leaves out \`${code}\``)
+      if (!text.includes(`\`${code}\``))
+        found.push(`${page} leaves out \`${code}\``)
   }
   return found
 }
@@ -148,7 +151,9 @@ function editorPage(entries) {
   const editor = entries.find((entry) => entry.name === 'InkKitEditor')
   const parts = [`## InkKitEditor\n\n${editor.doc}`]
   for (const member of editor.members)
-    parts.push(`### ${member.name}\n\n${fence(member.code)}\n\n${member.doc ?? ''}`.trim())
+    parts.push(
+      `### ${member.name}\n\n${fence(member.code)}\n\n${member.doc ?? ''}`.trim(),
+    )
   for (const name of ['EditorOptions', 'EditorEvents']) {
     const entry = entries.find((e) => e.name === name)
     parts.push(`## ${name}\n\n${entry.doc}\n\n${fence(entry.code)}`)
@@ -190,13 +195,19 @@ function tokensTable() {
       for (; i < css.length && depth; i++)
         if (css[i] === '(') depth++
         else if (css[i] === ')') depth--
-      fallback = css.slice(start, i - 1).replace(/\s+/g, ' ').trim()
+      fallback = css
+        .slice(start, i - 1)
+        .replace(/\s+/g, ' ')
+        .trim()
     }
     tokens.set(name, fallback)
   }
   // A fallback to a private `--_inkkit-*` value shows that value, which is what a host sees.
   const privateValue = (name) =>
-    css.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1].replace(/\s+/g, ' ').trim()
+    css
+      .match(new RegExp(`${name}:\\s*([^;]+);`))?.[1]
+      .replace(/\s+/g, ' ')
+      .trim()
   const resolvePrivate = (value, depth = 0) =>
     depth > 3
       ? value

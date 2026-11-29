@@ -13,4 +13,4 @@ These PNGs preserve the supplied artwork and its transparency. They are raster e
 
 ## Documentation styling
 
-Use the graphite palette for navigation, links and highlights: `#505050` on light backgrounds and `#D4D4D4` on dark backgrounds. Use neutral greys for supporting content. Keep Mintlify’s native corners, cards, spacing, typography and semantic callout colours; the palette preview is not a component specification. Warning and error colours convey meaning rather than branding.
+Use the graphite palette for navigation, links and highlights: `#505050` on light backgrounds and `#D4D4D4` on dark backgrounds. Use neutral greys for supporting content. The documentation site takes its corners, cards, spacing, typography and callout colours from DocsKit; the palette preview is not a component specification. Warning and error colours convey meaning rather than branding.

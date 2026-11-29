@@ -8,12 +8,12 @@ Checks, CI lanes and releases are in [development](docs/maintainers/development.
 
 InkKit owns what happens to the document inside the editor root:
 
-- Markdown parsing, the supported dialect and source preservation ([preservation](docs/concepts/preservation.mdx), [Markdown support](docs/concepts/markdown.mdx)).
+- Markdown parsing, the supported dialect and source preservation ([preservation](site/content/docs/concepts/preservation.mdx), [Markdown support](site/content/docs/concepts/markdown.mdx)).
 - Editing behavior in formatted, source and TXT modes: formatting, tables, footnotes, references, callouts, comments, image placement, find and replace, undo history, and the composition, generation and read-only guards.
 - Paste and drop import and its safety: web HTML, spreadsheets, plain text and link schemes.
 - What it draws: code highlighting, diagram validation and Pele previews, file and media cards, and their labels, focus and keyboard access.
 - Portable output: clipboard text, HTML and Markdown, and printable HTML with embedded assets.
-- The public facade in `src/core.ts`: exports, events, adapter interfaces, `InkKitError` codes, labels and `--inkkit-*` tokens, each documented in [the API reference](docs/reference/).
+- The public facade in `src/core.ts`: exports, events, adapter interfaces, `InkKitError` codes, labels and `--inkkit-*` tokens. Their doc comments are the API reference, which the site generates.
 
 The host owns everything outside the editor root, and anything that needs storage, the platform or a product decision:
 
@@ -40,11 +40,11 @@ Choose checks from the changed behavior with the table in [bounded verification]
 
 ## Conventions
 
-- Public-facing prose uses **InkKit**. Keep package names and API identifiers such as `InkKitEditor` and `InkKitError` unchanged. Use the [brand assets and palette](docs/images/brand/README.md) and keep Mintlify's native component styling.
-- `docs/` is the Mintlify site, configured by `docs/docs.json`. Maintainer guides live in `docs/maintainers/`, which `docs/.mintignore` keeps off the site. Give each fact one page and link to it from others.
+- Public-facing prose uses **InkKit**. Keep package names and API identifiers such as `InkKitEditor` and `InkKitError` unchanged. Use the [brand assets and palette](docs/images/brand/README.md).
+- `site/` is the documentation site at inkkit.withmarfa.com, written for agents first; its pages are in `site/content/docs/` and follow the [Marfa docs style guide](https://github.com/withmarfa/docs/blob/main/STYLE.md). Maintainer guides live in `docs/maintainers/` and release notes in `docs/releases/`. Give each fact one page and link to it from others.
 - Repository prose follows the Google developer documentation style guide. Code comments explain reasons or constraints the code cannot show.
 - A behavior change needs a regression test that fails without it, through the public facade, including failure and untidy input: CRLF, unusual list markers, Unicode, composition, stale generations.
-- A public API change updates `docs/reference/`, and any concept or guide page that describes it, in the same pull request. `pnpm test:docs` fails when the reference leaves out an export, member, option, event or label.
+- A public API change updates its doc comments, and any site page that describes it, in the same pull request. `pnpm test:docs` fails when an export or a member a host calls or implements has no doc comment, when the Errors or Formats page leaves out a code, or when a sample stops type-checking.
 - A performance claim cites a measurement: command, machine, document and before and after medians. Record lasting results in `docs/maintainers/performance.md`.
 - Use feature branches and scoped Conventional Commits, and preserve unrelated changes. `main` takes squash-merged pull requests with passing CI and resolved conversations.
 - CI uses GitHub-hosted runners only, because the repository is public.
@@ -71,7 +71,7 @@ Report problems that a host or a person would meet: changed source, unsafe impor
 ### Boundary and public API
 
 - Flag app names, storage paths, network access, `window.webkit` or a private display URL in `src/` or in exported output. Flag an import of `pele` or `dompurify` reachable from `src/core.ts`.
-- Flag a change to the exports, options, adapter types, events, error codes, labels or tokens without the matching change in `docs/reference/`, and a removal or rename without migration notes for current hosts.
+- Flag a change to the exports, options, adapter types, events, error codes, labels or tokens without matching doc comments and site pages, and a removal or rename without migration notes for current hosts.
 - Flag a new failure reported to the host as a plain `Error` instead of an `InkKitError` code.
 
 ### Evidence

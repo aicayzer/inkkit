@@ -2,7 +2,13 @@
 // stops compiling fails CI. Each sample is its own module, after a prelude that declares the
 // app-side names samples lean on (the editor, the generation, the app's own storage functions).
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 
 const site = resolve(import.meta.dirname, '..')
@@ -46,7 +52,9 @@ const files = []
 for (const page of pages(resolve(site, 'content/docs'))) {
   const source = readFileSync(page, 'utf8')
   let index = 0
-  for (const [, info, code] of source.matchAll(/^```ts\b([^\n]*)\n([\s\S]*?)^```$/gm)) {
+  for (const [, info, code] of source.matchAll(
+    /^```ts\b([^\n]*)\n([\s\S]*?)^```$/gm,
+  )) {
     if (info.includes('vite.config')) continue // needs the host's own Vite plugins
     const name = `${relative(site, page).replace(/[/.]/g, '_')}_${index++}.ts`
     writeFileSync(join(work, name), `${code}\nexport {}\n`)
@@ -76,7 +84,9 @@ writeFileSync(
 )
 writeFileSync(join(work, 'css.d.ts'), 'export {}\n')
 try {
-  execFileSync(join(root, 'node_modules/.bin/tsc'), ['-p', work], { stdio: 'inherit' })
+  execFileSync(join(root, 'node_modules/.bin/tsc'), ['-p', work], {
+    stdio: 'inherit',
+  })
   console.log(`${files.length} samples type-check.`)
 } catch {
   process.exitCode = 1
