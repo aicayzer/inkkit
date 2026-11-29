@@ -1,9 +1,11 @@
 ---
 title: Compatibility
-description: The browser engines InkKit runs in, the package's two entries, and the licenses your app ships with it.
+description: Check that InkKit runs where your app runs, and choose between the full and core entries, before you ship.
 job: A developer checks that InkKit runs where their app runs.
 kind: reference
 ---
+
+InkKit runs in current WebKit and Chromium. It is ES modules only, and a bundler must load it.
 
 ## Browser engines
 
@@ -15,21 +17,27 @@ kind: reference
 
 CI runs every editor change in Playwright's Chromium and WebKit. Playwright's WebKit isn't `WKWebView`, so test your app's own web view.
 
-## Package
+## Choose an entry
 
-- **ES modules only,** targeting ES2022. Import it through a bundler; `require()` can't load it.
+Both entries export the same API. Import from one of them throughout your app.
+
+| Entry | What it holds | Size |
+| --- | --- | --- |
+| `@withmarfa/inkkit` | The editor, with offline previews of Mermaid diagrams through Pele, sanitized by DOMPurify. | About 1 MB more than `core` |
+| `@withmarfa/inkkit/core` | The editor without Pele or DOMPurify. Mermaid blocks stay editable source. | Smallest |
+
+```ts
+import { InkKitEditor } from '@withmarfa/inkkit/core'
+```
+
+`rendering.diagramPreview: false` hides previews in the full entry without removing the code.
+
+## Package format
+
+- **ES modules only,** targeting ES2022. `require()` can't load it.
 - **Exported paths:** `@withmarfa/inkkit`, `@withmarfa/inkkit/core`, `@withmarfa/inkkit/style.css` and the themes under `@withmarfa/inkkit/themes/`.
 - **Every runtime dependency is bundled,** so your own dependency audit doesn't see them.
 - **The page must declare UTF-8,** such as with `<meta charset="utf-8">`. Without it, WebKit can read a single-file page as Latin-1 and the script doesn't load.
-
-## Two entries
-
-| Entry | What it holds |
-| --- | --- |
-| `@withmarfa/inkkit` | The editor, with offline previews of Mermaid diagrams through Pele, sanitized by DOMPurify. |
-| `@withmarfa/inkkit/core` | The same exports without Pele or DOMPurify. Mermaid blocks stay editable source. |
-
-Import from one entry throughout your app. Pele and DOMPurify add about 1 MB to the page, and `rendering.diagramPreview: false` hides previews without removing them.
 
 ## License notices
 

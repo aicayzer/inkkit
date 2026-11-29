@@ -5,6 +5,6 @@ job: A host developer looks up an editor member, option or event.
 kind: reference
 ---
 
-For `expectedGeneration`, see [Documents and saving](/concepts/documents).
+Members come first, in the order the source declares them, with no alphabetical order. After them, `EditorOptions` lists what you pass to `mount` as options and `EditorEvents` lists its handlers. A member that takes `expectedGeneration` is explained in [Documents and saving](/concepts/documents), and every failure one throws is in [Errors](/reference/errors).
 
 <include cwd>generated/reference/editor.md</include>

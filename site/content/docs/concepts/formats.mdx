@@ -1,11 +1,11 @@
 ---
 title: Formats
-description: InkKit edits Markdown, plain text and rich text. What each format promises when it saves, and what a conversion loses.
+description: InkKit edits Markdown, plain text and rich text. What saving each one keeps, and what converting between them loses.
 job: A developer chooses which document formats their editor opens.
 kind: concept
 ---
 
-The `formats` option lists the formats an editor opens, from `md`, `txt` and `rtf`. It defaults to `['md', 'txt']`, and loading an unlisted format throws `invalid-argument`. `editor.formats` reports each with its `promise`, what saving keeps:
+Each format makes a promise about what saving keeps. The `formats` option picks which ones an editor opens, from `md`, `txt` and `rtf`. It defaults to `['md', 'txt']`, and loading an unlisted format throws `invalid-argument`.
 
 | Format | Editing | Promise |
 | --- | --- | --- |
@@ -13,19 +13,54 @@ The `formats` option lists the formats an editor opens, from `md`, `txt` and `rt
 | `txt` | Source mode only, with no Markdown | `exact` |
 | `rtf` | Formatted mode only | `structure`: structure and marks stay; fonts, colors and sizes take InkKit's style. |
 
+`editor.formats` reports the formats you mounted, each with its `promise`.
+
 ## Rich text
 
-InkKit never reads or writes RTF itself. Your app converts the file to a `RichTextDocument`, a JSON tree of paragraphs, lists, simple tables and inline marks, and loads it with `format: 'rtf'` and `document` in place of `text`. Its snapshot returns the edited `document` to convert back.
+InkKit never reads or writes RTF. Your app converts the file to a `RichTextDocument`, a JSON tree of paragraphs, lists, simple tables and inline marks. Load it with `format: 'rtf'` and `document` in place of `text`. The snapshot returns the edited `document` for you to convert back.
 
 On Apple platforms, the `InkKitRTF` Swift package in this repository does both conversions with `RTFConverter`. Use the same version as the npm package you bundle. It refuses what it can't hold, such as pictures, merged cells, footnotes and, on iOS, any table, rather than dropping it.
 
-An RTF document has no headings, code, quotes, tasks, images or footnotes: those commands are unavailable, and typed Markdown stays text.
+An RTF document has no headings, code, quotes, tasks, images or footnotes. Those commands are unavailable, and typed Markdown stays text.
 
-## Conversion
+## Convert between formats
 
-`convertDocument(format)` returns the loaded document converted between Markdown and RTF, and changes nothing. The result has `lost`, a list of what the conversion couldn't keep and how many times. `format` must be one the editor offers. It throws what `snapshot()` throws, and `invalid-argument` for any pair other than Markdown and RTF, except that the same format returns a copy. Your app converts TXT.
+`convertDocument(format)` returns the loaded document as Markdown or RTF and changes nothing. Load the result as a new generation:
 
-Load the result as a new generation, and tell the person before you save over the original.
+```ts
+import { InkKitEditor } from '@withmarfa/inkkit'
+
+const rtfEditor = await InkKitEditor.mount(
+  root,
+  { changed: scheduleSave },
+  { formats: ['md', 'rtf'] },
+)
+await rtfEditor.loadDocument({
+  documentId: 'note',
+  generation,
+  format: 'md',
+  text,
+})
+
+const converted = rtfEditor.convertDocument('rtf')
+if (converted.format === 'rtf') {
+  console.log(converted.lost) // [{ code: 'heading', count: 2 }]
+  await rtfEditor.loadDocument({
+    documentId: 'note',
+    generation: generation + 1,
+    format: 'rtf',
+    document: converted.document,
+  })
+}
+```
+
+**Tell the person what was lost before you save over the original.** The `lost` list names each kind of content the conversion couldn't keep, with how many places lost it.
+
+`format` must be one the editor offers. The call throws what `snapshot()` throws. It throws `invalid-argument` for any pair other than Markdown and RTF, except that the same format returns a copy with nothing lost. Your app converts TXT.
+
+### What a conversion loses
+
+Each `code` in `lost` is one of these:
 
 | Code | What happens to it |
 | --- | --- |

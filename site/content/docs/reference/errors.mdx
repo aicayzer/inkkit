@@ -7,6 +7,33 @@ kind: reference
 
 Every failure is an `InkKitError`. Branch on its `code`, never its `message`, which is for logs. When the failure started outside InkKit, such as in an adapter, the original error is its `cause`.
 
+## Handle an error
+
+Most codes need one of three responses: retry later, drop the work, or log and fix your code. This save handles all three:
+
+```ts
+import { InkKitError } from '@withmarfa/inkkit'
+
+function save(): string | undefined {
+  try {
+    return editor.snapshot(generation).text
+  } catch (error) {
+    if (!(error instanceof InkKitError)) throw error
+    switch (error.code) {
+      case 'composition':
+      case 'operation-pending':
+        scheduleSave() // Retry later.
+        break
+      case 'stale-document':
+      case 'destroyed':
+        break // Another load or editor replaced this one. Drop the save.
+      default:
+        console.error(error.code, error.message, error.cause) // Fix the call or the adapter.
+    }
+  }
+}
+```
+
 ## How errors arrive
 
 - **A synchronous call throws; an asynchronous one rejects.** Either way, the call changed nothing, except for `internal`. `destroy` never rejects.

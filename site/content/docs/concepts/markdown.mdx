@@ -1,31 +1,46 @@
 ---
 title: Markdown support
-description: Which Markdown InkKit draws as formatted text, and which it keeps as editable source.
+description: Which Markdown InkKit draws as formatted text, which needs an adapter or an option, and which stays editable source.
 job: A developer checks how InkKit shows each kind of Markdown their documents hold.
 kind: reference
 ---
 
-Formatted mode draws CommonMark, GitHub Flavored Markdown and a few common extensions. Anything else stays in the document as editable literal source.
+Formatted mode draws CommonMark, GitHub Flavored Markdown and a few common extensions. Syntax InkKit doesn't draw stays in the document as editable literal source, and saves exactly as written.
 
-## What InkKit draws
+In this Markdown, the first line is drawn as formatted text and the HTML block stays source:
 
-| Markdown | In formatted mode |
+```md
+Press ==Save== when the <u>draft</u> is ready.
+
+<details><summary>Notes</summary>Raw HTML block</details>
+```
+
+## Always formatted
+
+| Markdown | Notes |
 | --- | --- |
-| Headings, paragraphs, emphasis, inline code, lists, quotes, rules, tables, task lists, strikethrough | Formatted |
-| Links, reference links and autolinks, including bare URLs | Formatted |
-| Code blocks | Formatted, with syntax highlighting |
-| Footnotes `[^1]` | Formatted. A reference with no definition keeps its block literal. |
-| Callouts `> [!NOTE]` | Formatted for any type name, with an optional title and `+` or `-` to fold. A title keeps inline formatting and links; one holding a footnote reference, HTML, an image, a reference link or a comment keeps the callout literal. |
-| Highlight `==text==` | Formatted |
-| `<u>`, `<sup>`, `<sub>` | Formatted when written exactly, in lowercase with no attributes |
-| Comments `<!-- -->` and `%% %%` | Hidden until `setCommentsVisible(true)` |
-| Mermaid code blocks | Source with an offline preview, from the main entry only |
-| Images `![alt](path)` | With an `images` or `files` [adapter](/guides/storage) |
-| Wiki links `[[Note]]` | With a `wikiLinks` [adapter](/guides/storage) |
-| Embeds `![[file.png]]` | With a `files` [adapter](/guides/storage) |
-| Front matter | Literal, or a list of properties with `display.frontMatter: 'properties'` |
+| Headings, paragraphs, emphasis, inline code, lists, quotes, rules, tables, task lists, strikethrough | Formatted. |
+| Links, reference links and autolinks | Bare URLs too. |
+| Code blocks | With syntax highlighting. |
+| Footnotes `[^1]` | A reference with no definition keeps its block literal. |
+| Highlight `==text==` | Formatted. |
+| `<u>`, `<sup>`, `<sub>` | Only when written exactly, in lowercase with no attributes. |
+| Callouts `> [!NOTE]` | Any type name, with an optional title and `+` or `-` to fold. A title keeps inline formatting and links. A title holding a footnote reference, HTML, an image, a reference link or a comment keeps the callout literal. |
 
-## What stays literal
+## Formatted with an option or adapter
+
+| Markdown | What it needs |
+| --- | --- |
+| Images `![alt](path)` | An `images` or `files` [adapter](/guides/storage) |
+| Wiki links `[[Note]]` | A `wikiLinks` [adapter](/guides/storage) |
+| Embeds `![[file.png]]` | A `files` [adapter](/guides/storage) |
+| Comments `<!-- -->` and `%% %%` | Hidden until you call `setCommentsVisible(true)` ([editor reference](/reference/editor)) |
+| Front matter | Literal source, or a list of properties with `display.frontMatter: 'properties'` ([types](/reference/types)) |
+| Mermaid code blocks | Source with an offline preview, from the main entry only |
+
+Without the adapter or option, the Markdown stays literal and saves unchanged.
+
+## Stays literal
 
 - **HTML blocks** and HTML in a table cell keep their block literal. Inline HTML shows as its source inside formatted text. InkKit never runs HTML and saves it as written, so an app that shows notes as HTML elsewhere must sanitize it.
 - **Math and emoji codes,** such as `$x^2$` and `:smile:`, are plain text.

@@ -1,24 +1,52 @@
 ---
 title: InkKit and your app
-description: What InkKit handles inside the editor, what your app builds around it, and what InkKit doesn't do.
+description: What InkKit does inside the editor, what your app builds around it, and what InkKit leaves out.
 job: A developer learns which parts InkKit handles and which their app builds.
 kind: concept
 ---
 
-InkKit owns the document inside the element you give it. Your app owns everything around it.
+InkKit owns the document inside the element you give it. Your app owns everything around it: storage, windows and anything platform specific.
 
-| InkKit | Your app |
+| InkKit does | Your app does, through |
 | --- | --- |
-| Formatted and source editing, with one undo history | Files, saving and sync, through [snapshots](/concepts/documents) |
-| Tables, footnotes, callouts, code highlighting and diagram previews | Image and file storage, through [adapters](/guides/storage) |
-| Safe paste, and copy and print output | The system clipboard and print dialogs, through [events](/guides/clipboard) |
-| Keyboard behavior inside the document | Toolbars, menus, shortcuts and the search field, through [commands](/guides/controls) |
-| Its own text and colors, as defaults | Labels, themes and tokens, through [options](/guides/appearance) |
+| Formatted and source editing with one undo history | Files, saving and sync: [snapshots](/concepts/documents) |
+| Tables, footnotes, callouts, code highlighting and diagram previews | Image and file bytes, references and wiki links: [adapters](/guides/storage) |
+| Safe paste, and copy and print output | The system clipboard and print dialogs: [events](/guides/clipboard) |
+| Keyboard behavior inside the document | Toolbars, menus, shortcuts and the search field: [commands](/guides/controls) |
+| Default text and colors | Labels, themes and tokens: [options](/guides/appearance) |
+
+To place a new need, ask whether two apps would build it the same way without storage or platform knowledge. If so, InkKit handles it. If not, InkKit offers an adapter, event, option or token, and your app decides.
+
+## Where the line falls in code
+
+Each line you pass to `mount` is one place your app takes over:
+
+```ts
+import { InkKitEditor } from '@withmarfa/inkkit'
+
+const editor = await InkKitEditor.mount(
+  root,
+  {
+    changed: scheduleSave, // you decide when and where to write
+    commandStateChanged(state) {
+      undoButton.disabled = !state.commands.undo // you draw the toolbar
+    },
+    openLink: (href) => window.open(href, '_blank', 'noopener'), // you open links
+  },
+  {
+    keymap: { bold: ['Mod-b'] }, // you choose the shortcuts
+    labels: { slashTable: 'Tableau' }, // you translate the editor's text
+  },
+)
+```
+
+Without a handler or adapter, InkKit does nothing for that need. Links don't open, and `![alt](path)` image Markdown stays literal and saves unchanged. The image and file adapters are in [Connect images, files and links](/guides/storage).
 
 ## What InkKit doesn't do
 
-- **Collaboration.** One editor holds one document; there is no real-time editing by several people.
+- **Collaboration.** One editor holds one document, with no real-time editing by several people.
 - **Plugins.** You configure InkKit through options, adapters, labels and tokens. It doesn't load your own ProseMirror plugins or node types.
 - **Framework components.** InkKit mounts into a DOM element, so a React or Vue wrapper is a few lines you write.
+- **Other file formats.** Your app converts RTF to and from a document tree; see [Formats](/concepts/formats).
 
 InkKit is built on [Milkdown](https://milkdown.dev) and [ProseMirror](https://prosemirror.net). The source is on [GitHub](https://github.com/withmarfa/inkkit).
