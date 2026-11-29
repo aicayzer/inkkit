@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { InkKitEditor } from '@withmarfa/inkkit'
 import '@withmarfa/inkkit/style.css'
 import '@withmarfa/inkkit/themes/standard.css'
@@ -32,6 +32,18 @@ const keymap = {
   bulletList: ['Shift-Mod-8'],
   orderedList: ['Shift-Mod-7'],
   taskList: ['Shift-Mod-9'],
+}
+
+function useMediaQuery(query: string) {
+  const [matches, setMatches] = useState(false)
+  useEffect(() => {
+    const list = window.matchMedia(query)
+    const read = () => setMatches(list.matches)
+    read()
+    list.addEventListener('change', read)
+    return () => list.removeEventListener('change', read)
+  }, [query])
+  return matches
 }
 
 function useSiteIsDark() {
@@ -201,13 +213,7 @@ function MarkdownView({
  * A live InkKit editor beside the Markdown it saves. `full` adds the sample
  * picker, the theme and Reset, and fills the window's height.
  */
-export function LiveEditor({
-  full = false,
-  footer,
-}: {
-  full?: boolean
-  footer?: ReactNode
-}) {
+export function LiveEditor({ full = false }: { full?: boolean }) {
   const root = useRef<HTMLDivElement>(null)
   const editor = useRef<InkKitEditor>(null)
   const generation = useRef(0)
@@ -222,19 +228,39 @@ export function LiveEditor({
   const [stamps, setStamps] = useState<ReadonlyMap<number, number>>(new Map())
   const dark = useSiteIsDark()
 
+  // What the reader last saw in the Markdown pane. On a phone only one pane
+  // shows, so the lines an edit rewrote light up when the Markdown pane opens.
+  const seen = useRef('')
+  const markdownVisible = useRef(false)
+
+  function light(text: string) {
+    const stamp = ++flashes.current
+    const next = new Map<number, number>()
+    for (const line of changedLines(seen.current.split('\n'), text.split('\n')))
+      next.set(line, stamp)
+    setStamps(next)
+    seen.current = text
+  }
+
   function show(text: string, flash: boolean) {
-    if (flash) {
-      const stamp = ++flashes.current
-      const next = new Map<number, number>()
-      for (const line of changedLines(lastText.current.split('\n'), text.split('\n')))
-        next.set(line, stamp)
-      setStamps(next)
-    } else {
+    if (!flash) {
       setStamps(new Map())
+      seen.current = text
+    } else if (markdownVisible.current) {
+      light(text)
     }
     lastText.current = text
     setMarkdown(text)
   }
+
+  const sideBySide = useMediaQuery('(min-width: 1024px)')
+  useEffect(() => {
+    const visible = sideBySide || pane === 'markdown'
+    markdownVisible.current = visible
+    if (visible && seen.current !== lastText.current) light(lastText.current)
+    // `light` only reads refs and setters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sideBySide, pane])
 
   function load(next: Sample) {
     const mounted = editor.current
@@ -429,7 +455,9 @@ export function LiveEditor({
               Markdown
             </span>
             {paneSwitch}
-            <CopyButton text={markdown} />
+            <span className="ms-auto">
+              <CopyButton text={markdown} />
+            </span>
           </div>
           <div
             className="min-h-0 flex-1 overflow-y-auto"
@@ -438,7 +466,6 @@ export function LiveEditor({
           </div>
         </section>
       </div>
-      {footer}
     </div>
   )
 }

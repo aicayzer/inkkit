@@ -17,15 +17,10 @@
     --inkkit-padding-inline: 1.75rem;
   }
 }
-/* On the Playground the editor reads like a page: a wider margin and a
-   comfortable measure. */
-.inkkit-live[data-full] {
-  --inkkit-reading-width: 40rem;
-}
-@media (min-width: 1024px) {
+/* On a phone the Playground's editor has no label row above it. */
+@media (max-width: 1023px) {
   .inkkit-live[data-full] {
-    --inkkit-padding-inline: 3rem;
-    --inkkit-padding-top: 1.5rem;
+    --inkkit-padding-top: 1.25rem;
   }
 }
 .inkkit-live > .inkkit-root {
@@ -35,7 +30,7 @@
 
 /* A line the last edit rewrote lights up, then fades. */
 .inkkit-markdown-line[data-changed] {
-  animation: inkkit-line-changed 1.6s ease-out;
+  animation: inkkit-line-changed 2.2s ease-out;
 }
 @keyframes inkkit-line-changed {
   0%,
