@@ -4,8 +4,8 @@ import {
   PluginKey,
   Selection,
   TextSelection,
-  Transaction,
   type StateField,
+  type Transaction,
 } from '@milkdown/kit/prose/state'
 import type { Mark, Node as ProseNode } from '@milkdown/kit/prose/model'
 import { StepMap } from '@milkdown/kit/prose/transform'
@@ -278,13 +278,13 @@ function finishComposition(view: EditorView, composing: Composing): void {
   view.dispatch(tr)
 }
 
-// Whether ProseMirror made the transaction from the composed text, or another plugin
-// appended it to one that did.
-function fromComposition(tr: Transaction): boolean {
-  const root: unknown = tr.getMeta('appendedTransaction')
-  const origin = root instanceof Transaction ? root : tr
-  return origin.getMeta('composition') !== undefined
-}
+/**
+ * Set on a transaction the facade makes for a host call. Such an edit can land between the end
+ * of a composition and its link step, which must then stand down. Every other transaction, such
+ * as ProseMirror reading composed text from the DOM, with or without a composition id, or another
+ * plugin appending to it, still counts as the composed text.
+ */
+export const hostEditKey = new PluginKey<true>('inkkit-host-edit')
 
 // A control chord that nothing handles reaches the page as its ASCII control
 // character (Control-N as U+000E), which the web view would insert as text.
@@ -337,9 +337,8 @@ export function textInputPlugin(): Plugin {
           composing.composition ??= tr.getMeta('composition')
         }
       }
-      // Only edits that ProseMirror made from the composed text move the stamp, so
-      // an edit from anywhere else leaves it behind and finishComposition sees it.
-      if (composing && transactions.every(fromComposition))
+      // A host edit leaves the stamp behind, so finishComposition sees it.
+      if (composing && !transactions.some((tr) => tr.getMeta(hostEditKey)))
         composing.doc = state.doc
       return null
     },

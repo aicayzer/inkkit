@@ -153,6 +153,7 @@ import {
   type OfferedFormat,
 } from './types'
 import type { TextProjection } from './text-ranges'
+import { hostEditKey } from './text-input'
 import { canMoveBlock, carriedBlocks, moveBlockTransaction } from './block-move'
 import { isWrittenEdit, setCommentVisibility } from './comments'
 import type { DisplayState } from './display'
@@ -2284,6 +2285,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     // A call whose edit was refused changes nothing more; it throws when it returns.
     if (this.call?.refusal && tr.docChanged) return
     if (this.refusesHiddenText(view, tr)) return
+    if (this.call && tr.docChanged) tr.setMeta(hostEditKey, true)
     this.document.carry(tr.getMeta(carriedBlocks) ?? [])
     this.suggestions?.beforeTransaction(tr)
     const base = this.suggestionBase ?? view.state
