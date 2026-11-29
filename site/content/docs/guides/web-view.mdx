@@ -1,14 +1,16 @@
 ---
 title: Embed InkKit in a native app's web view
 sidebar_label: Embed in a web view
-description: Bundle InkKit into one offline page and drive it from native code through a small JavaScript bridge, such as in a WKWebView.
+description: Bundle InkKit into one offline page, then drive it from Swift through a small JavaScript bridge in a WKWebView.
 job: A native app developer hosts InkKit in a web view and saves through native code.
 kind: how-to
 ---
 
-You need a bundler that can build one self-contained HTML file. The examples use Vite and a `WKWebView`; the rules apply to any web view.
+InkKit runs inside the web view as one bundled page. A small shim in that page mounts the editor, posts its events to native code and exposes the calls native code makes. The examples use Vite 8 and a `WKWebView`; the rules apply to any bundler and web view.
 
 ## Build one offline page
+
+Vite bundles the shim, InkKit and its stylesheet into one HTML file that makes no network requests:
 
 ```ts title="vite.config.ts"
 import { defineConfig } from 'vite'
@@ -25,11 +27,13 @@ export default defineConfig({
 })
 ```
 
-Declare UTF-8 in the page, as [Compatibility](/compatibility#package) says. A Content Security Policy must allow the inline script and style and `blob:` images. Ship the generated notices with InkKit's own ([Compatibility](/compatibility#license-notices)).
+The page needs three things:
 
-## Write a shim
+- **UTF-8 declared,** as [Compatibility](/compatibility#package-format) says.
+- **A Content Security Policy** that allows the inline script and style, and `blob:` images. Add your custom URL scheme if you serve images through one.
+- **`HOST-THIRD-PARTY-NOTICES.md`,** which `build.license` writes, shipped with InkKit's own notices ([Compatibility](/compatibility#license-notices)).
 
-The shim mounts the editor in the page, posts events to native code and exposes the calls native code makes:
+## Write the shim
 
 ```ts title="shim.ts"
 import { InkKitEditor, InkKitError } from '@withmarfa/inkkit'
@@ -38,9 +42,9 @@ import '@withmarfa/inkkit/style.css'
 const post = (message: object) =>
   (window as any).webkit.messageHandlers.inkkit.postMessage(message)
 
-function reply<T>(call: () => T) {
+async function reply<T>(call: () => T | Promise<T>) {
   try {
-    return { ok: true, value: call() }
+    return { ok: true, value: await call() }
   } catch (error) {
     if (!(error instanceof InkKitError)) throw error
     return { ok: false, code: error.code, message: error.message }
@@ -58,22 +62,15 @@ Object.assign(window, {
   editorBridge: {
     load: (documentId: string, generation: number, text: string) =>
       reply(() => editor.loadDocument({ documentId, generation, format: 'md', text })),
-    snapshot: (generation: number) => reply(() => editor.snapshot(generation).text),
+    snapshot: (generation: number) => reply(() => editor.snapshot(generation)),
     focus: (generation: number) => reply(() => editor.focus(generation)),
+    destroy: () => editor.destroy(),
   },
 })
 post({ type: 'ready' })
 ```
 
-## Follow the bridge rules
-
-- **Wait for `ready`.** `mount` is asynchronous, so native code sends nothing before the shim posts it.
-- **Pass the generation the native side holds** to every call. Increment it natively before each load.
-- **Take the text at the save boundary.** The shim posts only the version from `changed`; native code calls `snapshot` when it writes. If that throws, don't save and keep the document open ([Documents and saving](/concepts/documents)).
-- **Send `code` and `message`, never the error object,** which JSON can't carry.
-- **Await only what returns a promise:** `mount`, `paste`, `clipboardSnapshot`, `printableSnapshot` and `destroy`.
-- **Encode bytes as base64** in both directions. InkKit treats JSON `null` as an omitted argument.
-- **Points and rectangles are CSS pixels** in the web view's client area.
+Add a call to `editorBridge` for each `InkKitEditor` method your app uses, wrapped in `reply`. It awaits asynchronous methods, so a rejection reaches native code as `ok: false` too, and it sends `code` and `message` because the error object doesn't cross the bridge.
 
 ## Call it from Swift
 
@@ -81,19 +78,43 @@ post({ type: 'ready' })
 contentController.add(self, name: "inkkit")
 webView.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
 
+// After the shim posts "ready":
 generation += 1
-let result = try await webView.callAsyncJavaScript(
+let reply = try await webView.callAsyncJavaScript(
   "return window.editorBridge.load(id, generation, text)",
-  arguments: ["id": path, "generation": generation, "text": text],
-  contentWorld: .page)
+  arguments: ["id": documentID, "generation": generation, "text": text],
+  contentWorld: .page) as? [String: Any]
+if reply?["ok"] as? Bool != true {
+  // reply?["code"] is an error code, such as "stale-document".
+}
 ```
 
-At teardown, take a last snapshot, await `destroy()` in the page, then remove the message handler, which the content controller otherwise keeps alive.
+An `InkKitError` arrives as `ok: false`, not as a Swift error. `callAsyncJavaScript` throws only when the script fails some other way.
 
-## Adapters across the bridge
+## Follow the bridge rules
 
-Adapters live in the shim. For an asynchronous call, such as storing a pasted image, register the handler with `addScriptMessageHandler(_:contentWorld:name:)` so `postMessage` returns a promise native code settles. `ImageAdapter.presentation` and `WikiLinkAdapter.resolve` are synchronous: answer in the shim, such as with a custom-scheme URL a `WKURLSchemeHandler` serves.
+- **Wait for `ready`.** `mount` is asynchronous, so native code sends nothing before the shim posts it.
+- **Pass the generation the native side holds** to every call. Increment it natively before each load.
+- **Take the text at the save boundary.** The shim posts only the version from `changed`; native code calls `snapshot` when it writes. The reply's `value` holds the `text` and the `revision` to keep for unsaved-changes tracking ([Documents and saving](/concepts/documents#unsaved-changes-and-read-only)). A reply with `ok: false` has nothing to save: keep the document open, and retry or not by its code ([Errors](/reference/errors)).
+- **Pass rich text as JSON.** For an RTF document, native code sends the `RichTextDocument` as a JSON string, which the shim parses before `loadDocument`, and the shim returns the snapshot's `document` the same way ([Edit plain text and rich text](/guides/formats#convert-rtf-on-apple-platforms)).
+- **Encode bytes as base64** in both directions.
+- **Pass `NSNull()` for an optional argument you leave out.** InkKit treats `null` as omitted wherever a value is optional.
+- **Points and rectangles are CSS pixels** in the web view's client area. If native chrome covers part of the page, tell InkKit with `setViewport({ insets })` so the caret stays in view.
+- **Report your window's activation** with `setHostActive(active)` so InkKit draws the selection as active or inactive. `null` returns to the browser's detection.
+- **At teardown,** take a last snapshot, await `destroy()` in the page, then call `removeScriptMessageHandler(forName:)`. The content controller holds its handlers strongly until you do.
 
-## Native keys and focus
+## Connect adapters
 
-If native code receives keys first, forward them with `insertText(text, generation)` and `keyDown(input, generation)`; a `true` result means InkKit handled the key. A load doesn't focus the editor: call `focus(generation)` when editing should start.
+Adapters belong in the shim, and you pass them to `mount` as options ([Connect storage](/guides/storage)). For an asynchronous call, such as storing a pasted image, register a `WKScriptMessageHandlerWithReply` under its own name with `addScriptMessageHandler(_:contentWorld:name:)`. Its `postMessage` then returns a promise that settles with what your handler replies; a plain `WKScriptMessageHandler` returns nothing to await.
+
+`ImageAdapter.presentation` and `WikiLinkAdapter.resolve` are synchronous, so they can't wait for native code: the shim answers them from what it already holds. For images, return a custom-scheme URL that a `WKURLSchemeHandler` serves.
+
+## Forward native keys and focus
+
+If native code receives keys first, forward them with `insertText(text, generation)` and `keyDown(input, generation)`. A `true` result means InkKit handled the key, so native code must not. A load doesn't focus the editor: call `focus(generation)` when editing should start.
+
+## Next steps
+
+- [Connect storage](/guides/storage) for images, files and wiki links.
+- [Copy, paste and print](/guides/clipboard) to wire the system clipboard and print dialog.
+- [Errors](/reference/errors) for what each `code` in a reply means.

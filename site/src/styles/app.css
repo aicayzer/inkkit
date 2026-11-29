@@ -1,5 +1,12 @@
-@import 'tailwindcss';
-@import 'fumadocs-ui/css/neutral.css';
-@import 'fumadocs-ui/css/preset.css';
+@import '@withmarfa/docs-kit/styles.css';
 
 @source '../../content';
+
+/* The playground's editor scrolls inside its frame on wider screens. On a
+   phone it takes its full height, so only the page scrolls. */
+@media (min-width: 640px) {
+  .inkkit-playground > .inkkit-root {
+    height: 100%;
+    overflow-y: auto;
+  }
+}

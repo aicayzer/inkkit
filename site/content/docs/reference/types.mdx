@@ -1,10 +1,12 @@
 ---
 title: Types
-description: Every other type InkKit exports, as the published type definitions declare them.
+description: Every other type and helper InkKit exports, as the published type definitions declare them.
 job: A host developer looks up a type the editor takes or returns.
 kind: reference
 ---
 
-The `@withmarfa/inkkit/core` entry exports the same names.
+Look up the shape of a value the editor takes or returns: an option or state such as `TextInputPreferences` or `CommandState`, a document input or snapshot, a `RichTextDocument`, an adapter you implement, clipboard and print output, or find, viewport and diagnostic state. The `InkKitError` class and the `normalizeLinkAddress` and `canOpenLink` helpers are here too. `@withmarfa/inkkit` and `@withmarfa/inkkit/core` export the same names.
+
+[InkKitEditor](/reference/editor) holds the members that take and return them, and [Errors](/reference/errors) explains each `EditorErrorCode`.
 
 <include cwd>generated/reference/types.md</include>

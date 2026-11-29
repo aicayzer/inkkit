@@ -215,7 +215,8 @@ export type Block =
   | { type: 'orderedList' }
   | { type: 'taskList' }
 
-/** `source` shows the Markdown or literal text in a textarea. A TXT document is always `source`. */
+/** `source` shows the Markdown or literal text in a textarea. A TXT document is always `source`, and an
+ *  RTF document always `formatted`. */
 export type EditingMode = 'source' | 'formatted'
 const editingModes: readonly EditingMode[] = ['source', 'formatted']
 
@@ -1896,7 +1897,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
   }
 
   /** Switches between formatted and source editing. Returns false when the mode is already set, and
-   *  for TXT. */
+   *  for TXT and RTF, which each have one mode. */
   setEditingMode(mode: EditingMode, expectedGeneration?: number): boolean {
     this.assertAlive()
     expectOneOf(mode, editingModes, 'mode')

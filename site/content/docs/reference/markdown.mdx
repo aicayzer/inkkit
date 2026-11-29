@@ -1,0 +1,92 @@
+---
+title: Markdown support
+description: Which Markdown InkKit draws as formatted text, which needs an adapter or an option, and which stays editable source.
+job: A developer checks how InkKit shows each kind of Markdown their documents hold.
+kind: reference
+---
+
+Look up how formatted mode shows each kind of Markdown, and what a conversion between Markdown and RTF loses. InkKit draws CommonMark, GitHub Flavored Markdown and common extensions. Anything else stays in the document as literal source the person can edit, and saves exactly as written.
+
+Here the first line is formatted, and the HTML block stays source:
+
+```md
+Press ==Save== when the <u>draft</u> is ready.
+
+<details><summary>Notes</summary>Raw HTML block</details>
+```
+
+## Always formatted
+
+Headings, paragraphs, emphasis, strikethrough, highlight `==text==`, inline code, lists, task lists, quotes, rules and tables are formatted, and so are these:
+
+| Markdown | Notes |
+| --- | --- |
+| Links | Reference links, autolinks and bare URLs too. |
+| Code blocks | Highlighted; see [Code languages](#code-languages). |
+| Footnotes `[^1]` | A reference with no definition keeps its block literal. |
+| `<u>`, `<sup>`, `<sub>` | Only when written exactly, in lowercase with no attributes. |
+| Callouts `> [!NOTE]` | Any type name, an optional title with inline formatting and links, and `+` or `-` to fold. A footnote reference, HTML, an image, a reference link or a comment in the title keeps the callout literal. |
+
+## Formatted with an option or adapter
+
+| Markdown | What it needs |
+| --- | --- |
+| Images `![alt](path)` | An `images` or `files` [adapter](/guides/storage) |
+| Wiki links `[[Note]]` | A `wikiLinks` [adapter](/guides/storage) |
+| Embeds `![[file.png]]` | A `files` [adapter](/guides/storage) |
+| Comments `<!-- -->` and `%% %%` | Hidden until you call [`setCommentsVisible(true)`](/reference/editor#setcommentsvisible) |
+| Front matter, YAML `---` or TOML `+++` | `display.frontMatter: 'properties'` shows YAML as a list of properties. TOML, and YAML without it, show as source. |
+| Mermaid code blocks | Source with a preview from the full entry; see [Mermaid diagrams](#mermaid-diagrams) |
+
+Without its adapter, the block that holds an image, wiki link or embed stays literal. Every case saves unchanged.
+
+## HTML
+
+- **HTML blocks,** such as `<details>` or an MDX `<Tip>` component, show as muted monospace source that the person can edit.
+- **Inline HTML** shows as its source inside formatted text and table cells, so `| <kbd>x</kbd> | d |` stays a formatted table.
+- **A tag alone on the line after a list item or quote,** such as the `</Tip>` that closes a component, stays inline source in that paragraph, and the list or quote stays formatted. If the line after the tag continues the paragraph, the list or quote stays literal instead.
+
+InkKit never runs or renders HTML and saves it as written, so an app that shows notes as HTML elsewhere must sanitize it.
+
+## Stays literal
+
+- **Math, emoji codes and block IDs,** such as `$x^2$`, `:smile:` and `^id`, are plain text.
+- **A table row with more cells than its header** keeps the table literal. A `|` inside a code span is the usual cause; write `\|`.
+- **Image references** such as `![alt][id]` keep their block literal, even with an adapter.
+
+## Line breaks
+
+Shift+Enter saves a backslash line break, or `<br />` in a table or heading. A break at the end of a paragraph isn't saved until text follows it.
+
+## Mermaid diagrams
+
+The full `@withmarfa/inkkit` entry previews Mermaid offline with Pele. It draws `flowchart` (or `graph`), `sequenceDiagram`, `classDiagram`, `stateDiagram`, `erDiagram` and `pie` diagrams of up to 30,000 characters and 500 edges. It refuses directives, HTML, links, click handlers, styles and icons: the source stays and the preview says it can't render. The core entry shows every block as source ([Choose an entry](/compatibility#choose-an-entry)).
+
+## Code languages
+
+Highlighting uses highlight.js language names, such as `csharp`, `cpp`, `shell` and `xml` for HTML. An unknown language is kept and shown unhighlighted.
+
+## What a conversion loses
+
+[`convertDocument`](/guides/formats#convert-between-markdown-and-rich-text) lists what it couldn't keep in `lost`, as one `{ code, count }` for each kind of content. The last three codes come from RTF to Markdown, and the rest from Markdown to RTF.
+
+| Code | What happens to it |
+| --- | --- |
+| `heading` | Becomes a bold paragraph. |
+| `code-block`, `diagram` | Become one paragraph per line, in code. |
+| `quote`, `callout` | Their blocks stay without the quote. A callout's title becomes a bold paragraph. |
+| `task` | Becomes a plain list item. |
+| `rule`, `comment`, `image`, `file` | Left out. |
+| `footnote` | The reference becomes `[label]`, and the definition a paragraph that starts with it. |
+| `highlight`, `wiki-link` | Keep their text. |
+| `literal` | Literal Markdown and HTML keep their source as text. |
+| `link` | A link with an empty or invalid address keeps its text. |
+| `table-alignment` | Columns lose their alignment. |
+| `list-start` | A list starting at 0 starts at 1. |
+| `list-item-blocks` | Extra blocks in a list item become lines of its first paragraph. |
+| `list-depth` | Lists deeper than nine levels become lines of the ninth-level item. |
+| `link-underline` | An underline on link text is dropped. |
+| `invalid-character` | U+0000, U+FFFC and lone surrogates become U+FFFD. |
+| `alignment` | RTF to Markdown: paragraph alignment is dropped. |
+| `mark-spaces` | RTF to Markdown: spaces at the edge of an underline, strikethrough or link move outside it. |
+| `empty-line` | RTF to Markdown: a paragraph holding only a line break becomes empty, and empty paragraphs at the end are dropped. |

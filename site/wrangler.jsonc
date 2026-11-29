@@ -6,11 +6,18 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "main": "src/server.ts",
+  // The Worker runs ahead of the static files for every address but the
+  // build's own hashed files and the icon, so it can read `Accept` on a
+  // prerendered page and serve its Markdown copy. It hands every other request
+  // to the files itself (`createWorkerHandler`).
+  //
   // Prerender writes each page as `<path>/index.html`, which
-  // `drop-trailing-slash` answers at `<path>`.
+  // `drop-trailing-slash` answers at `<path>`; the Worker turns the slash form
+  // into a permanent redirect before the files see it.
   "assets": {
     "binding": "ASSETS",
     "html_handling": "drop-trailing-slash",
+    "run_worker_first": ["/*", "!/assets/*", "!/favicon.*"],
   },
   "observability": { "enabled": true },
   "routes": [{ "pattern": "inkkit.withmarfa.com", "custom_domain": true }],

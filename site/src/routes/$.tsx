@@ -1,19 +1,22 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
-import { DocsLayout } from 'fumadocs-ui/layouts/docs'
-import {
-  DocsBody,
-  DocsDescription,
-  DocsPage,
-  DocsTitle,
-} from 'fumadocs-ui/layouts/docs/page'
+import { DocsLayout } from 'fumadocs-ui/layouts/notebook'
+import { DocsBody, DocsPage } from 'fumadocs-ui/layouts/notebook/page'
 import { useFumadocsLoader } from 'fumadocs-core/source/client'
 import browserCollections from 'collections/browser'
 import { Suspense } from 'react'
-import { markdownUrl, source } from '@/lib/source'
-import { baseOptions } from '@/lib/layout'
+import {
+  PageFooter,
+  PageHeader,
+  PageTableOfContents,
+  PageTableOfContentsPopover,
+  fullTitles,
+  pageHead,
+} from '@withmarfa/docs-kit'
+import { slugsToMarkdownPath, source } from '@/lib/source'
+import { DocsHeader, layoutOptions } from '@/components/site'
 import { useMDXComponents } from '@/components/mdx'
-import { appName, siteUrl } from '@/lib/shared'
+import { appName, gitConfig, githubUrl, site } from '@/lib/shared'
 
 export const Route = createFileRoute('/$')({
   component: Page,
@@ -25,32 +28,7 @@ export const Route = createFileRoute('/$')({
     await clientLoader.preload(data.path)
     return data
   },
-  head: ({ loaderData }) => {
-    if (!loaderData) return {}
-    const title =
-      loaderData.url === '/'
-        ? `${appName}: Markdown that stays as written`
-        : `${loaderData.title} | ${appName}`
-    return {
-      meta: [
-        { title },
-        { name: 'description', content: loaderData.description },
-        { property: 'og:title', content: title },
-        { property: 'og:description', content: loaderData.description },
-      ],
-      links: [
-        {
-          rel: 'canonical',
-          href: `${siteUrl}${loaderData.url === '/' ? '' : loaderData.url}`,
-        },
-        {
-          rel: 'alternate',
-          type: 'text/markdown',
-          href: loaderData.markdownUrl,
-        },
-      ],
-    }
-  },
+  head: ({ loaderData }) => pageHead(site, loaderData),
 })
 
 const serverLoader = createServerFn({ method: 'GET' })
@@ -60,20 +38,60 @@ const serverLoader = createServerFn({ method: 'GET' })
     if (!page) throw notFound()
     return {
       title: page.data.title,
+      // The home page's tab title says what InkKit does, not only its name.
+      headTitle:
+        page.url === '/'
+          ? `${appName}: Markdown that stays as written`
+          : undefined,
       description: page.data.description ?? '',
       url: page.url,
       path: page.path,
-      markdownUrl: markdownUrl(page),
+      markdownUrl: slugsToMarkdownPath(page.slugs).url,
+      titles: fullTitles(source.getPages()),
       pageTree: await source.serializePageTree(source.getPageTree()),
     }
   })
 
 const clientLoader = browserCollections.docs.createClientLoader({
-  component({ toc, frontmatter, default: MDX }) {
+  component(
+    { toc, frontmatter, default: MDX },
+    {
+      markdownUrl,
+      path,
+      titles,
+      url,
+    }: {
+      markdownUrl: string
+      path: string
+      titles: Record<string, string>
+      url: string
+    },
+  ) {
+    // The home page opens with its own hero, so it shows no title, lead or contents.
+    const home = url === '/'
+    const entries = home ? [] : toc
     return (
-      <DocsPage toc={toc.length > 1 ? toc : []}>
-        <DocsTitle>{frontmatter.title}</DocsTitle>
-        <DocsDescription>{frontmatter.description}</DocsDescription>
+      <DocsPage
+        toc={entries.length > 1 ? entries : []}
+        breadcrumb={{ enabled: !home }}
+        tableOfContent={{
+          enabled: !home,
+          component: <PageTableOfContents />,
+        }}
+        tableOfContentPopover={{
+          enabled: entries.length > 1,
+          component: <PageTableOfContentsPopover />,
+        }}
+        footer={{ component: <PageFooter className="mt-12" titles={titles} /> }}
+      >
+        {home ? null : (
+          <PageHeader
+            title={frontmatter.title}
+            description={frontmatter.description}
+            markdownUrl={markdownUrl}
+            githubUrl={`${githubUrl}/blob/${gitConfig.branch}/site/content/docs/${path}`}
+          />
+        )}
         <DocsBody>
           <MDX components={useMDXComponents()} />
         </DocsBody>
@@ -83,10 +101,20 @@ const clientLoader = browserCollections.docs.createClientLoader({
 })
 
 function Page() {
-  const { path, pageTree } = useFumadocsLoader(Route.useLoaderData())
+  const data = useFumadocsLoader(Route.useLoaderData())
+  const { path, url, pageTree, markdownUrl, titles } = data
   return (
-    <DocsLayout {...baseOptions()} tree={pageTree}>
-      <Suspense>{clientLoader.useContent(path)}</Suspense>
+    <DocsLayout
+      {...layoutOptions()}
+      nav={{ ...layoutOptions().nav, mode: 'top' }}
+      slots={{ ...layoutOptions().slots, header: DocsHeader }}
+      tree={pageTree}
+      tabMode="navbar"
+      sidebar={{ collapsible: false }}
+    >
+      <Suspense>
+        {clientLoader.useContent(path, { markdownUrl, path, titles, url })}
+      </Suspense>
     </DocsLayout>
   )
 }

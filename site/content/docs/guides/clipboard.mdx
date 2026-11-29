@@ -1,41 +1,85 @@
 ---
 title: Handle copy, paste and print
-description: Connect InkKit to the system clipboard and your app's print dialog, and offer Copy as Markdown and Paste as Plain Text.
+sidebar_label: Copy, paste and print
+description: Write images and diagrams to the system clipboard, read it for paste, offer Copy as Markdown and Paste as Plain Text, and print through your app's dialog.
 job: A host developer wires the clipboard and printing to the editor.
 kind: how-to
 ---
 
-In a web page, InkKit handles copy and paste itself. Your app takes part for images, its own commands and printing.
+Ordinary copy and paste work with no code from you. A copy writes readable text and semantic HTML, never Markdown syntax, and leaves out author comments and private image URLs. You wire copies that hold an image or a diagram, the Copy as Markdown and Paste as Plain Text commands, any paste your app reads itself, and printing.
 
-## Copy
+## Copy images and diagrams
 
-An ordinary copy writes readable text and semantic HTML, never Markdown syntax. Author comments and private image URLs stay out.
+A copy or cut that holds an image or a diagram calls `events.clipboard` with a `ClipboardOutput` instead. Its `html` embeds each picture, and `images` and `diagrams` carry the bytes. Write the system clipboard, then resolve:
 
-When a copy or cut holds an image or a diagram, InkKit writes nothing itself. It calls `events.clipboard` with a `ClipboardOutput`, whose `html` embeds each picture and whose `images` and `diagrams` carry the bytes. Write the system clipboard, then resolve; a cut removes the selection only then. Without the handler, InkKit writes text and HTML only, removes nothing on a cut and reports `clipboard-unavailable`.
+```ts
+import { InkKitEditor } from '@withmarfa/inkkit'
 
-For **Copy as Markdown**, write the `markdown` of `clipboardSnapshot('selection')`, or of `clipboardSnapshot('document')` for the whole file.
+const editor = await InkKitEditor.mount(root, {
+  changed: scheduleSave,
+  async clipboard(content) {
+    await navigator.clipboard.write([
+      new ClipboardItem({
+        'text/plain': new Blob([content.text], { type: 'text/plain' }),
+        'text/html': new Blob([content.html], { type: 'text/html' }),
+      }),
+    ])
+  },
+})
+```
+
+A cut removes the selection only after you resolve. It removes nothing, and `events.error` receives the code, when:
+
+- **An image or a diagram in it can't be exported:** `image-unavailable` or `diagram-unavailable`.
+- **Your handler throws or rejects:** `clipboard-unavailable`. The system clipboard keeps what it held.
+- **You set no handler:** `clipboard-unavailable`. InkKit writes only the selection's text, for a copy too.
+
+## Copy as Markdown
+
+Take a clipboard snapshot of the `'selection'`, or of the `'document'` for the whole file, and write its `markdown`:
+
+```ts
+const { markdown } = await editor.clipboardSnapshot('selection', generation)
+await navigator.clipboard.writeText(markdown)
+```
 
 ## Paste
+
+When your app reads the system clipboard itself, from a Paste menu command or in native code behind a web view, read it once and pass what it holds:
 
 ```ts
 await editor.paste({ text, html, images }, generation)
 ```
 
-Read the system clipboard once and pass what it holds. InkKit picks the route: a spreadsheet becomes a table, web HTML imports only what it can save as shown, images go through `ImageAdapter.importImage`, and plain text is read as Markdown. To paste Markdown source as written, pass `markdown`.
+| The input holds | InkKit inserts |
+| --- | --- |
+| `markdown` | The Markdown source as written. It takes precedence over `text` and `html`. |
+| Spreadsheet cells | A table. |
+| Web HTML | Only what it can save as shown. |
+| Images | Each one stored by `ImageAdapter.importImage`, which [needs an `images` adapter](/guides/storage#show-and-store-images). |
+| Plain text | The text, read as Markdown. |
 
-For **Paste as Plain Text**, call `pasteAsPlainText(text)`, which never formats or links. To make every paste plain, set `textInput: { paste: 'plainText' }`.
+A paste that can't be saved as shown rejects with `preservation` and changes nothing; offer Paste as Plain Text instead. A pasted link keeps its address only if [`format('link')`](/guides/controls#format-and-edit) would accept it, and otherwise stays text.
 
-A paste that can't be saved as shown rejects with `preservation` and changes nothing; offer Paste as Plain Text instead.
+## Paste as Plain Text
 
-Pasted links keep their address only if `format('link')` would accept it, as [Build a toolbar](/guides/controls#format-and-edit) describes. Any other address is kept as text.
+`pasteAsPlainText` inserts text literally, with no formatting or links, and returns whether the document changed:
+
+```ts
+editor.pasteAsPlainText(await navigator.clipboard.readText(), generation)
+```
+
+To make every paste plain, set `textInput: { paste: 'plainText' }`.
 
 ## Print
+
+`printableSnapshot` returns a standalone page with its styles and images embedded, ready for your print or PDF dialog:
 
 ```ts
 const { html, warnings } = await editor.printableSnapshot(generation)
 ```
 
-`html` is a standalone page with its styles and images embedded, ready for your print or PDF dialog. It holds the whole document without comments. An attachment it can only describe, or a diagram it prints as code, adds a `warning`. A missing image rejects with `image-unavailable` rather than print without it.
+The page holds the whole document without comments. An attachment it can only describe, or a diagram it prints as code, adds a warning. Rather than print without a picture, it rejects with `image-unavailable` for a missing image and `diagram-unavailable` for a diagram that renders but can't be drawn as an image.
 
 If your editor element has a fixed height and its own scrolling, reset it for print:
 
@@ -44,3 +88,8 @@ If your editor element has a fixed height and its own scrolling, reset it for pr
   html, body, #editor { height: auto; overflow: visible; }
 }
 ```
+
+## Next steps
+
+- [Connect storage](/guides/storage) so pasted images have somewhere to go.
+- [Build controls](/guides/controls) to put these commands in your menus.

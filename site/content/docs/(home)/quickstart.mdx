@@ -1,0 +1,109 @@
+---
+title: Quickstart
+description: Mount an InkKit editor, load a Markdown note, and save it back to localStorage exactly as written.
+job: A developer mounts an editor, loads a document and saves it safely.
+kind: tutorial
+---
+
+Build a page with an editor that keeps a Markdown note in `localStorage`. You need a web project with a bundler, such as Vite.
+
+<Steps>
+
+### Install the package
+
+Install an exact version, because a minor release before 1.0 can change the API.
+
+```sh title="Terminal"
+npm install --save-exact @withmarfa/inkkit
+```
+
+### Add an element
+
+Give the editor an empty element in a page that declares UTF-8.
+
+```html title="index.html"
+<!doctype html>
+<meta charset="utf-8" />
+<div id="editor"></div>
+<script type="module" src="./main.ts"></script>
+```
+
+### Mount, load and save
+
+Mount the editor, load the stored note, and write the note back after every change.
+
+```ts title="main.ts"
+import { InkKitEditor } from '@withmarfa/inkkit'
+import '@withmarfa/inkkit/style.css'
+
+const editor = await InkKitEditor.mount(
+  document.getElementById('editor')!,
+  { changed: () => localStorage.setItem('note', editor.snapshot(1).text) },
+  { keymap: { bold: ['Mod-b'], italic: ['Mod-i'] } },
+)
+
+editor.loadDocument({
+  documentId: 'note',
+  generation: 1,
+  format: 'md',
+  text: localStorage.getItem('note') ?? '# Hello\n\nStart writing.\n',
+})
+```
+
+| Part | Why it's there |
+| --- | --- |
+| `generation: 1` | Names this load. `snapshot(1)` reads this load and no other. The next load must use a greater number. |
+| `snapshot(1).text` | The note's exact Markdown, which is what you save. |
+| `keymap` | InkKit binds no formatting keys, so without this option Cmd-B and Cmd-I do nothing. `Mod` is Cmd on Apple platforms and Ctrl elsewhere. |
+
+### Retry a save while the editor is busy
+
+While an IME is composing text or an image import is running, `snapshot` throws instead of returning partial text. Add this function to `main.ts` and pass `{ changed: save }` to `mount` instead of the step 3 handler. It tries again every half second until the snapshot succeeds.
+
+```ts title="main.ts"
+import { InkKitError } from '@withmarfa/inkkit'
+
+let retry: ReturnType<typeof setTimeout> | undefined
+
+function save() {
+  clearTimeout(retry)
+  try {
+    localStorage.setItem('note', editor.snapshot(1).text)
+  } catch (error) {
+    if (!(error instanceof InkKitError)) throw error
+    if (error.code === 'composition' || error.code === 'operation-pending')
+      retry = setTimeout(save, 500)
+    else console.error('Not saved:', error.code)
+  }
+}
+```
+
+[Errors](/reference/errors) says what each code means and what to do about it.
+
+</Steps>
+
+## See it work
+
+Run your dev server and type in the editor. Reload the page, and the note comes back as you left it. Select a word and press Cmd-B (Ctrl-B on Windows and Linux) to make it bold.
+
+Now see what sets InkKit apart. In the browser console, store a list written with unusual markers, then reload the page:
+
+```js
+localStorage.setItem('note', '# Hello\n\n*  one\n*  two\n')
+```
+
+Add a word to the heading, such as "there", and read the note back:
+
+```js
+localStorage.getItem('note')
+// '# Hello there\n\n*  one\n*  two\n'
+```
+
+InkKit rewrote only the heading you edited, so the list keeps its `*  ` markers. [Preservation](/concepts/preservation) shows how.
+
+## Next steps
+
+- [Documents and saving](/concepts/documents): generations, switching documents and closing the editor.
+- [Embed in a web view](/guides/web-view) if your app is native.
+- [Connect storage](/guides/storage) for images, files and wiki links.
+- [Build controls](/guides/controls): a toolbar, shortcuts and search.

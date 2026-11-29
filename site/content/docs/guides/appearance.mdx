@@ -1,12 +1,16 @@
 ---
-title: Style and localize the InkKit editor
-sidebar_label: Style and localize the editor
-description: Choose a theme, match your app's colors and dark mode with tokens, and translate the editor's own text.
+title: Style and localize the editor
+sidebar_label: Style and localize
+description: Pick a theme, override --inkkit-* tokens to match your app's fonts, colors and dark mode, and translate the editor's own text with labels.
 job: A host developer makes the editor look and read like their app.
 kind: how-to
 ---
 
+Start with a **theme**, adjust it with **tokens**, and translate the editor's own text with **labels**. Change only what you need.
+
 ## Choose a theme
+
+`style.css` gives the editor a complete look on its own. A theme is a set of token values on top of it: `standard`, `calm` or `essential`, each with light and dark colors. Import the theme and set `data-inkkit-theme` on the editor's element or any ancestor.
 
 ```ts
 import '@withmarfa/inkkit/style.css'
@@ -17,11 +21,15 @@ import '@withmarfa/inkkit/themes/calm.css'
 <div id="editor" data-inkkit-theme="calm"></div>
 ```
 
-The themes are `standard`, `calm` and `essential` (`themes/<name>.css`), each with light and dark colors. Set `data-inkkit-theme` on the editor's element or any ancestor. To let people switch, import all three and change the attribute: the editor stays mounted and keeps its undo history.
+To let people switch, import all three theme files and change the attribute. The editor stays mounted and keeps its undo history.
+
+```ts
+document.getElementById('editor')!.dataset.inkkitTheme = 'essential'
+```
 
 ## Match your app with tokens
 
-InkKit reads only `--inkkit-*` custom properties. Set them where you set the theme:
+Set `--inkkit-*` custom properties on the editor's element:
 
 ```css
 #editor {
@@ -32,21 +40,45 @@ InkKit reads only `--inkkit-*` custom properties. Set them where you set the the
 }
 ```
 
-A theme sets its tokens with no specificity, so your values win. [Tokens](/reference/tokens) lists all of them with their defaults.
+A theme sets its tokens with zero specificity, so yours win without `!important` when you set them on the themed element or inside it. On an ancestor, a token the theme also sets loses to the theme. [Tokens](/reference/tokens) lists every token with its default.
 
-Never style `.ProseMirror`, InkKit's classes or its inner elements: they aren't an API. If you need a look the tokens don't give, [open an issue](https://github.com/withmarfa/inkkit/issues).
+Themes and tokens are the only styling API. Never style `.ProseMirror`, InkKit's classes or its inner elements: they can change in any release. If the tokens can't give you a look you need, [open an issue](https://github.com/withmarfa/inkkit/issues).
 
 ## Follow your app's dark mode
 
-By default the editor follows the system. If your app has its own appearance setting, set `--inkkit-color-scheme` to `light` or `dark`, with the page's `color-scheme`:
+By default the editor follows the system setting, whatever your page's `color-scheme` says. If your app has its own appearance switch, set `--inkkit-color-scheme` for both choices. No theme sets it, so `:root` works:
 
 ```css
+:root[data-theme='light'] {
+  color-scheme: light;
+  --inkkit-color-scheme: light;
+}
 :root[data-theme='dark'] {
   color-scheme: dark;
   --inkkit-color-scheme: dark;
 }
 ```
 
+Every `light-dark()` value in a theme, and in your own tokens, then follows that choice. If you set only `dark`, your light choice still turns dark when the system is dark.
+
 ## Translate the editor's text
 
-Pass `labels` at mount to replace the editor's own text and accessible names, such as `placeholder` and `copyCode`. Labels are fixed once mounted: to change language, save, `destroy()` and mount again. [Labels](/reference/tokens#labels) lists every key with its English default.
+Pass `labels` at mount to replace the editor's own text and accessible names. Give only the keys you change; the rest keep their English default.
+
+```ts
+import { InkKitEditor } from '@withmarfa/inkkit'
+
+const editor = await InkKitEditor.mount(
+  document.getElementById('editor')!,
+  { changed: scheduleSave },
+  { labels: { placeholder: 'Commencez à écrire', copyCode: 'Copier' } },
+)
+```
+
+[Labels](/reference/tokens#labels) lists every key with its default.
+
+Labels are fixed at mount. To change language, save the document, call [`destroy()`](/reference/editor#destroy) and mount again.
+
+## Next steps
+
+- [Build controls](/guides/controls) to draw your own toolbar beside the editor.

@@ -1,0 +1,51 @@
+---
+title: Compatibility
+description: Check that InkKit runs where your app runs, and choose between the full and core entries, before you ship.
+job: A developer checks that InkKit runs where their app runs.
+kind: reference
+---
+
+InkKit runs in WebKit and Chromium releases from 2024 on, as ES modules that a bundler loads.
+
+## Browser engines
+
+| Engine | Oldest version |
+| --- | --- |
+| WebKit: Safari and `WKWebView` | 17.5 (iOS 17.5, macOS 14.5) |
+| Chromium: Chrome, Edge and Android WebView | 123 |
+| Firefox | 125, untested |
+
+CI runs every editor change in Playwright's Chromium and WebKit. Playwright's WebKit isn't `WKWebView`, so test your app's own web view.
+
+## Choose an entry
+
+Both entries export the same API and use the same stylesheet. They differ only in Mermaid diagrams:
+
+| Entry | Mermaid blocks | Added size |
+| --- | --- | --- |
+| `@withmarfa/inkkit` | Show an offline preview, drawn by Pele and sanitized by DOMPurify. | About 1 MB before minification |
+| `@withmarfa/inkkit/core` | Stay editable source. | None |
+
+```ts
+import { InkKitEditor } from '@withmarfa/inkkit/core'
+import '@withmarfa/inkkit/style.css'
+```
+
+Import from one entry throughout your app: if any module imports `@withmarfa/inkkit`, your bundle includes Pele and DOMPurify. To hide previews in the full entry, set `rendering.diagramPreview: false`; the code stays in the bundle.
+
+## Package format
+
+- **ES modules only,** targeting ES2022. `require()` can't load it.
+- **Exported paths:** `@withmarfa/inkkit`, `@withmarfa/inkkit/core`, `@withmarfa/inkkit/style.css`, and the themes `@withmarfa/inkkit/themes/standard.css`, `calm.css` and `essential.css`. TypeScript declarations are included.
+- **Every runtime dependency is bundled,** so your dependency audit doesn't see them, and a fix in one reaches you only through an InkKit release.
+- **Build CSS for these engines or newer,** such as Vite's `build.cssTarget: ['chrome123', 'safari17.5', 'firefox125']`. Vite's default target is older, and Lightning CSS then rewrites InkKit's `light-dark()` colors into variables InkKit never sets, so themed colors disappear: task checkboxes lose their border.
+- **The page must declare UTF-8,** such as with `<meta charset="utf-8">`. Without it, WebKit can read a single-file page as Latin-1 and the script doesn't load.
+- **The `InkKitRTF` Swift package,** which [converts RTF](/guides/formats#convert-rtf-on-apple-platforms), needs iOS 27 or macOS 27.
+
+## License notices
+
+Ship `LICENSE`, `NOTICE` and `dist/THIRD-PARTY-NOTICES.txt` with your app. The last lists every package bundled into either entry.
+
+## Versions
+
+InkKit is before 1.0, and a minor version can change the API. Pin an exact version (`npm install --save-exact @withmarfa/inkkit`) and read the [release notes](https://github.com/withmarfa/inkkit/releases) before you upgrade.

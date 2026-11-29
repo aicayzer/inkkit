@@ -1,25 +1,22 @@
 import { createFileRoute } from '@tanstack/react-router'
-import {
-  getLLMText,
-  markdownPathToSlugs,
-  markdownResponse,
-  source,
-} from '@/lib/source'
+import { findPage, markdownPathToSlugs, markdownResponse } from '@/lib/source'
 
+// A missing page answers with a plain 404 here. Throwing the router's
+// `notFound()` from a server handler answers 200 with a JSON body, which a
+// client reads as a page that exists.
 export const Route = createFileRoute('/{$}.md')({
   server: {
     handlers: {
       GET: async ({ params }) => {
-        // `/index.md` is the home page's copy; a bare `/.md` is no page.
-        const page = params._splat
-          ? source.getPage(markdownPathToSlugs(params._splat.split('/')))
-          : undefined
+        const page = findPage(
+          markdownPathToSlugs(params._splat?.split('/') ?? []),
+        )
         if (!page)
           return new Response('No such page.\n', {
             status: 404,
             headers: { 'Content-Type': 'text/plain; charset=utf-8' },
           })
-        return markdownResponse(await getLLMText(page))
+        return markdownResponse(page)
       },
     },
   },

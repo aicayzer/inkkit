@@ -1,16 +1,16 @@
 ---
-title: Build a toolbar, shortcuts and search around InkKit
-sidebar_label: Build toolbars, shortcuts and search
-description: Drive your own buttons, menus, shortcuts and find bar from InkKit's command state and commands.
+title: Build a toolbar, shortcuts and search
+sidebar_label: Build controls
+description: Wire your own buttons, menus, keyboard shortcuts, find bar and outline to InkKit's command state and commands.
 job: A host developer wires their app's controls to the editor.
 kind: how-to
 ---
 
-InkKit draws no toolbar or menus. Your controls read the command state and run commands.
+InkKit draws no toolbar, menu or find bar, and it binds no formatting keys. Your controls read the command state and call editor methods.
 
 ## Keep controls in step
 
-`commandStateChanged` fires when availability, the caret or the mode changes, and once after each load. `commands` says what can run now and `caret` what the selection holds:
+`commandStateChanged` fires when availability, the caret or the mode changes, and once after each load. `commands` says what can run now, and `caret` says what the selection holds:
 
 ```ts
 import { InkKitEditor } from '@withmarfa/inkkit'
@@ -31,15 +31,23 @@ Every command is unavailable while the editor is read-only, text is composing or
 
 ## Format and edit
 
-- **`format(command, options?)`** runs a `FormatCommand`: `heading1` to `heading6`, `paragraph`, `bold`, `italic`, `strikethrough`, `highlight`, `underline`, `superscript`, `subscript`, `code`, `codeBlock`, `quote`, `bulletList`, `orderedList`, `taskList`, `toggleTask`, `alignLeft`, `alignCenter`, `alignRight`, `alignJustify` and `link`. Most toggle. `codeBlock` takes `{ language }`.
-- **`format('link', { destination })`** adds or changes a link, and `format('link')` removes it. A destination that is empty, or that isn't relative or on `http`, `https`, `mailto`, `tel` or a scheme in `linkSchemes`, throws `invalid-argument`. `normalizeLinkAddress(text)` turns what the person typed into an address to pass, adding `https://` or `mailto:`, or returns `undefined`.
-- **`table(command, options?)`** inserts a table outside a table (`insert` with `{ rows, columns }`) and edits the one at the selection; see `TableCommand`.
-- **`moveBlock('up' | 'down')`** moves the blocks at the selection.
-- **`undo()` and `redo()`** step one history shared by formatted and source mode, which `setEditingMode()` switches.
+| Call | What it does |
+| --- | --- |
+| `format(command, options?)` | Runs a `FormatCommand`. Most toggle. `codeBlock` takes `{ language }`. |
+| `format('link', { destination })` | Adds or changes a link. |
+| `format('link')` | Removes the link. |
+| `table(command, options?)` | Inserts a table with `insert` and `{ rows, columns }`, or edits the table at the selection. See `TableCommand`. |
+| `moveBlock('up' \| 'down')` | Moves the blocks at the selection. |
+| `undo()`, `redo()` | Step through one history that both modes share. |
+| `setEditingMode('formatted' \| 'source')` | Switches the mode. Returns `false` if the mode is already set, and for TXT and RTF, which have one mode each. |
+
+A `FormatCommand` is one of `heading1` to `heading6`, `paragraph`, `bold`, `italic`, `strikethrough`, `highlight`, `underline`, `superscript`, `subscript`, `code`, `codeBlock`, `quote`, `bulletList`, `orderedList`, `taskList`, `toggleTask`, `alignLeft`, `alignCenter`, `alignRight`, `alignJustify` or `link`.
+
+A link destination that is empty, or that isn't relative or on `http`, `https`, `mailto`, `tel` or a scheme in `linkSchemes`, throws `invalid-argument`. `normalizeLinkAddress(text)` turns what the person typed into a web, mail or phone address to pass, adding `https://` or `mailto:`, or returns `undefined`.
 
 ## Bind shortcuts
 
-InkKit binds no formatting keys. Name them in the `keymap` option or `setKeymap`, by the same names as the commands, in ProseMirror notation:
+Name keys in the `keymap` option or `setKeymap`, in ProseMirror notation:
 
 ```ts
 editor.setKeymap({
@@ -50,18 +58,46 @@ editor.setKeymap({
 })
 ```
 
-`setKeymap` replaces the whole map. Undo, redo, `moveBlockUp`, `moveBlockDown`, `indent`, `outdent` and `tableExit` have defaults, which an omitted name keeps and `[]` removes. Bind `openLink` so keyboard users can open the link at the caret; it calls your `openLink` event handler, and without one links don't open.
+Names are the format commands except `link`, `openLink`, the names in the table below, and each table command with a `table` prefix, such as `tableAddRowAfter`. `setKeymap` replaces the whole map. These names have defaults, which an omitted name keeps and `[]` removes:
 
-## Show a link menu
+| Name | Default keys |
+| --- | --- |
+| `undo` | `Mod-z` |
+| `redo` | `Mod-y`, `Shift-Mod-z` |
+| `moveBlockUp`, `moveBlockDown` | `Alt-ArrowUp`, `Alt-ArrowDown` |
+| `indent`, `outdent` | `Tab`, `Shift-Tab` |
+| `tableExit` | `Mod-Enter`, `Enter` |
 
-Give `events.linkMenu` a handler, and a right-click on a link selects it and calls you with the link and the pointer position instead of showing the web view's menu.
+## Open and edit links
+
+InkKit opens a link by calling your `openLink(href)` handler on a Mod-click, or on a plain click when the editor is read-only. Without the handler, links don't open. Bind the `openLink` shortcut so keyboard users can open the link at the caret.
+
+Give `events.linkMenu` a handler to replace the web view's context menu on a link. InkKit selects the link, then calls you with it and the pointer position. For a web link, `format('link', { destination })` then changes its address and `format('link')` removes it.
 
 ## Search
 
-`findSession(onChange)` drives a find bar. Its `find(query)`, `next()`, `previous()`, `replace()` and `replaceAll()` select matches without taking focus from your search field, and `onChange` receives the current match and total. Matching is literal and ignores case. Call `close()` when the bar closes.
+`findSession(onChange)` drives a find bar:
+
+```ts
+const field = document.querySelector<HTMLInputElement>('#find')!
+const count = document.querySelector<HTMLElement>('#find-count')!
+
+const search = editor.findSession(({ current, total }) => {
+  count.textContent = total ? `${current} of ${total}` : 'No results'
+})
+field.oninput = () => search.find(field.value)
+```
+
+`next()` and `previous()` step through matches and wrap at the ends, and `replace(query, replacement)` and `replaceAll(query, replacement)` replace them. Each selects matches without taking focus from your field. Matching is literal and ignores case. Call `close()` when the bar closes.
 
 ## Outline and slash menu
 
-`headings()` lists the document's headings, and `navigateHeading(heading)` moves to one. An entry goes stale when the document changes and then throws `stale-document`, so refresh the outline from `commandStateChanged` when the revision changes.
+`headings()` lists the document's headings, and `navigateHeading(heading)` moves to one. An entry throws `stale-document` after an edit, a load or a mode switch, so rebuild the outline in `commandStateChanged` when its `generation`, `revision` or `mode` changes.
 
-Pass `slashMenu: { enabled: true }` to offer blocks when the person types `/` on an empty line, and add your own with `slashMenu.customCommands`.
+Pass `slashMenu: { enabled: true }` to offer blocks when the person types `/` on an empty line. Add your own blocks with `slashMenu.customCommands`.
+
+## Next steps
+
+- [Copy, paste and print](/guides/clipboard) to add Copy as Markdown and Paste as Plain Text to your menus.
+- [Style and localize](/guides/appearance) to match the editor to your controls.
+- [InkKitEditor](/reference/editor) for every command and its return value.
