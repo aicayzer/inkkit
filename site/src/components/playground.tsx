@@ -98,6 +98,9 @@ export function Playground() {
           commandStateChanged(state) {
             setView(state.mode)
           },
+          copy(text) {
+            void navigator.clipboard?.writeText(text).catch(() => {})
+          },
         },
         { keymap, slashMenu: { enabled: true } },
       )
