@@ -13,6 +13,7 @@ import {
   literalVisibleRanges,
   intersectsViewport,
   textRect,
+  visibleStretch,
   type TextProjection,
 } from './text-ranges'
 import { scrollOutward, scrollWholePixels } from './scroll'
@@ -158,19 +159,19 @@ export class EditorViewport {
           Object.freeze({ snapshotId, ...range }),
         ),
       )
-    const visible = (rect: TextRect) => intersectsViewport(rect, viewport)
+    const inside = (rect: TextRect) => intersectsViewport(rect, viewport)
     const ranges: TextRange[] = []
     const view = this.runtime.view()
     for (const span of projection.spans) {
+      if (span.kind === 'separator') continue
       const current = { text: projection.text, spans: [span] }
-      if (
-        span.kind === 'separator' ||
-        !formattedRects(view, current, span.from, span.to).some(visible)
-      )
-        continue
-      for (let from = span.from; from < span.to;) {
+      const visible = (from: number, to: number) =>
+        formattedRects(view, current, from, to).some(inside)
+      const stretch = visibleStretch(snapshot.text, span.from, span.to, visible)
+      if (!stretch) continue
+      for (let from = stretch.from; from < stretch.to;) {
         const to = from + (snapshot.text.codePointAt(from)! > 0xffff ? 2 : 1)
-        if (formattedRects(view, current, from, to).some(visible)) {
+        if (visible(from, to)) {
           const previous = ranges.at(-1)
           if (previous?.to === from) previous.to = to
           else ranges.push({ snapshotId, from, to })

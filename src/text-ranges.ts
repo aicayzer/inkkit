@@ -309,6 +309,54 @@ export function intersectsViewport(
   )
 }
 
+const splitsPair = (text: string, at: number) =>
+  at > 0 &&
+  (text.charCodeAt(at) & 0xfc00) === 0xdc00 &&
+  (text.charCodeAt(at - 1) & 0xfc00) === 0xd800
+
+/**
+ * Narrows `[from, to)` to the stretch from the code point where `visible` first holds to
+ * the one where it last does, so a caller tests each code point only inside it. `visible`
+ * must hold for a span exactly when it holds for some part of it, which lets a bisection
+ * replace a walk along the whole block. Returns undefined when nothing in the span is visible.
+ */
+export function visibleStretch(
+  text: string,
+  from: number,
+  to: number,
+  visible: (from: number, to: number) => boolean,
+): { from: number; to: number } | undefined {
+  if (from >= to || !visible(from, to)) return undefined
+  // Offsets move only to code point boundaries, so no test splits a surrogate pair.
+  const between = (low: number, high: number): number | undefined => {
+    let mid = (low + high) >> 1
+    if (splitsPair(text, mid)) mid -= 1
+    if (mid > low) return mid
+    mid = low + (text.codePointAt(low)! > 0xffff ? 2 : 1)
+    return mid < high ? mid : undefined
+  }
+  let low = from
+  let high = to
+  for (
+    let mid = between(low, high);
+    mid !== undefined;
+    mid = between(low, high)
+  )
+    if (visible(from, mid)) high = mid
+    else low = mid
+  const start = low
+  low = from
+  high = to
+  for (
+    let mid = between(low, high);
+    mid !== undefined;
+    mid = between(low, high)
+  )
+    if (visible(mid, to)) low = mid
+    else high = mid
+  return { from: start, to: high }
+}
+
 export function literalVisibleRanges(
   plain: HTMLTextAreaElement,
   viewport: TextRect,
@@ -327,8 +375,9 @@ export function literalVisibleRanges(
       for (let start = 0; start < plain.value.length;) {
         const newline = plain.value.indexOf('\n', start)
         const end = newline < 0 ? plain.value.length : newline + 1
-        if (visible(start, end)) {
-          for (let from = start; from < end;) {
+        const stretch = visibleStretch(plain.value, start, end, visible)
+        if (stretch) {
+          for (let from = stretch.from; from < stretch.to;) {
             const to = from + (plain.value.codePointAt(from)! > 0xffff ? 2 : 1)
             if (visible(from, to)) {
               const previous = ranges.at(-1)
