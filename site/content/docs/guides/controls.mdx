@@ -1,0 +1,67 @@
+---
+title: Build a toolbar, shortcuts and search around InkKit
+sidebar_label: Build toolbars, shortcuts and search
+description: Drive your own buttons, menus, shortcuts and find bar from InkKit's command state and commands.
+job: A host developer wires their app's controls to the editor.
+kind: how-to
+---
+
+InkKit draws no toolbar or menus. Your controls read what is available from the command state and run commands, passing the generation like every other call.
+
+## Keep controls in step
+
+`commandStateChanged` fires whenever availability, the caret or the mode changes, and once after each load. Its `commands` say what can run now, and `caret` says what the selection holds:
+
+```ts
+const editor = await InkKitEditor.mount(root, {
+  changed: scheduleSave,
+  commandStateChanged(state) {
+    boldButton.disabled = !state.commands.format.bold
+    boldButton.ariaPressed = String(state.caret.marks.includes('bold'))
+    undoButton.disabled = !state.commands.undo
+  },
+})
+
+boldButton.onclick = () => editor.format('bold', undefined, generation)
+```
+
+Every command is unavailable while the editor is read-only, text is composing or an image is importing. Availability is a hint for that moment: a command can still return `false`, which means it didn't apply.
+
+## Format and edit
+
+- **`format(command, options?)`** runs one of the `FormatCommand` names, such as `bold`, `heading2`, `bulletList`, `taskList` or `codeBlock`. Most toggle. `link` takes `{ destination }` to add or change a link, and removes it without one. `codeBlock` takes `{ language }`.
+- **`table(command, options?)`** inserts and edits tables: `insert` with `{ rows, columns }`, `addRowAfter`, `deleteColumn`, `sortRows` and the rest of `TableCommand`.
+- **`moveBlock('up' | 'down')`** moves the blocks at the selection, keeping their source.
+- **`undo()` and `redo()`** step one history shared by both modes.
+- **`setEditingMode('source' | 'formatted')`** switches modes. Your app owns the control.
+
+## Bind shortcuts
+
+InkKit binds no formatting keys. Name them in the `keymap` option, by the same names as the commands, in ProseMirror notation:
+
+```ts
+editor.setKeymap({
+  bold: ['Mod-b'],
+  italic: ['Mod-i'],
+  heading1: ['Mod-Alt-1'],
+  openLink: ['Shift-Mod-Enter'],
+})
+```
+
+`setKeymap` replaces the whole map. Undo, redo, `moveBlockUp`, `moveBlockDown`, `indent`, `outdent` and `tableExit` have defaults, which an omitted name keeps and `[]` removes. Bind `openLink` so keyboard users can open the link at the caret.
+
+## Show a link menu
+
+Give `events.linkMenu` a handler, and a right-click on a link selects it and calls you with the link and the pointer position instead of showing the web view's menu. Edit it with `format('link', { destination })` and remove it with `format('link')`.
+
+## Search
+
+`findSession(onChange)` drives a find bar. Its `find(query)`, `next()`, `previous()`, `replace()` and `replaceAll()` select matches without taking focus from your search field, and `onChange` receives the current match and total. Matching is literal and ignores case. Call `close()` when the bar closes.
+
+## Outline and slash menu
+
+`headings()` lists the document's headings, and `navigateHeading(heading)` moves to one. Refresh an outline from `commandStateChanged` when the revision changes.
+
+Pass `slashMenu: { enabled: true }` to offer blocks when the person types `/` on an empty line, and add your own with `customCommands`.
+
+Preferences for typing, such as smart punctuation, bracket pairing and spell checking, are in `textInput`; folding headings and line numbers are in `display`. Both are in the [API reference](/reference/editor#editoroptions).

@@ -1,0 +1,67 @@
+---
+title: Connect images, files and wiki links to your storage
+sidebar_label: Connect images, files and links
+description: Give InkKit adapters so it can show the images, files and notes a document refers to, and store the images people paste.
+job: A host developer connects InkKit to their app's storage for images, files and wiki links.
+kind: how-to
+---
+
+InkKit stores nothing. You pass adapters at mount, and it calls them with the reference as the document holds it. Without an adapter, that Markdown stays literal and saves unchanged.
+
+| You want | Pass |
+| --- | --- |
+| `![alt](path)` images, and pasted or dropped images stored | `images` |
+| Path images and `![[name]]` embeds as images, audio, video, PDFs or file cards | `files` |
+| `[[Note]]` links that open, with suggestions after `[[` | `wikiLinks` |
+
+Every call receives a `DocumentContext` with the `documentId` and `generation` it belongs to. Check them before you act on a result: InkKit ignores answers for a document that is no longer loaded.
+
+## Show and store images
+
+```ts
+const urls = new Map<string, string>()
+
+const images: ImageAdapter = {
+  presentation: (reference) => {
+    const url = urls.get(reference)
+    return url ? { url } : undefined
+  },
+  async importImage({ bytes, mimeType, filename }, context) {
+    const reference = await storeImage(bytes, mimeType, filename, context.signal)
+    urls.set(reference, URL.createObjectURL(new Blob([bytes], { type: mimeType })))
+    return { reference }
+  },
+  exportImage: (reference) => readImage(reference),
+}
+```
+
+- **`presentation` is synchronous** and runs on every render, so answer from memory. `undefined` shows the alt text.
+- **`importImage` returns the reference** InkKit writes into the Markdown. While it runs, `snapshot` throws `operation-pending`. Stop when `context.signal` aborts. If it rejects, InkKit inserts a placeholder and reports `image-unavailable`.
+- **`exportImage` returns the bytes** for copy and print, as PNG, JPEG, GIF, WebP, AVIF, BMP or TIFF.
+- **Keep stored bytes after an image leaves the document:** Undo can bring it back. Clean up from what you saved, not from what the editor shows.
+
+Without `images`, a paste or drop that holds an image is refused whole, with `image-unsupported`.
+
+## Show files
+
+`files.resolve(reference, context)` returns a `FilePresentation`: an `image`, `audio`, `video` or `pdf` with a URL private to your app, a `file` card, `missing` or `error`. InkKit never guesses the kind from the extension. Find the file by `reference.target`; `fragment` holds what follows `#`, such as `page=3`.
+
+Add `open` to put an Open button on cards, and `actions` on a `file` presentation for buttons of your own. A `placeholder` appearance draws one quiet line for a file you haven't loaded yet. Call `refreshReferences([target])` when a file changes, and InkKit asks again.
+
+## Open wiki links
+
+```ts
+const wikiLinks: WikiLinkAdapter = {
+  open: (link) => openNote(link.target, link.fragment),
+  resolve: (link) => ({ missing: !noteExists(link.target) }),
+  suggest: (query, { signal }) => searchNotes(query, signal),
+}
+```
+
+`open` runs on Mod-click, or Enter on a focused link. `resolve` is synchronous; a `missing` link is drawn with a dashed underline and still opens, so your app can offer to create the note. `suggest` returns note names in display order; choosing one inserts `[[name]]`.
+
+## Insert images your app already stored
+
+For files dropped onto your own window, store them, then call `insertImages(images, point)` with each `reference` and `alt`. `appendImages` adds images at the end of the document. `insertPaths` inserts dropped paths as text.
+
+Failures from adapters reach `events.error` as `image-unavailable` or `file-unavailable`, with your error as `cause`. Each adapter's full contract is in [Types](/reference/types).

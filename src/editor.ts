@@ -531,6 +531,7 @@ export interface EditorOptions<F extends DocumentFormat = TextDocumentFormat> {
   wikiLinks?: WikiLinkAdapter
   /** Defaults to true. See `setEditable`. */
   editable?: boolean
+  /** See `setTextInputPreferences`. */
   textInput?: TextInputPreferences
   /** See `setDisplayPreferences`. */
   display?: DisplayPreferences
@@ -541,6 +542,7 @@ export interface EditorOptions<F extends DocumentFormat = TextDocumentFormat> {
   /** Schemes beyond `http`, `https`, `mailto` and `tel` that links may use, such as `things`.
    *  Fixed at mount. */
   linkSchemes?: readonly string[]
+  /** What the editor draws besides text. Fixed at mount. */
   rendering?: {
     /** Defaults to true. */
     codeHighlighting?: boolean
@@ -2546,6 +2548,9 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     return this.text.validate(range)
   }
 
+  /** Selects `range`. `focus` also focuses the editor and `reveal` scrolls the range into view;
+   *  both default to false. Throws `invalid-range` for part of an image label, footnote label or
+   *  callout title. */
   selectTextRange(
     range: TextRange,
     options?: { focus?: boolean; reveal?: boolean },
@@ -2848,6 +2853,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     this.source?.forgetPairs()
   }
 
+  /** Focuses the editor's current text surface. A load never focuses the editor. */
   focus(expectedGeneration?: number): void {
     this.assertReady(expectedGeneration)
     if (this.literalSurface) this.source.element.focus()

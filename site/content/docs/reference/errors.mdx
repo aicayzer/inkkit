@@ -1,0 +1,40 @@
+---
+title: Errors
+description: Every InkKitError code, what it means and what your app should do about it.
+job: A host developer handles an InkKit failure by its code.
+kind: reference
+---
+
+Every failure is an `InkKitError`. Branch on its `code`, never its `message`, which is for logs. When the failure started outside InkKit, such as in an adapter, the original error is its `cause`.
+
+## How errors arrive
+
+- **A synchronous call throws; an asynchronous one rejects.** Either way, the call changed nothing. `mount`, `paste`, `clipboardSnapshot`, `printableSnapshot` and `destroy` never throw, and `destroy` never rejects.
+- **`events.error` receives failures no call is waiting for,** such as an edit the person makes or a file that won't resolve. A failure a call reports doesn't also go there.
+- **An exception in your own event handler stays yours.** InkKit reports it with `reportError()` and carries on. A `clipboard` handler that fails is reported as `clipboard-unavailable`.
+
+Any code but `destroyed` and `internal` leaves the editor usable.
+
+## Error codes
+
+| Code | Meaning | What to do |
+| --- | --- | --- |
+| `not-ready` | No document is loaded yet. | Call `loadDocument` first. |
+| `destroyed` | The editor was destroyed. | Mount a new editor. |
+| `stale-document` | The generation, range or heading is from a document or revision that is no longer current. | Read the state again; don't retry the same call. |
+| `composition` | Text input, such as an IME, is composing. | Retry when `commandStateChanged` reports `composing: false`. |
+| `operation-pending` | An image import is running. | Retry when it reports `pending: false`, or call `cancelPendingImports`. |
+| `read-only` | The call would edit a read-only editor. | Call `setEditable(true)`, or disable the control. |
+| `invalid-argument` | An argument is wrong: its type, a generation that isn't greater, an unknown name, a format you didn't offer. | Fix the call. It fails again with the same arguments. |
+| `invalid-range` | A text range is outside the text or crosses something it can't, such as a block boundary. | Use a range inside one block, or source mode. |
+| `hidden-text` | The edit would change text a fold hides or that isn't painted yet. The section is now open. | Retry after the next paint. |
+| `preservation` | The edit, load or snapshot can't be saved as shown. | Don't retry. After a failed snapshot, don't save. See [Preservation](/concepts/preservation). |
+| `image-unavailable` | Image bytes couldn't be imported or exported through the adapter. | Fix the adapter, then retry. |
+| `image-unsupported` | A paste or drop held an image and there is no `images` adapter. | Tell the person, or add an adapter. |
+| `diagram-unavailable` | A Mermaid diagram couldn't be previewed or printed. Its source is kept. | Nothing. Under a Content Security Policy, allow `blob:` images. |
+| `file-unavailable` | A file or wiki link couldn't be resolved, shown or opened. | Fix the adapter's answer. |
+| `clipboard-unavailable` | Images or diagrams were copied with no `clipboard` handler, or it failed. A cut removed nothing. | Add a `clipboard` handler. |
+| `slash-command-failed` | Your slash command's `action` threw. | Fix the action. |
+| `internal` | A defect in InkKit. | Keep the document open and [report it](https://github.com/withmarfa/inkkit/issues). |
+
+Clipboard and print output that loses something reports it in its own `warnings` or `error` fields, not as an error.

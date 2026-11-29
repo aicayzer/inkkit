@@ -1,0 +1,47 @@
+---
+title: Formats
+description: InkKit edits Markdown, plain text and rich text. What each format promises when it saves, and what a conversion loses.
+job: A developer chooses which document formats their editor opens.
+kind: concept
+---
+
+The `formats` option lists the formats an editor opens, from `md`, `txt` and `rtf`. It defaults to `['md', 'txt']`, and loading any other format throws `invalid-argument`. `editor.formats` reports each with its `promise`, what saving keeps:
+
+| Format | Editing | Promise |
+| --- | --- | --- |
+| `md` | Formatted or source mode | `exact`: an unedited file saves its bytes, and an edit changes only what it touched. |
+| `txt` | Source mode only, with no Markdown | `exact` |
+| `rtf` | Formatted mode only | `structure`: structure and marks stay; fonts, colors and sizes take InkKit's style. |
+
+## Rich text
+
+InkKit never reads or writes RTF itself. Your app converts the file to a `RichTextDocument`, a JSON tree of paragraphs, lists up to nine levels deep, simple tables and inline marks, and loads it with `format: 'rtf'` and `document` in place of `text`. Its snapshot returns the edited `document` to convert back.
+
+On Apple platforms, the `InkKitRTF` Swift package in this repository does both conversions with `RTFConverter`. Use the same version as the npm package you bundle. It refuses what it can't hold, such as pictures, merged cells and footnotes, rather than dropping it.
+
+An RTF document has no headings, code, quotes, tasks, images or footnotes: those commands are unavailable, and typed Markdown stays text. Paragraphs can be aligned with the `align*` format commands.
+
+## Conversion
+
+`convertDocument(format)` converts the loaded document between Markdown and RTF without changing it, and returns the result with `lost`, a list of what it couldn't keep and how many times. Load the result as a new generation, and tell the person before you save over the original. Converting between TXT and RTF throws `invalid-argument`; the Swift package converts plain text.
+
+| Code | What happens to it |
+| --- | --- |
+| `heading` | Becomes a bold paragraph. |
+| `code-block`, `diagram` | Become paragraphs in code. |
+| `quote`, `callout` | Give up their paragraphs; a callout's title becomes bold. |
+| `task` | Becomes a plain list item. |
+| `rule`, `comment`, `image`, `file` | Left out. |
+| `footnote` | The reference becomes `[label]` and its text a paragraph. |
+| `highlight`, `wiki-link` | Keep their text. |
+| `literal` | Literal Markdown and HTML keep their source as text. |
+| `link` | A link with an empty or invalid address keeps its text. |
+| `table-alignment` | Columns lose their alignment. |
+| `list-start` | An out-of-range starting number is clamped. |
+| `list-item-blocks` | Extra blocks in a list item become lines of its first paragraph. |
+| `list-depth` | Lists deeper than nine levels join the ninth. |
+| `link-underline` | An underline on link text is dropped. |
+| `invalid-character` | U+0000, U+FFFC and lone surrogates become U+FFFD. |
+| `alignment` | RTF to Markdown: paragraph alignment is dropped. |
+| `mark-spaces` | RTF to Markdown: spaces at the edge of a mark move outside it. |
+| `empty-line` | RTF to Markdown: a paragraph holding only a line break becomes empty. |

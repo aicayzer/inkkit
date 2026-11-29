@@ -1,0 +1,47 @@
+---
+title: Markdown support
+description: Which Markdown InkKit draws as formatted text, and which it keeps as editable source.
+job: A developer checks how InkKit shows each kind of Markdown their documents hold.
+kind: reference
+---
+
+Formatted mode draws CommonMark and GitHub Flavored Markdown, with footnotes, callouts and a few common extensions. Anything else stays in the document as editable literal source and saves unchanged. Source mode edits any document as plain text.
+
+## What InkKit draws
+
+| Markdown | In formatted mode |
+| --- | --- |
+| Headings, paragraphs, emphasis, inline code, lists, quotes, rules | Formatted |
+| Links, reference links and autolinks, including bare URLs | Formatted |
+| Code blocks | Formatted, with syntax highlighting |
+| Tables, task lists, strikethrough | Formatted |
+| Footnotes `[^1]` | Formatted. A reference with no definition keeps its block literal. |
+| Callouts `> [!NOTE]` | Formatted for any type name, with an optional title and `+` or `-` to fold |
+| Highlight `==text==` | Formatted |
+| `<u>`, `<sup>`, `<sub>` | Formatted when written exactly, in lowercase with no attributes |
+| Comments `<!-- -->` and `%% %%` | Hidden until `setCommentsVisible(true)` |
+| Mermaid code blocks | Source with an offline preview, from the main entry only |
+| Images `![alt](path)` | With an `images` or `files` [adapter](/guides/storage) |
+| Wiki links `[[Note]]` and embeds `![[file.png]]` | With a `wikiLinks` or `files` adapter |
+| Front matter | Literal, or a list of properties with `display.frontMatter: 'properties'` |
+
+## What stays literal
+
+- **HTML blocks** and HTML in a table cell keep their block literal. Inline HTML shows as its source inside formatted text. InkKit never runs HTML and saves it as written, so an app that shows notes as HTML elsewhere must sanitize it.
+- **Math and emoji codes,** such as `$x^2$` and `:smile:`, are plain text.
+- **A table row with more cells than its header** keeps the table literal. A `|` inside a code span is the usual cause; write `\|`.
+- **Image references** `![alt][id]`, note embeds and block references.
+
+A literal block shows its Markdown and saves what the person types. It becomes formatted again as soon as its text reads as Markdown InkKit draws.
+
+## Line breaks
+
+Shift+Enter saves a backslash line break, or `<br />` in a table or heading. A break at the end of a paragraph isn't saved until text follows it. Authored breaks keep their spelling.
+
+## Diagrams
+
+Pele draws `flowchart`, `sequenceDiagram`, `classDiagram`, `stateDiagram`, `erDiagram` and `pie` diagrams, up to 30,000 characters and 500 edges. It refuses directives, HTML, links, click handlers, styles and icons: the source stays and the preview shows it can't render. Saving never depends on rendering.
+
+## Code languages
+
+Highlighting covers about 35 common languages by their highlight.js names, including Bash, C, C#, CSS, Go, HTML, Java, JavaScript, JSON, Kotlin, Python, Ruby, Rust, SQL, Swift, TypeScript and YAML. An unknown language is kept and shown unhighlighted.

@@ -1,0 +1,43 @@
+---
+title: Documents and saving
+description: How InkKit names each load of a document, when to take the text you save, and what a failed snapshot means.
+job: A host developer learns the rules that keep their app from losing or overwriting a person's text.
+kind: concept
+---
+
+InkKit holds one document and never writes it anywhere. Your app loads the text, takes a `snapshot()` when it saves, and names the load it means in every call, so a call meant for a replaced document fails instead of changing the new one.
+
+## Generations name loads
+
+Every load carries a `documentId`, your name for the document, and a `generation`, an integer you choose. Each load or reload must bring a greater generation than the one loaded, even for the same file. InkKit counts edits within a load as the `revision`, from 0.
+
+Pass the generation you loaded as the last argument of each call. If another generation is loaded, the call throws `stale-document`, or rejects if it is asynchronous, and changes nothing. Leaving it out means the current one, which suits a page with one document; across a native bridge, always pass it. After `stale-document`, read the state again rather than retry.
+
+## Save from a snapshot
+
+`changed` fires after each edit, which makes it the place to schedule a save. When you write, call `snapshot(generation)` and write its `text`, the exact source with its line endings. An unedited document returns the bytes it loaded.
+
+**A snapshot that throws saved nothing.** Never treat it as an unchanged document:
+
+| Code | What to do |
+| --- | --- |
+| `composition` | Retry when `commandStateChanged` reports `composing: false`. |
+| `operation-pending` | Retry when it reports `pending: false`, or call `cancelPendingImports()`. |
+| `stale-document` | Don't write: the document you meant was replaced. |
+| `preservation` or `internal` | Don't write. Keep the document open and tell the person. |
+
+A snapshot's `dirty` compares the text with the last load, not with your last save. To show unsaved changes, keep the `revision` you wrote and compare it with later ones.
+
+## Reload, switch and close
+
+- **`reloadDocument(input)`** loads a newer version of the file, such as after another app changed it. It keeps the selection, focus, scroll and source mode, and discards unsaved edits and undo history. Don't reload text you just saved.
+- **To switch documents,** take a snapshot, then call `loadDocument` with the next generation straight away, so no edit lands in between. If the snapshot throws, stay.
+- **To close,** take a snapshot, then await `destroy()` before you remove the element.
+
+A load that fails, such as one with a generation that isn't greater, changes nothing: the previous document stays loaded.
+
+## Read-only
+
+`setEditable(false)` stops every change. Selection, copy, find, snapshots and loads still work, and calls that would edit throw `read-only`. The text, revision and undo history stay as they were.
+
+The [errors reference](/reference/errors) describes every code. The [API reference](/reference/editor) lists which calls take a generation.

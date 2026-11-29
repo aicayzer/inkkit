@@ -1,0 +1,43 @@
+---
+title: Preservation
+description: InkKit saves the Markdown you loaded, not a fresh export, and refuses any edit it can't save exactly as shown.
+job: A developer learns what InkKit keeps byte for byte, what an edit rewrites, and why an edit is refused.
+kind: concept
+---
+
+An unedited document saves byte for byte, and an edit rewrites only the blocks it touches. People can edit a file in InkKit and in any other app without it drifting.
+
+## What stays as written
+
+- **An unedited document,** including line endings, a byte order mark, trailing spaces and a missing final newline.
+- **Every block an edit doesn't reach,** with the blank lines between blocks and unused link definitions.
+- **The untouched spelling inside an edited block** where InkKit can keep it: `__bold__`, `*` or `+` bullets, setext headings, reference labels and code fence characters.
+- **The document's conventions** in the lines an edit writes: CRLF or CR line endings, quote markers and list indentation.
+- **Markdown InkKit doesn't draw,** such as HTML blocks, which stays in the document as editable source. [Markdown support](/concepts/markdown) lists it.
+
+Folding, highlighting, diagram previews and showing comments never change the source.
+
+## When InkKit writes a block afresh
+
+A new block, or an edit its own source can't express, is written in canonical form: `-` bullets, `*` emphasis, `**` strong, fenced code and `---` rules. You notice it in a few cases:
+
+- **Edited indented code** saves as a fenced code block.
+- **A block moved by cut and paste or drag** is written afresh. `moveBlock` keeps its source.
+- **Spaces at the end of an edited block** aren't saved, because phone keyboards add them after most sentences. Spaces at the start are written as `&#x20;`, which Markdown would otherwise drop.
+- **Neighboring lists** get different markers, so Markdown doesn't read them as one list.
+
+## How an edit is checked
+
+In formatted mode, InkKit writes the Markdown for every edit and reads it back before showing it. If the result reads as a different document, InkKit refuses the edit with the code `preservation`: the document, selection, revision and undo history stay as they were.
+
+Who made the edit decides where the refusal arrives:
+
+| The edit came from | The refusal arrives as |
+| --- | --- |
+| A method, such as `format` or `insertText` | A thrown `InkKitError` |
+| `paste()` | A rejected promise |
+| The person typing, pasting or dropping | A call to `events.error` |
+
+A refused edit needs no recovery, and the person can make the change as text in source mode. Source mode takes text exactly as typed and reads it when the person switches back.
+
+A load that can't show the Markdown throws `preservation` and leaves the previous document loaded. If you offer TXT, load the same text as `txt` to edit it as plain text.

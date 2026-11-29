@@ -1,0 +1,99 @@
+---
+title: Embed InkKit in a native app's web view
+sidebar_label: Embed in a web view
+description: Bundle InkKit into one offline page and drive it from native code through a small JavaScript bridge, such as in a WKWebView.
+job: A native app developer hosts InkKit in a web view and saves through native code.
+kind: how-to
+---
+
+You need a bundler that can build one self-contained HTML file. The examples use Vite and a `WKWebView`; the bridge rules apply to any web view.
+
+## Build one offline page
+
+```ts title="vite.config.ts"
+import { defineConfig } from 'vite'
+import { viteSingleFile } from 'vite-plugin-singlefile'
+
+export default defineConfig({
+  base: './',
+  plugins: [viteSingleFile({ deleteInlinedFiles: false })],
+  build: {
+    modulePreload: false,
+    cssCodeSplit: false,
+    license: { fileName: 'HOST-THIRD-PARTY-NOTICES.md' },
+  },
+})
+```
+
+The page makes no network requests. It must declare `<meta charset="utf-8">`, and a Content Security Policy, if you set one, must allow the inline script and style and `blob:` images, which print and diagram copies need. Ship the generated notices with InkKit's own; see [Compatibility](/compatibility#license-notices).
+
+## Write a shim
+
+The shim mounts the editor in the page, posts events to native code and exposes the calls native code makes:
+
+```ts title="shim.ts"
+import { InkKitEditor, InkKitError } from '@withmarfa/inkkit'
+import '@withmarfa/inkkit/style.css'
+
+const post = (message: object) =>
+  (window as any).webkit.messageHandlers.inkkit.postMessage(message)
+
+function reply<T>(call: () => T) {
+  try {
+    return { ok: true, value: call() }
+  } catch (error) {
+    if (!(error instanceof InkKitError)) throw error
+    return { ok: false, code: error.code, message: error.message }
+  }
+}
+
+const editor = await InkKitEditor.mount(document.getElementById('editor')!, {
+  changed: ({ documentId, generation, revision }) =>
+    post({ type: 'changed', documentId, generation, revision }),
+  error: ({ code, message }) => post({ type: 'error', code, message }),
+  openLink: (href) => post({ type: 'openLink', href }),
+})
+
+Object.assign(window, {
+  editorBridge: {
+    load: (documentId: string, generation: number, text: string) =>
+      reply(() => editor.loadDocument({ documentId, generation, format: 'md', text })),
+    snapshot: (generation: number) => reply(() => editor.snapshot(generation).text),
+    focus: (generation: number) => reply(() => editor.focus(generation)),
+  },
+})
+post({ type: 'ready' })
+```
+
+## Follow the bridge rules
+
+- **Wait for `ready`.** `mount` is asynchronous, so native code sends nothing before the shim posts it.
+- **Pass the generation the native side holds** to every call. Increment it natively before each load.
+- **Take the text at the save boundary.** `changed` carries only the version; call `snapshot` when you write. If it fails, don't save and keep the document open.
+- **Send `code` and `message`, never the error object,** which JSON doesn't carry whole.
+- **Await only what returns a promise:** `mount`, `paste`, `clipboardSnapshot`, `printableSnapshot` and `destroy`.
+- **Encode bytes as base64** in both directions, and treat JSON `null` as an omitted argument, as InkKit does.
+- **Points and rectangles are CSS pixels** in the web view's client area.
+
+## Call it from Swift
+
+```swift
+contentController.add(self, name: "inkkit")
+webView.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
+
+generation += 1
+let result = try await webView.callAsyncJavaScript(
+  "return window.editorBridge.load(id, generation, text)",
+  arguments: ["id": path, "generation": generation, "text": text],
+  contentWorld: .page)
+```
+
+Receive events in `userContentController(_:didReceive:)`. At teardown, take a last snapshot, await `destroy()` in the page, then remove the message handler, which the content controller otherwise keeps alive.
+
+## Adapters across the bridge
+
+Adapters live in the shim. For an asynchronous call, such as storing a pasted image, register the handler with `addScriptMessageHandler(_:contentWorld:name:)` so `postMessage` returns a promise native code settles. `ImageAdapter.presentation` and `WikiLinkAdapter.resolve` are synchronous: answer in the shim, such as with a custom-scheme URL a `WKURLSchemeHandler` serves.
+
+## Native keys and focus
+
+Let the web view take keys where you can. If native code receives them first, forward them with `insertText(text, generation)` and `keyDown(input, generation)`; a `true` result means InkKit handled the key. A load doesn't focus the editor: call `focus(generation)` when editing should start.
