@@ -1,11 +1,17 @@
-import { expect, test } from 'vitest'
+import { beforeAll, expect, test } from 'vitest'
 import { editorViewCtx } from '@milkdown/kit/core'
 import { TextSelection } from '@milkdown/kit/prose/state'
 import { InkKitEditor, type WikiLinkReference } from '../src/core'
 import type { EditorOptions } from '../src/core'
-import { readProperties, type PropertyValue } from '../src/front-matter'
+import { loadPropertyReader, type PropertyValue } from '../src/front-matter'
+import { readProperties } from '../src/front-matter-yaml'
 import { ctxOf } from './editor-access'
 import { input, withEditor, type Mounted } from './formats/harness'
+
+// These tests read the card at once; test/front-matter-lazy.test.ts covers its arrival.
+beforeAll(async () => {
+  await loadPropertyReader()
+})
 
 const properties: EditorOptions = { display: { frontMatter: 'properties' } }
 
@@ -111,6 +117,41 @@ test('YAML that is not a readable mapping has no properties', () => {
   for (const body of ['a: [', 'a: 1\na: 2', '- one\n- two', 'just text', ''])
     expect(readProperties(body, false), body).toBeUndefined()
 })
+
+/** About 400 bytes of chained aliases that expand to 9^9 values. */
+const aliasBomb = [
+  'a: &a [x, x, x, x, x, x, x, x, x]',
+  ...'bcdefghi'.split('').map((name, index) => {
+    const before = 'abcdefgh'[index]
+    return `${name}: &${name} [${Array(9).fill(`*${before}`).join(', ')}]`
+  }),
+].join('\n')
+
+test('YAML that expands to too many values has no properties, and is read quickly', () => {
+  expect(aliasBomb.length).toBeLessThan(600)
+  const started = performance.now()
+  expect(readProperties(aliasBomb, false)).toBeUndefined()
+  expect(performance.now() - started).toBeLessThan(1000)
+  // A long list without aliases, well inside the budget, still reads.
+  const many = Array.from(
+    { length: 300 },
+    (_, index) => `key${index}: ${index}`,
+  )
+  expect(readProperties(many.join('\n'), false)).toHaveLength(300)
+})
+
+test('front matter that expands too far shows as source and the editor stays usable', () =>
+  withEditor(properties, (mounted) => {
+    const started = performance.now()
+    load(mounted, `---\n${aliasBomb}\n---\n\nBody\n`)
+    expect(performance.now() - started).toBeLessThan(2000)
+    expect(card(mounted)).toBeNull()
+    expect(
+      mounted.root.querySelector('.inkkit-literal-markdown')?.textContent,
+    ).toContain('a: &a [x, x')
+    mounted.editor.insertText('!', mounted.editor.snapshot().generation)
+    expect(mounted.editor.snapshot().text).toContain('!')
+  }))
 
 test('front matter shows as source unless properties are asked for', () =>
   withEditor(undefined, (mounted) => {

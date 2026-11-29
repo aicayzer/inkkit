@@ -1,5 +1,18 @@
 # Performance evidence
 
+## YAML reader chunk, 29 November 2026
+
+Reading front matter as properties needs the `yaml` package, which InkKit now loads as its own chunk the first time a document with YAML front matter is shown as properties. `pnpm build` on an Apple M4 running macOS 27.0 printed these sizes for `dist/chunks`, before (`d9426aa`) and after the change. The bundler also moved shared Milkdown and ProseMirror code into a `lib` chunk that `core` imports, so the comparison is of the chunks every host loads.
+
+| Chunk                           |          Before, raw / gzip |           After, raw / gzip |
+| ------------------------------- | --------------------------: | --------------------------: |
+| `core`                          | 2,398,312 bytes / 588.45 kB | 1,347,109 bytes / 345.63 kB |
+| `lib`                           |                           - |   862,390 bytes / 197.40 kB |
+| `core` and `lib`, always loaded | 2,398,312 bytes / 588.45 kB | 2,209,499 bytes / 543.03 kB |
+| `front-matter-yaml`             |                           - |    194,590 bytes / 47.67 kB |
+
+Hosts that serve chunks as separate files no longer load or parse the 47.67 kB reader unless it is needed. The one-file offline page that `pnpm test:package` builds holds every chunk, so it does not shrink: its size went from 2,057,524 to 2,058,333 bytes, and from 1,322,072 to 1,322,948 bytes for the `core` entry. The page defers nothing it has already downloaded. The time saved by not evaluating the reader at start-up is not measured.
+
 ## Code line numbers, 21 November 2026
 
 Display option `codeLineNumbers` on one code block of 30,000 unhighlighted lines (`const valueN = N // line`) in a 620 px wide page. Chromium (Playwright 1.64.0, development fixture) on an Apple silicon Mac with 10 cores. The time runs from `loadDocument` until two frames have painted, for the median of three fresh pages. Wrapping is the block's own Wrap code toggle, and its time includes the toggle.
