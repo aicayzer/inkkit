@@ -17,7 +17,12 @@ Edit anything here, as you would in any editor. Then switch to **Markdown**: the
 ## Code and diagrams
 
 \`\`\`ts
-const editor = await InkKitEditor.mount(root, { changed })
+editor.loadDocument({
+  documentId: 'launch',
+  generation: 1,
+  format: 'md',
+  text,
+})
 \`\`\`
 
 \`\`\`mermaid
