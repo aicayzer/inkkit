@@ -60,13 +60,27 @@ function textValue(text: string, wikiLinks: boolean): PropertyValue {
 // Deep or cyclic aliases show as their source rather than being followed.
 const deepest = 8
 
+// Aliases can multiply: a few hundred bytes of chained aliases expand to
+// millions of values. Past this many values the block shows as source.
+const valueBudget = 5000
+
+class TooLarge extends Error {}
+
+interface Reading {
+  document: Document
+  body: string
+  wikiLinks: boolean
+  /** Values still allowed. */
+  left: number
+}
+
 function propertyValue(
   node: unknown,
-  document: Document,
-  body: string,
-  wikiLinks: boolean,
+  reading: Reading,
   depth: number,
 ): PropertyValue {
+  if (--reading.left < 0) throw new TooLarge()
+  const { document, body, wikiLinks } = reading
   if (node == null) return { kind: 'empty' }
   const source = (): PropertyValue => {
     const range = (node as { range?: [number, number] }).range
@@ -77,9 +91,7 @@ function propertyValue(
   if (depth > deepest) return source()
   if (isAlias(node)) {
     const target = node.resolve(document)
-    return target
-      ? propertyValue(target, document, body, wikiLinks, depth + 1)
-      : source()
+    return target ? propertyValue(target, reading, depth + 1) : source()
   }
   if (isScalar(node)) {
     const value = node.value
@@ -92,9 +104,7 @@ function propertyValue(
   if (isSeq(node))
     return {
       kind: 'list',
-      items: node.items.map((item) =>
-        propertyValue(item, document, body, wikiLinks, depth + 1),
-      ),
+      items: node.items.map((item) => propertyValue(item, reading, depth + 1)),
     }
   if (isMap(node))
     return {
@@ -103,14 +113,14 @@ function propertyValue(
         key: isScalar(pair.key)
           ? String(pair.key.value ?? '')
           : String(pair.key ?? ''),
-        value: propertyValue(pair.value, document, body, wikiLinks, depth + 1),
+        value: propertyValue(pair.value, reading, depth + 1),
       })),
     }
   return source()
 }
 
 /** The properties a YAML body holds, in their written order, or undefined when the YAML can't be
- *  read as a mapping. */
+ *  read as a mapping or is too large to show. */
 export function readProperties(
   body: string,
   wikiLinks: boolean,
@@ -121,6 +131,15 @@ export function readProperties(
     prettyErrors: false,
   })
   if (document.errors.length) return undefined
-  const value = propertyValue(document.contents, document, body, wikiLinks, 0)
-  return value.kind === 'map' ? value.entries : undefined
+  try {
+    const value = propertyValue(
+      document.contents,
+      { document, body, wikiLinks, left: valueBudget },
+      0,
+    )
+    return value.kind === 'map' ? value.entries : undefined
+  } catch (error) {
+    if (error instanceof TooLarge) return undefined
+    throw error
+  }
 }

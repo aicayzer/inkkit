@@ -16,7 +16,7 @@ const input = (text: string) => ({
   text,
 })
 
-/** A reader that arrives when `release` is called, or never loads when `fail` is set. */
+/** A reader that arrives when `arrive` is called, or fails to load while `options.fail` is set. */
 function chunk(options: { fail?: boolean } = {}) {
   let release!: () => void
   const gate = new Promise<void>((resolve) => (release = resolve))
@@ -38,7 +38,30 @@ function chunk(options: { fail?: boolean } = {}) {
     for (let turn = 0; turn < 5; turn++)
       await new Promise((resolve) => setTimeout(resolve, 0))
   }
-  return { seen, arrive }
+  return { seen, arrive, options }
+}
+
+/** Simulates a composition: ProseMirror reports it through `view.composing`. */
+function compose(view: { dom: HTMLElement }) {
+  let composing = true
+  Object.defineProperty(view, 'composing', {
+    configurable: true,
+    get: () => composing,
+  })
+  view.dom.dispatchEvent(
+    new CompositionEvent('compositionstart', { bubbles: true }),
+  )
+  return () => {
+    composing = false
+    view.dom.dispatchEvent(
+      new CompositionEvent('compositionend', { bubbles: true }),
+    )
+  }
+}
+
+const settle = async () => {
+  for (let turn = 0; turn < 5; turn++)
+    await new Promise((resolve) => setTimeout(resolve, 0))
 }
 
 async function mount(display: 'source' | 'properties' = 'properties') {
@@ -255,9 +278,152 @@ test('a reader that cannot load leaves the front matter as source and reports an
       text: recipe,
       dirty: false,
     })
-    mounted.editor.loadDocument(input(recipe))
     mounted.editor.insertText('x', mounted.editor.snapshot().generation)
+    mounted.editor.setDisplayPreferences({ foldHeadings: false })
     expect(mounted.errors).toHaveLength(1)
+  } finally {
+    await mounted.dispose()
+  }
+})
+
+test('a reader that failed is tried again for a new document and for a new preference', async () => {
+  const { seen, arrive, options } = chunk({ fail: true })
+  const mounted = await mount()
+  try {
+    mounted.editor.loadDocument(input(recipe))
+    await arrive()
+    expect(mounted.errors).toHaveLength(1)
+    expect(seen.requested).toBe(1)
+
+    // The next document with front matter asks again, and fails again.
+    mounted.editor.loadDocument(input(recipe))
+    await settle()
+    expect(seen.requested).toBe(2)
+    expect(mounted.errors).toHaveLength(2)
+    expect(mounted.card()).toBeNull()
+
+    // A new preference asks again, and this time the reader arrives.
+    options.fail = false
+    mounted.editor.setDisplayPreferences({})
+    mounted.editor.setDisplayPreferences({ frontMatter: 'properties' })
+    await settle()
+    expect(seen.requested).toBe(3)
+    expect(mounted.errors).toHaveLength(2)
+    expect(mounted.card()?.dataset.state).toBe('properties')
+  } finally {
+    await mounted.dispose()
+  }
+})
+
+test('a reader that fails while the editor shows source is still reported', async () => {
+  const { arrive } = chunk({ fail: true })
+  const mounted = await mount()
+  try {
+    mounted.editor.loadDocument(input(recipe))
+    mounted.editor.setEditingMode('source')
+    await arrive()
+    expect(mounted.errors).toHaveLength(1)
+  } finally {
+    await mounted.dispose()
+  }
+})
+
+test('a failure while drawing the card is reported and leaves the editor usable', async () => {
+  const { arrive } = chunk()
+  const mounted = await mount()
+  try {
+    mounted.editor.loadDocument(input(recipe))
+    const view = mounted.view()
+    const dispatch = view.dispatch.bind(view)
+    vi.spyOn(view, 'dispatch').mockImplementationOnce(() => {
+      throw new Error('draw failed')
+    })
+    await arrive()
+    expect(mounted.errors).toHaveLength(1)
+    expect((mounted.errors[0] as Error & { code: string }).code).toBe(
+      'internal',
+    )
+    expect(mounted.card()).toBeNull()
+    // The next transaction draws it.
+    view.dispatch = dispatch
+    mounted.select(view.state.doc.firstChild!.nodeSize + 2)
+    expect(mounted.card()?.dataset.state).toBe('properties')
+  } finally {
+    await mounted.dispose()
+  }
+})
+
+test('a reader that arrives during a composition outside the block waits for the composition to end', async () => {
+  const { arrive } = chunk()
+  const mounted = await mount()
+  try {
+    mounted.editor.loadDocument(input(recipe))
+    const body = mounted.view().state.doc.firstChild!.nodeSize + 3
+    mounted.select(body)
+    const dom = mounted.root.querySelector('.inkkit-literal-markdown')
+    const end = compose(mounted.view())
+    const dispatch = vi.spyOn(mounted.view(), 'dispatch')
+    await arrive()
+    expect(dispatch).not.toHaveBeenCalled()
+    expect(mounted.card()).toBeNull()
+    expect(mounted.root.querySelector('.inkkit-literal-markdown')).toBe(dom)
+
+    // The composition's own transactions do not draw it either.
+    const view = mounted.view()
+    view.dispatch(view.state.tr.insertText('ni', body))
+    view.dispatch(view.state.tr.insertText('nih', body))
+    expect(mounted.card()).toBeNull()
+    expect(mounted.root.querySelector('.inkkit-literal-markdown')).toBe(dom)
+
+    // When it ends, with nothing else typed, the card follows.
+    end()
+    await settle()
+    expect(mounted.card()?.dataset.state).toBe('properties')
+    expect(mounted.keys()).toEqual(['modified', 'tags'])
+    expect(mounted.errors).toEqual([])
+  } finally {
+    await mounted.dispose()
+  }
+})
+
+test('a composition that ends before anything else happens still draws the card', async () => {
+  const { arrive } = chunk()
+  const mounted = await mount()
+  try {
+    mounted.editor.loadDocument(input(recipe))
+    mounted.select(mounted.view().state.doc.firstChild!.nodeSize + 3)
+    const end = compose(mounted.view())
+    await arrive()
+    expect(mounted.card()).toBeNull()
+    end()
+    await settle()
+    expect(mounted.card()?.dataset.state).toBe('properties')
+  } finally {
+    await mounted.dispose()
+  }
+})
+
+test('a reader that arrives during a composition inside the block leaves the block alone, then the card follows the caret out', async () => {
+  const { arrive } = chunk()
+  const mounted = await mount()
+  try {
+    mounted.editor.loadDocument(input(recipe))
+    const inside = 1 + recipe.indexOf('draft') + 'draft'.length
+    mounted.select(inside)
+    const dom = mounted.root.querySelector('.inkkit-literal-markdown')
+    const end = compose(mounted.view())
+    await arrive()
+    const view = mounted.view()
+    view.dispatch(view.state.tr.insertText('s', inside))
+    expect(mounted.card()).toBeNull()
+    end()
+    await settle()
+    expect(mounted.card()).toBeNull()
+    expect(mounted.root.querySelector('.inkkit-literal-markdown')).toBe(dom)
+    expect(mounted.editor.snapshot().text).toContain('draft')
+
+    mounted.select(mounted.view().state.doc.firstChild!.nodeSize + 2)
+    expect(mounted.card()?.dataset.state).toBe('properties')
   } finally {
     await mounted.dispose()
   }

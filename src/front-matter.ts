@@ -411,6 +411,64 @@ export function frontMatter(runtime: FrontMatterRuntime) {
   return $prose((ctx) => {
     const wikiLinks = Boolean(runtime.wikiLinks)
     const labels = () => editorLabels(ctx)
+    // The view while this plugin's view is alive. Redrawing the block under
+    // a composition could end it, so nothing is drawn while `composing`.
+    let current: EditorView | undefined
+    let pending = false
+    let failed = false
+
+    /** Reports a failure of the properties view, once, while the editor is alive. */
+    const fail = (message: string, cause: unknown) => {
+      failed = true
+      if (current)
+        runtime.report(new InkKitError('internal', message, { cause }))
+    }
+
+    /** Asks the plugin to draw the card, if the reader is here and nothing holds it back. */
+    const redraw = () => {
+      const view = current
+      if (!view || view.composing || !reader || !runtime.active()) return
+      const plugin = frontMatterKey.getState(view.state)
+      if (plugin?.display !== 'properties' || plugin.ready) return
+      view.dispatch(
+        view.state.tr
+          .setMeta(frontMatterKey, {})
+          .setMeta('addToHistory', false),
+      )
+    }
+
+    const request = () => {
+      const view = current
+      if (!view || pending || failed || reader) return
+      const state = view.state
+      if (frontMatterKey.getState(state)?.display !== 'properties') return
+      const first = state.doc.firstChild
+      if (!first || frontMatterBody(first) == null) return
+      pending = true
+      loadPropertyReader().then(
+        () => {
+          pending = false
+          // Properties are read from the document as it is now, so a document or a
+          // preference that changed meanwhile draws nothing for the old one.
+          try {
+            redraw()
+          } catch (error) {
+            fail(
+              'The front matter could not be shown as properties, so it shows as source',
+              error,
+            )
+          }
+        },
+        (error: unknown) => {
+          pending = false
+          fail(
+            'The front matter reader could not be loaded, so front matter shows as source',
+            error,
+          )
+        },
+      )
+    }
+
     return new Plugin<FrontMatterState>({
       key: frontMatterKey,
       state: {
@@ -429,11 +487,13 @@ export function frontMatter(runtime: FrontMatterRuntime) {
         },
       },
       // The card appears once the reader is here, and never under a caret that
-      // is editing the block: redrawing it then could end a composition.
+      // is editing the block or during a composition: redrawing the block then
+      // could end the composition. Any later transaction tries again.
       appendTransaction(_transactions, _before, state) {
         const plugin = frontMatterKey.getState(state)
         if (!reader || plugin?.display !== 'properties' || plugin.ready)
           return null
+        if (current?.composing) return null
         const first = state.doc.firstChild
         if (first && frontMatterBody(first) != null && editing(state, first))
           return null
@@ -442,51 +502,34 @@ export function frontMatter(runtime: FrontMatterRuntime) {
           .setMeta('addToHistory', false)
       },
       view(view) {
-        let alive = true
-        let pending = false
-        let failed = false
-        const request = () => {
-          if (!alive || pending || failed || reader) return
-          const state = view.state
-          if (frontMatterKey.getState(state)?.display !== 'properties') return
-          const first = state.doc.firstChild
-          if (!first || frontMatterBody(first) == null) return
-          pending = true
-          loadPropertyReader().then(
-            () => {
-              pending = false
-              // Properties are read from the document as it is now, so a document or a
-              // preference that changed meanwhile draws nothing for the old one.
-              if (alive && runtime.active())
-                view.dispatch(
-                  view.state.tr
-                    .setMeta(frontMatterKey, {})
-                    .setMeta('addToHistory', false),
-                )
-            },
-            (error: unknown) => {
-              pending = false
-              failed = true
-              if (alive && runtime.active())
-                runtime.report(
-                  new InkKitError(
-                    'internal',
-                    'The front matter reader could not be loaded, so front matter shows as source',
-                    { cause: error },
-                  ),
-                )
-            },
-          )
-        }
+        // ProseMirror makes the plugin view again for each loaded document, which is a
+        // new need: a reader that failed to load is tried again.
+        current = view
+        failed = false
         request()
         return {
-          update: request,
+          update(updated, previous) {
+            // A new display preference makes a new plugin state, which is a new need too.
+            if (
+              frontMatterKey.getState(previous) !==
+              frontMatterKey.getState(updated.state)
+            )
+              failed = false
+            request()
+          },
           destroy() {
-            alive = false
+            current = undefined
           },
         }
       },
       props: {
+        handleDOMEvents: {
+          // After ProseMirror has ended the composition, the card the composition held back.
+          compositionend() {
+            setTimeout(redraw)
+            return false
+          },
+        },
         decorations(state) {
           const shown = shownBlock(state, wikiLinks)
           if (!shown) return DecorationSet.empty
