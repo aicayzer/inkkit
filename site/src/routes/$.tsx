@@ -98,7 +98,8 @@ const clientLoader = browserCollections.docs.createClientLoader({
             githubUrl={`${githubUrl}/blob/${gitConfig.branch}/site/content/docs/${path}`}
           />
         )}
-        <DocsBody>
+        {/* `data-page` lets app.css style one page's generated tables. */}
+        <DocsBody data-page={url}>
           <MDX components={useMDXComponents()} />
         </DocsBody>
       </DocsPage>

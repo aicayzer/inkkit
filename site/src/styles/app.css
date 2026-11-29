@@ -88,3 +88,13 @@
   border-radius: 0;
   font-weight: 600;
 }
+
+/* A default on the Styling and Labels pages is set as plain muted
+   monospace, so it reads apart from the token or key in code beside it. */
+:is([data-page='/reference/styling'], [data-page='/reference/labels'])
+  td:nth-child(2)
+  > code:only-child {
+  padding: 0;
+  background: none;
+  color: var(--color-fd-muted-foreground);
+}
