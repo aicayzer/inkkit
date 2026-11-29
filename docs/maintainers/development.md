@@ -80,7 +80,7 @@ Use `pnpm exec playwright test --config playwright.diagnostics.config.ts --proje
 
 App integrations and app releases follow package publication as a separate delivery phase. Temporary `file:` dependencies must not enter merged app lockfiles.
 
-Documentation-only changes to Markdown guides, the README or agent instructions run a formatting check and skip editor tests. Changes under `site/` build the site and run `pnpm test:docs` without the editor tests. Unknown file types, changes mixed with editor code and release runs retain the full editor checks. The workflow still starts for every pull request so required checks resolve; it skips expensive steps rather than filtering out the workflow.
+Documentation-only changes to Markdown guides, the README or agent instructions run a formatting check and skip editor tests. Changes under `site/` build the site and run `pnpm test:docs` without the editor tests. A change to the Swift package alone runs only the `swift` job, and a release pull request that changes only the version runs only the quick checks. Unknown file types, changes mixed with editor code and release runs retain the full editor checks. The workflow still starts for every pull request so required checks resolve; it skips expensive steps rather than filtering out the workflow.
 
 ## Swift package
 

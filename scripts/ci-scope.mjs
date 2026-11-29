@@ -85,7 +85,9 @@ export function onlyVersionChanged(diff) {
     .split('\n')
     .filter((line) => /^[-+]/.test(line) && !/^(---|\+\+\+) /.test(line))
   return (
-    changed.length > 0 &&
+    changed.length === 2 &&
+    changed[0].startsWith('-') &&
+    changed[1].startsWith('+') &&
     changed.every((line) => /^[-+]\s*"version": "[^"]+",?$/.test(line))
   )
 }

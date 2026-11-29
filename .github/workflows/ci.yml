@@ -109,8 +109,9 @@ jobs:
       - run: pnpm exec vitest run --shard=${{ matrix.shard }}
 
   # Both engines run on every pull request that changes what the browser suites
-  # read (scripts/ci-scope.mjs): each host app ships on WebKit. Each engine has three shard jobs so one cannot fail the
-  # other. A skipped matrix job shows under its plain id, without a shard.
+  # read (scripts/ci-scope.mjs): each host app ships on WebKit. Each engine has
+  # three shard jobs so one cannot fail the other. A skipped matrix job shows
+  # under its plain id, without a shard.
   browser-chromium:
     needs: changes
     if: ${{ needs.changes.outputs.browser == 'true' }}

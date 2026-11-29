@@ -171,6 +171,17 @@ test('only a version line counts as a version-only package change', () => {
     false,
   )
   assert.equal(onlyVersionChanged(diff('+    "vite": "^9.0.0",')), false)
+  assert.equal(onlyVersionChanged(diff('+  "version": "9.9.9",')), false)
+  assert.equal(
+    onlyVersionChanged(
+      diff(
+        '-  "version": "0.8.0",',
+        '+  "version": "0.8.1",',
+        '+  "version": "9.9.9",',
+      ),
+    ),
+    false,
+  )
   assert.equal(onlyVersionChanged(''), false)
 })
 test('playground and preset changes run the playground lane', () => {
@@ -245,6 +256,29 @@ test('real branches exclude unrelated main changes and preserve release gates', 
       output:
         'editor=false\nbrowser=false\nsite=false\nswift=false\nplayground=false\n',
     })
+    git('switch', '-qc', 'release', base)
+    commit('package.json', '{\n  "name": "x",\n  "version": "0.1.0"\n}\n')
+    const versioned = git('rev-parse', 'HEAD')
+    const bump = commit(
+      'package.json',
+      '{\n  "name": "x",\n  "version": "0.1.1"\n}\n',
+    )
+    assert.deepEqual(
+      run('pull_request', 'refs/pull/2/merge', versioned, bump),
+      {
+        status: 0,
+        output:
+          'editor=false\nbrowser=false\nsite=false\nswift=false\nplayground=false\n',
+      },
+    )
+    const dependency = commit(
+      'package.json',
+      '{\n  "name": "y",\n  "version": "0.1.2"\n}\n',
+    )
+    assert.match(
+      run('pull_request', 'refs/pull/2/merge', bump, dependency).output,
+      /^editor=true\nbrowser=true\n/,
+    )
     assert.deepEqual(run('push', 'refs/tags/v1', start, head), {
       status: 0,
       output:
