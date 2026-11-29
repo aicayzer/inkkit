@@ -3,15 +3,29 @@ import { gutterAt } from './gutter'
 import { $node, $prose, $remark } from '@milkdown/kit/utils'
 import { editorLabels } from './labels'
 import { singleLine } from './references'
-import { remarkCtx } from '@milkdown/kit/core'
-import type { MilkdownPlugin } from '@milkdown/kit/ctx'
+import { parserCtx, remarkCtx } from '@milkdown/kit/core'
+import type { Ctx, MilkdownPlugin } from '@milkdown/kit/ctx'
 import { blockContainerTypes } from '@milkdown/kit/preset/commonmark'
+import {
+  DOMSerializer,
+  type DOMOutputSpec,
+  type Fragment,
+  type Node as ProseNode,
+  type Schema,
+} from '@milkdown/kit/prose/model'
 import { Plugin, PluginKey } from '@milkdown/kit/prose/state'
-import type { EditorView } from '@milkdown/kit/prose/view'
-import type { Nodes, Parent, Root, RootContent } from 'mdast'
+import {
+  DecorationSet,
+  type EditorView,
+  type NodeView,
+} from '@milkdown/kit/prose/view'
+import type { Nodes, Parent, PhrasingContent, Root, RootContent } from 'mdast'
 import type { Processor } from 'unified'
 import { defaultHandlers, type Handle } from 'mdast-util-to-markdown'
 import { mediaPolicyEvent } from './files'
+import { literalCommentSpans } from './comments'
+import { editorLinkSchemes, isSafeLinkTarget } from './link-safety'
+import { showsWikiTarget } from './linked-syntax'
 
 interface Callout extends Parent {
   type: 'inkkitCallout'
@@ -20,7 +34,17 @@ interface Callout extends Parent {
   fold: string
   title: string
   titleSource: string
+  /** Whether the title shows its inline Markdown, not only its text. */
+  titleMarkup?: boolean
+  /** The callout's source, kept until the title is checked once more. */
+  raw?: string
   children: RootContent[]
+}
+// The title's inline nodes, first among a callout's children from when the callout is read until
+// the literal pass has seen them, so that it judges them as it judges a paragraph.
+interface CalloutTitle extends Parent {
+  type: 'inkkitCalloutTitle'
+  children: PhrasingContent[]
 }
 declare module 'mdast' {
   interface BlockContentMap {
@@ -28,6 +52,7 @@ declare module 'mdast' {
   }
   interface RootContentMap {
     inkkitCallout: Callout
+    inkkitCalloutTitle: CalloutTitle
   }
 }
 
@@ -66,27 +91,120 @@ function shownText(node: Nodes): string {
   return 'children' in node ? node.children.map(shownText).join('') : ''
 }
 
+// What a title may hold beyond plain text: the formatting a paragraph shows, a link, and a wiki
+// link when the host reads them. Anything else, such as HTML, a footnote or a reference link,
+// depends on the rest of the document or shows differently, so the callout stays literal.
+const titleTypes = new Set([
+  'text',
+  'strong',
+  'emphasis',
+  'delete',
+  'highlight',
+  'inlineCode',
+  'link',
+  'inkkitWikiLink',
+])
+
+function titleOnly(node: Nodes): boolean {
+  return (
+    titleTypes.has(node.type) &&
+    (!('children' in node) || node.children.every(titleOnly))
+  )
+}
+
+/** A link a title may not keep: one whose address is refused, or a wiki link whose label hides its
+ *  target, which a paragraph's pasted HTML never brings in either. */
+function misleadingLink(node: Nodes, schemes: ReadonlySet<string>): boolean {
+  return (
+    (node.type === 'link' && !isSafeLinkTarget(node.url, schemes)) ||
+    (node.type === 'inkkitWikiLink' && !showsWikiTarget(node)) ||
+    ('children' in node &&
+      node.children.some((c) => misleadingLink(c, schemes)))
+  )
+}
+
 /**
- * A header line with code spans, such as `` > [!question] When `ai.*` returns ``: the nodes of the
- * first paragraph that make up the line, read as the text they show, and the rest of the paragraph,
- * which is the body. Undefined when the line can't be told apart exactly, such as when a node other
- * than text spans its end or an escape sits where the line ends.
+ * The text that a title written as inline Markdown shows, read on its own as a paragraph is, or
+ * undefined when a paragraph would not keep all of it formatted or it holds a node a title may not.
+ * With `schemes`, the source is not trusted: a link whose address is refused, or a wiki link
+ * whose label hides its target, makes it undefined too.
+ */
+function inlineTitle(
+  processor: Pick<Processor, 'parse' | 'runSync'>,
+  source: string,
+  schemes?: ReadonlySet<string>,
+): string | undefined {
+  const tree = processor.runSync(processor.parse(source), source) as Root
+  const paragraph = tree.children[0]
+  return tree.children.length === 1 &&
+    paragraph?.type === 'paragraph' &&
+    paragraph.children.every(titleOnly) &&
+    !(schemes && misleadingLink(paragraph, schemes))
+    ? shownText(paragraph)
+    : undefined
+}
+
+function pointAt(source: string, offset: number) {
+  return {
+    line: source.slice(0, offset).split('\n').length,
+    column: offset - source.lastIndexOf('\n', offset - 1),
+    offset,
+  }
+}
+
+/**
+ * A header line with formatting, such as `` > [!question] When `ai.*` returns `` or
+ * `> [!info] Blocked by [[T-158]]`: the nodes of the first paragraph that make up the title, read
+ * as the text they show, and the rest of the paragraph, which is the body. `prefix` is the marker,
+ * fold and spaces that open the first text node. Undefined when the line can't be told apart
+ * exactly, such as when a node other than text spans its end or an escape sits where the line ends.
  */
 function splitFormattedHeader(
   paragraph: Parent,
   source: string,
   start: number,
-): { shown: string; rest: Parent['children']; bodyStart?: number } | undefined {
+  prefix: string,
+):
+  | {
+      nodes: PhrasingContent[]
+      shown: string
+      rest: Parent['children']
+      bodyStart?: number
+    }
+  | undefined {
   let lineEnd = source.indexOf('\n', start)
   if (lineEnd < 0) lineEnd = source.length
   if (source[lineEnd - 1] === '\r') lineEnd--
   let shown = ''
+  const nodes: PhrasingContent[] = []
   const rest: Parent['children'] = []
   let bodyStart: number | undefined
-  for (const child of paragraph.children) {
+  let opening = true
+  for (const original of paragraph.children) {
+    let child = original
     const from = child.position?.start.offset
     const to = child.position?.end.offset
     if (from == null || to == null) return undefined
+    // The marker opens the first text node, and the title follows it.
+    let titleFrom = from
+    if (opening) {
+      opening = false
+      if (
+        child.type !== 'text' ||
+        !child.value.startsWith(prefix) ||
+        source.slice(from, from + prefix.length) !== prefix
+      )
+        return undefined
+      titleFrom = from + prefix.length
+      child = {
+        ...child,
+        value: child.value.slice(prefix.length),
+        position: {
+          start: pointAt(source, titleFrom),
+          end: child.position!.end,
+        },
+      }
+    }
     // Text that starts at the line ending, after a code span, holds the ending.
     if (
       from > lineEnd ||
@@ -98,10 +216,9 @@ function splitFormattedHeader(
     }
     const text = shownText(child as Nodes)
     if (to <= lineEnd) {
-      // Code spans read back exactly; other formatting keeps the callout literal.
-      if (!['text', 'inlineCode'].includes(child.type) || /[\r\n]/.test(text))
-        return undefined
+      if (!titleOnly(child as Nodes) || /[\r\n]/.test(text)) return undefined
       shown += text
+      if (text || child.type !== 'text') nodes.push(child as PhrasingContent)
       continue
     }
     // The node that holds the line ending is text, written as it reads up to the ending.
@@ -109,10 +226,20 @@ function splitFormattedHeader(
     const ending = /\r?\n/.exec(child.value)
     if (
       !ending ||
-      source.slice(from, lineEnd) !== child.value.slice(0, ending.index)
+      source.slice(titleFrom, lineEnd) !== child.value.slice(0, ending.index)
     )
       return undefined
-    shown += child.value.slice(0, ending.index)
+    const written = child.value.slice(0, ending.index)
+    shown += written
+    if (written)
+      nodes.push({
+        ...child,
+        value: written,
+        position: {
+          start: pointAt(source, titleFrom),
+          end: pointAt(source, lineEnd),
+        },
+      })
     const remaining = child.value.slice(ending.index + ending[0].length)
     const boundary = /\r?\n[ \t]*>[ \t]?/.exec(source.slice(from, to))
     bodyStart = boundary
@@ -126,21 +253,117 @@ function splitFormattedHeader(
           bodyStart == null
             ? undefined
             : {
-                start: {
-                  line: source.slice(0, bodyStart).split('\n').length,
-                  column: bodyStart - source.lastIndexOf('\n', bodyStart - 1),
-                  offset: bodyStart,
-                },
+                start: pointAt(source, bodyStart),
                 end: child.position!.end,
               },
       })
   }
-  return { shown, rest, bodyStart }
+  return nodes.length ? { nodes, shown, rest, bodyStart } : undefined
 }
 
 /** The title a callout shows when it has none of its own. */
 function kindName(kind: string): string {
   return kind.toLowerCase().replace(/^./, (letter) => letter.toUpperCase())
+}
+
+/** The inline content of a title written as Markdown, read as a paragraph reads it. */
+function titleContent(ctx: Ctx, source: string): Fragment | undefined {
+  try {
+    const doc = ctx.get(parserCtx)(source)
+    const paragraph = doc.firstChild
+    if (doc.childCount !== 1 || paragraph?.type.name !== 'paragraph')
+      return undefined
+    let drawable = true
+    paragraph.descendants((node) => {
+      if (!node.isText && node.type.name !== 'inkkit_wiki_link')
+        drawable = false
+    })
+    return drawable ? paragraph.content : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** The title copied with a callout: the authored one, unless it holds a link the editor refuses. */
+function copiedTitle(ctx: Ctx, node: ProseNode): string {
+  const source = node.attrs.titleSource
+  if (source == null) return String(node.attrs.title)
+  if (
+    node.attrs.titleMarkup &&
+    inlineTitle(ctx.get(remarkCtx), source, editorLinkSchemes(ctx)) == null
+  )
+    return String(node.attrs.title)
+  return String(source)
+}
+
+/** The title element for a title with Markdown: its text with the marks the paragraph shows. */
+function titleElement(
+  ctx: Ctx,
+  node: ProseNode,
+  serializer: DOMSerializer,
+): HTMLElement | undefined {
+  if (!node.attrs.titleMarkup || !node.attrs.titleSource) return undefined
+  const content = titleContent(ctx, String(node.attrs.titleSource))
+  if (!content) return undefined
+  const strong = document.createElement('strong')
+  strong.className = 'inkkit-callout-title'
+  strong.appendChild(serializer.serializeFragment(content))
+  return strong
+}
+
+/** The callout as output elements. The title is drawn by `serializer`, so copy and print give a
+ *  title the same elements as a paragraph with that content. */
+function calloutDOM(
+  ctx: Ctx,
+  node: ProseNode,
+  serializer: DOMSerializer,
+): DOMOutputSpec {
+  return [
+    'blockquote',
+    {
+      class: 'inkkit-callout',
+      'data-inkkit-callout': node.attrs.kind,
+      'data-inkkit-marker': node.attrs.marker,
+      'data-inkkit-fold': node.attrs.fold,
+      'data-inkkit-title': copiedTitle(ctx, node),
+    },
+    titleElement(ctx, node, serializer) ?? [
+      'strong',
+      { class: 'inkkit-callout-title' },
+      node.attrs.title || kindName(String(node.attrs.kind)),
+    ],
+    ['div', { class: 'inkkit-callout-body' }, 0],
+  ]
+}
+
+/**
+ * The title's elements for the editor to show. A wiki link in the title is drawn by the editor's
+ * own wiki link view, so it resolves and opens through the host's adapter as in a paragraph. The
+ * views are returned to be destroyed when the title is drawn again.
+ */
+function liveTitle(
+  ctx: Ctx,
+  node: ProseNode,
+  view: EditorView,
+): { dom: globalThis.Node; views: NodeView[] } | undefined {
+  if (!node.attrs.titleMarkup || !node.attrs.titleSource) return undefined
+  const content = titleContent(ctx, String(node.attrs.titleSource))
+  if (!content) return undefined
+  const schema: Schema = node.type.schema
+  const views: NodeView[] = []
+  const nodes = DOMSerializer.nodesFromSchema(schema)
+  const wiki = view.someProp('nodeViews', (all) => all.inkkit_wiki_link)
+  if (wiki)
+    nodes.inkkit_wiki_link = (link) => {
+      const made = wiki(link, view, () => undefined, [], DecorationSet.empty)
+      views.push(made)
+      return made.dom as HTMLElement
+    }
+  const serializer = new DOMSerializer(
+    nodes,
+    DOMSerializer.marksFromSchema(schema),
+  )
+  return { dom: serializer.serializeFragment(content), views }
 }
 
 const calloutHandler: Handle = (untyped, parent, state, info) => {
@@ -188,7 +411,8 @@ function remarkCallouts(this: Processor) {
             /^(\[!([A-Za-z][\w-]*)\])([+-]?)(?:[ \t]+([^\r\n]*))?$/.exec(header)
           const first = node.children[0]
           const decodedHeader = plainHeader(processor, header)
-          // A header with formatting shows its text as the title and keeps its spelling.
+          // A header with formatting shows it in the title and keeps its spelling.
+          const titleSource = match?.[4]?.trimEnd() ?? ''
           const formatted =
             match &&
             decodedHeader == null &&
@@ -196,9 +420,21 @@ function remarkCallouts(this: Processor) {
             first?.type === 'paragraph' &&
             first.children[0]?.type === 'text' &&
             !/^[+-](?:[ \t]|[+-])/.test(match[4] ?? '')
-              ? splitFormattedHeader(first, source, start)
+              ? splitFormattedHeader(
+                  first,
+                  source,
+                  start,
+                  header.slice(0, header.length - (match[4]?.length ?? 0)),
+                )
               : undefined
-          if (formatted && match) {
+          // Read on its own, as a paragraph, the title must show the same text, because that
+          // is how it is drawn again.
+          if (
+            formatted &&
+            match &&
+            inlineTitle(processor, titleSource)?.trim() ===
+              formatted.shown.trim()
+          ) {
             const children = [...node.children]
             if (formatted.rest.length)
               children[0] = {
@@ -208,16 +444,27 @@ function remarkCallouts(this: Processor) {
             else children.shift()
             if (!children.length)
               children.push({ type: 'paragraph', children: [] })
+            const nodes = formatted.nodes
             return {
               type: 'inkkitCallout',
               kind: match[2]!.toUpperCase(),
               marker: match[1]!,
               fold: match[3]!,
-              title: formatted.shown
-                .slice(header.length - (match[4]?.length ?? 0))
-                .trim(),
-              titleSource: match[4]?.trimEnd() ?? '',
-              children: children.map((child) => visit(child)) as RootContent[],
+              title: formatted.shown.trim(),
+              titleSource,
+              titleMarkup: true,
+              raw,
+              children: [
+                {
+                  type: 'inkkitCalloutTitle',
+                  children: nodes,
+                  position: {
+                    start: nodes[0]!.position!.start,
+                    end: nodes.at(-1)!.position!.end,
+                  },
+                },
+                ...children.map((child) => visit(child)),
+              ] as RootContent[],
               position: node.position,
             }
           }
@@ -313,6 +560,37 @@ export const remarkCalloutsPlugin = $remark(
   () => remarkCallouts,
 )
 
+// Runs after the literal pass has judged each title with its callout. A title that the passes in
+// between changed, such as by finding a comment in it, is no longer one the editor draws, so its
+// callout is literal.
+function remarkCalloutTitles() {
+  return (tree: Root) => {
+    const finish = (parent: Parent) => {
+      parent.children = parent.children.map((child): RootContent => {
+        if ('children' in child) finish(child)
+        if (child.type !== 'inkkitCallout') return child
+        const { raw, ...callout } = child
+        const [title, ...children] = callout.children
+        if (title?.type !== 'inkkitCalloutTitle') return child
+        if (!title.children.every(titleOnly) || raw == null)
+          return {
+            type: 'inkkitLiteral',
+            value: raw ?? '',
+            comments: literalCommentSpans(raw ?? ''),
+            position: child.position,
+          }
+        return { ...callout, children }
+      })
+    }
+    finish(tree)
+  }
+}
+
+const remarkCalloutTitlesPlugin = $remark(
+  'inkkitCalloutTitles',
+  () => remarkCalloutTitles,
+)
+
 const calloutSchema = $node('inkkit_callout', (ctx) => ({
   group: 'block',
   content: 'block+',
@@ -325,6 +603,7 @@ const calloutSchema = $node('inkkit_callout', (ctx) => ({
     fold: { default: '' },
     title: { default: '' },
     titleSource: { default: null },
+    titleMarkup: { default: false },
   },
   parseDOM: [
     {
@@ -346,12 +625,23 @@ const calloutSchema = $node('inkkit_callout', (ctx) => ({
           dom.querySelector('.inkkit-callout-title')?.textContent ?? '',
         ).trim()
         const authoredTitle = dom.getAttribute('data-inkkit-title')
-        const shownTitle = (source: string) => {
-          const header = plainHeader(ctx.get(remarkCtx), `${marker} ${source}`)
-          return header == null
+        const processor = ctx.get(remarkCtx)
+        // What a title shows, and whether it shows its Markdown. Pasted HTML is not trusted, so
+        // a link whose address is refused, or a wiki link that hides its target, leaves the title as its text.
+        const readTitle = (source: string) => {
+          const plain = plainHeader(processor, `${marker} ${source}`)
+          if (plain != null)
+            return { shown: plain.slice(marker.length + 1).trimEnd() }
+          const shown = inlineTitle(processor, source, editorLinkSchemes(ctx))
+          return shown == null
             ? undefined
-            : singleLine(header.slice(marker.length + 1)).trim() ||
-                kindName(kind)
+            : { shown: shown.trim(), markup: true }
+        }
+        const shownTitle = (source: string) => {
+          const read = readTitle(source)
+          return read == null
+            ? undefined
+            : singleLine(read.shown).trim() || kindName(kind)
         }
         const titleSource =
           authoredTitle != null &&
@@ -359,44 +649,31 @@ const calloutSchema = $node('inkkit_callout', (ctx) => ({
           shownTitle(authoredTitle) === visibleTitle
             ? authoredTitle
             : visibleTitle.replace(/[!-/:-@[-`{-~]/g, '\\$&')
-        const titleHeader = plainHeader(
-          ctx.get(remarkCtx),
-          `${marker} ${titleSource}`,
-        )
+        const title = readTitle(titleSource)
         if (
           !/^\[![A-Za-z][\w-]*\]$/.test(marker) ||
           marker.slice(2, -1).toUpperCase() !== kind ||
           !['', '+', '-'].includes(fold) ||
           /[\r\n]/.test(titleSource) ||
-          titleHeader == null
+          title == null
         )
           return false
         return {
           kind,
           marker,
           fold,
-          title: titleHeader.slice(marker.length + 1).trimEnd(),
+          title: title.shown,
           titleSource,
+          titleMarkup: title.markup === true,
         }
       },
     },
   ],
-  toDOM: (node) => [
-    'blockquote',
-    {
-      class: 'inkkit-callout',
-      'data-inkkit-callout': node.attrs.kind,
-      'data-inkkit-marker': node.attrs.marker,
-      'data-inkkit-fold': node.attrs.fold,
-      'data-inkkit-title': node.attrs.titleSource ?? node.attrs.title,
-    },
-    [
-      'strong',
-      { class: 'inkkit-callout-title' },
-      node.attrs.title || kindName(String(node.attrs.kind)),
-    ],
-    ['div', { class: 'inkkit-callout-body' }, 0],
-  ],
+  toDOM: (node) =>
+    calloutDOM(ctx, node, DOMSerializer.fromSchema(node.type.schema)),
+  // Read by the clipboard serializer, which gives each node the output rules it has set.
+  serializeWith: (node: ProseNode, serializer: DOMSerializer) =>
+    calloutDOM(ctx, node, serializer),
   parseMarkdown: {
     match: (node) => node.type === 'inkkitCallout',
     runner(state, node, type) {
@@ -406,6 +683,7 @@ const calloutSchema = $node('inkkit_callout', (ctx) => ({
         fold: node.fold,
         title: node.title,
         titleSource: node.titleSource,
+        titleMarkup: Boolean(node.titleMarkup),
       })
       state.next(node.children)
       state.closeNode()
@@ -439,15 +717,35 @@ const calloutView = $prose(
             const contentDOM = document.createElement('div')
             contentDOM.className = 'inkkit-callout-body'
             let folded = node.attrs.fold === '-'
+            // What the title was last drawn from, and the wiki link views drawn in it.
+            let drawn: string | undefined
+            let titleViews: NodeView[] = []
+            const drawTitle = () => {
+              const markup = node.attrs.titleMarkup
+                ? String(node.attrs.titleSource ?? '')
+                : ''
+              if (markup && markup === drawn) return
+              drawn = markup
+              for (const made of titleViews) made.destroy?.()
+              titleViews = []
+              const live = markup ? liveTitle(ctx, node, view) : undefined
+              if (live) {
+                titleViews = live.views
+                title.replaceChildren(live.dom)
+              } else {
+                drawn = ''
+                title.textContent =
+                  node.attrs.title ||
+                  String(node.attrs.kind)
+                    .toLowerCase()
+                    .replace(/^./, (letter) => letter.toUpperCase())
+              }
+            }
             const button = document.createElement('button')
             button.type = 'button'
             button.setAttribute('data-inkkit-callout-toggle', '')
             const render = () => {
-              title.textContent =
-                node.attrs.title ||
-                String(node.attrs.kind)
-                  .toLowerCase()
-                  .replace(/^./, (letter) => letter.toUpperCase())
+              drawTitle()
               dom.setAttribute('data-inkkit-folded', String(folded))
               view.dom.dispatchEvent(new Event(mediaPolicyEvent))
               button.hidden = !node.attrs.fold
@@ -486,6 +784,10 @@ const calloutView = $prose(
                 render()
                 return true
               },
+              destroy() {
+                for (const made of titleViews) made.destroy?.()
+                titleViews = []
+              },
               stopEvent: (event) =>
                 header.contains(event.target as globalThis.Node),
               ignoreMutation: (mutation) =>
@@ -505,4 +807,9 @@ const calloutContainer: MilkdownPlugin = (ctx) => () => {
   ctx.update(blockContainerTypes.key, (types) => [...types, 'inkkitCallout'])
 }
 
-export const callouts = [calloutContainer, calloutSchema, calloutView].flat()
+export const callouts = [
+  calloutContainer,
+  remarkCalloutTitlesPlugin,
+  calloutSchema,
+  calloutView,
+].flat()
