@@ -20,7 +20,7 @@ InkKit holds one document and never writes it. Your app loads the text, saves fr
 
 ## A worked example
 
-One editor through every step, with `a.md` and `b.md`:
+One editor through every step:
 
 ```ts
 declare function readFile(path: string): Promise<string>
@@ -95,9 +95,9 @@ const unsaved = (snapshot: DocumentVersion) =>
 | --- | --- |
 | Formatted and source editing with one undo history | Files, saving and sync: snapshots |
 | Tables, footnotes, callouts, code highlighting and diagram previews | Image and file bytes, references and wiki links: [adapters](/guides/storage) |
-| Safe paste, and copy and print output | The system clipboard and print dialogs: [events](/guides/clipboard) |
+| Safe paste, and copy and print output | The system clipboard and print dialogs: [events and snapshots](/guides/clipboard) |
 | Keyboard behavior inside the document | Toolbars, menus, shortcuts and the search field: [commands](/guides/controls) |
-| Default text and colors | Labels, themes and tokens: [options](/guides/appearance) |
+| Default text and colors | Labels, themes and tokens: [an option and CSS](/guides/appearance) |
 
 If two apps would build a need the same way without storage or platform knowledge, InkKit handles it. Otherwise InkKit offers an adapter, event, option or token, and your app decides.
 

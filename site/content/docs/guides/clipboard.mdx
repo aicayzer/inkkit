@@ -56,7 +56,7 @@ await editor.paste({ text, html, images }, generation)
 | `markdown` | The Markdown source as written. It takes precedence over `text` and `html`. |
 | Spreadsheet cells | A table. |
 | Web HTML | Only what it can save as shown. |
-| Images | Each one stored by `ImageAdapter.importImage`. [Without an `images` adapter](/guides/storage#show-and-store-images), the paste is refused with `image-unsupported`. |
+| Images | Each one stored by `ImageAdapter.importImage`, which [needs an `images` adapter](/guides/storage#show-and-store-images). |
 | Plain text | The text, read as Markdown. |
 
 A paste that can't be saved as shown rejects with `preservation` and changes nothing; offer Paste as Plain Text instead. A pasted link keeps its address only if [`format('link')`](/guides/controls#format-and-edit) would accept it, and otherwise stays text.

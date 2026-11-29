@@ -36,7 +36,7 @@ Headings, paragraphs, emphasis, strikethrough, highlight `==text==`, inline code
 | Embeds `![[file.png]]` | A `files` [adapter](/guides/storage) |
 | Comments `<!-- -->` and `%% %%` | Hidden until you call [`setCommentsVisible(true)`](/reference/editor#setcommentsvisible) |
 | Front matter, YAML `---` or TOML `+++` | `display.frontMatter: 'properties'` shows YAML as a list of properties. TOML, and YAML without it, show as source. |
-| Mermaid code blocks | Source with a preview from the main entry; see [Mermaid diagrams](#mermaid-diagrams) |
+| Mermaid code blocks | Source with a preview from the full entry; see [Mermaid diagrams](#mermaid-diagrams) |
 
 Without its adapter, the block that holds an image, wiki link or embed stays literal. Every case saves unchanged.
 
@@ -60,7 +60,7 @@ Shift+Enter saves a backslash line break, or `<br />` in a table or heading. A b
 
 ## Mermaid diagrams
 
-The main `@withmarfa/inkkit` entry previews Mermaid offline with Pele. It draws `flowchart` (or `graph`), `sequenceDiagram`, `classDiagram`, `stateDiagram`, `erDiagram` and `pie` diagrams of up to 30,000 characters and 500 edges. It refuses directives, HTML, links, click handlers, styles and icons: the source stays and the preview says it can't render. The `@withmarfa/inkkit/core` entry shows every Mermaid block as source.
+The full `@withmarfa/inkkit` entry previews Mermaid offline with Pele. It draws `flowchart` (or `graph`), `sequenceDiagram`, `classDiagram`, `stateDiagram`, `erDiagram` and `pie` diagrams of up to 30,000 characters and 500 edges. It refuses directives, HTML, links, click handlers, styles and icons: the source stays and the preview says it can't render. The core entry shows every block as source ([Choose an entry](/compatibility#choose-an-entry)).
 
 ## Code languages
 

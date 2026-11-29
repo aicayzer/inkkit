@@ -9,7 +9,7 @@ Look up an `InkKitError` code to learn what it means and what your app should do
 
 ## Handle a failed save
 
-A snapshot that throws returns nothing to save, so the file keeps its last saved text. What you do next depends on the code:
+A snapshot that throws returns nothing to save, so the file keeps its last saved text. Most codes need one of three responses: retry later, drop the work, or log and fix your code. This save handles all three:
 
 ```ts
 import { InkKitError } from '@withmarfa/inkkit'
@@ -30,34 +30,7 @@ function save(): string | undefined {
       case 'preservation':
         // The text can't be saved as shown. Keep the file as it is.
       default:
-        console.error(error.code, error.message, error.cause)
-    }
-  }
-}
-```
-
-## Handle an error
-
-Most codes need one of three responses: retry later, drop the work, or log and fix your code. This save handles all three:
-
-```ts
-import { InkKitError } from '@withmarfa/inkkit'
-
-function save(): string | undefined {
-  try {
-    return editor.snapshot(generation).text
-  } catch (error) {
-    if (!(error instanceof InkKitError)) throw error
-    switch (error.code) {
-      case 'composition':
-      case 'operation-pending':
-        scheduleSave() // Retry later.
-        break
-      case 'stale-document':
-      case 'destroyed':
-        break // Another load or editor replaced this one. Drop the save.
-      default:
-        console.error(error.code, error.message, error.cause) // Fix the call or the adapter.
+        console.error(error.code, error.message, error.cause) // Most other codes mean a call to fix.
     }
   }
 }
