@@ -40,6 +40,11 @@ public enum RTFConversionError: Error, Equatable, Hashable, Sendable {
         /// A table of more than ``RichTextDocument/maximumTableColumns`` columns or
         /// ``RichTextDocument/maximumTableCells`` cells, which a short file can declare.
         case largeTable
+        /// Hidden text (`\v`), which the system reader shows as ordinary text.
+        case hiddenText
+        /// A tracked deletion (`\deleted`), as Word writes for deleted text it still holds for
+        /// review. The system reader shows it as ordinary text.
+        case trackedChanges
 
         public static func < (lhs: Self, rhs: Self) -> Bool {
             allCases.firstIndex(of: lhs)! < allCases.firstIndex(of: rhs)!
@@ -57,6 +62,8 @@ public enum RTFConversionError: Error, Equatable, Hashable, Sendable {
             case .comment: "comments"
             case .equation: "equations"
             case .largeTable: "very large tables"
+            case .hiddenText: "hidden text"
+            case .trackedChanges: "tracked deletions"
             }
         }
     }

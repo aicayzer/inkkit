@@ -193,6 +193,7 @@ struct RoundTripTests {
     @Test("Any allowed link address comes back as given, whether or not it is a URL", arguments: [
         "http://[", "https://example.com/a b/ü", "https://例え.jp/パス", "http://[::1]:80/", "https://x/%zz",
         "relative/path", "#fragment", "mailto:a@cyzr.me", "javascript:alert(1)", #"a"b\c{d}"#,
+        #"\foo"#, #"\l "anchor""#, "%5Cfoo",
     ])
     func linkAddresses(_ href: String) throws {
         try expectRoundTrip(doc(p(t("before "), t("x", .link(href: href)), t(" after"))))

@@ -245,14 +245,22 @@ enum LinkAddresses {
         return mapLinks(document) { href in next.next() ?? href }
     }
 
+    /// `document` without the links that Word's bookmark and cross-reference links become. Word
+    /// writes them as `HYPERLINK \l "name"`, and the system reader percent-encodes the whole field,
+    /// so the address starts with an encoded backslash (`%5C`). The text keeps its place.
+    static func removingBookmarkLinks(_ document: RichTextDocument) -> RichTextDocument {
+        mapLinks(document) { href in href.hasPrefix("%5C") ? nil : href }
+    }
+
     /// `document` with each link's address replaced by `transform`, called once per link in order.
+    /// A link whose address `transform` gives as nil loses the link and keeps its text.
     private static func mapLinks(
-        _ document: RichTextDocument, _ transform: (String) -> String
+        _ document: RichTextDocument, _ transform: (String) -> String?
     ) -> RichTextDocument {
         typealias Doc = RichTextDocument
         func inlines(_ content: [Doc.Inline]) -> [Doc.Inline] {
             var previous: String?
-            var replacement = ""
+            var replacement: String? = ""
             return content.map { inline in
                 guard case .text(let text, let marks) = inline,
                       let href = marks.lazy.compactMap({ mark -> String? in
@@ -267,9 +275,9 @@ enum LinkAddresses {
                     previous = href
                     replacement = transform(href)
                 }
-                return .text(text, marks: marks.map { mark in
-                    if case .link = mark { return .link(href: replacement) }
-                    return mark
+                return .text(text, marks: marks.compactMap { mark in
+                    guard case .link = mark else { return mark }
+                    return replacement.map { .link(href: $0) }
                 })
             }
         }

@@ -4,7 +4,8 @@ import Foundation
 ///
 /// The system RTF reader drops several kinds of content without reporting it: pictures and
 /// embedded objects (`\pict`, `\object`, `\NeXTGraphic`, `\bin`), shapes and text boxes, headers,
-/// footers, footnotes, comments and equations. It also stops at the first closing brace that ends the
+/// footers, footnotes, comments and equations. It shows hidden text (`\v`) and Word's tracked
+/// deletions (`\deleted`) as ordinary text. It also stops at the first closing brace that ends the
 /// document, so text after an unbalanced `}` disappears. The scan finds these in the source,
 /// so the conversion can refuse them.
 enum RTFSource {
@@ -134,6 +135,10 @@ enum RTFSource {
             findings.unsupported.insert(.equation)
         } else if mergedCellWords.contains(word) {
             findings.unsupported.insert(.mergedTableCells)
+        } else if word == "v", (parameter ?? 1) != 0 {
+            findings.unsupported.insert(.hiddenText)
+        } else if word == "deleted", (parameter ?? 1) != 0 {
+            findings.unsupported.insert(.trackedChanges)
         } else if nestedTableWords.contains(word) || (word == "itap" && (parameter ?? 1) > 1) {
             findings.unsupported.insert(.nestedTable)
         }
