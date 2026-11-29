@@ -691,7 +691,10 @@ export interface CommandState extends DocumentVersion {
 
 /** The host's handlers, passed to `mount`. Only `changed` is required. `F` is the formats offered. */
 export interface EditorEvents<F extends DocumentFormat = TextDocumentFormat> {
-  /** The document changed. Not sent for a load, a reload or a refused edit. */
+  /** The document changed. Not sent for a load, a reload or a refused edit. `snapshot` is the text
+   *  at this change, for marking the document edited or scheduling a save. It is not checked as
+   *  `snapshot()` is: during an input-method composition it holds uncommitted text, and it does not
+   *  wait for a pending import. To save, call `snapshot()`, which refuses while either is under way. */
   changed(snapshot: DocumentSnapshot<F>): void
   /** Availability or the caret changed, and once after each load. */
   commandStateChanged?(state: CommandState): void
