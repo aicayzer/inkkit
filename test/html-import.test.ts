@@ -1,18 +1,14 @@
-import { ctxOf, documentOf, importsOf } from './editor-access'
+import { documentOf, importsOf } from './editor-access'
+import {
+  load,
+  unsafeAddresses,
+  withEditor,
+  type Session,
+} from './paste-session'
 import { expect, test } from 'vitest'
 import { editorViewCtx, parserCtx } from '@milkdown/kit/core'
-import type { Ctx } from '@milkdown/kit/ctx'
 import { DOMSerializer, type Node } from '@milkdown/kit/prose/model'
 import { AllSelection, TextSelection } from '@milkdown/kit/prose/state'
-import type { EditorView } from '@milkdown/kit/prose/view'
-import type { Nodes } from 'mdast'
-import { fromMarkdown } from 'mdast-util-from-markdown'
-import { gfmFootnoteFromMarkdown } from 'mdast-util-gfm-footnote'
-import { gfmTableFromMarkdown } from 'mdast-util-gfm-table'
-import { gfmAutolinkLiteralFromMarkdown } from 'mdast-util-gfm-autolink-literal'
-import { gfmFootnote } from 'micromark-extension-gfm-footnote'
-import { gfmTable } from 'micromark-extension-gfm-table'
-import { gfmAutolinkLiteral } from 'micromark-extension-gfm-autolink-literal'
 import { InkKitEditor } from '../src/editor'
 import type { InkKitError } from '../src/types'
 import { isSafeLinkTarget, isScriptAddress } from '../src/link-safety'
@@ -23,88 +19,12 @@ import { semanticSignature } from '../src/preserve'
 // Flavored Markdown reading that other apps use, which must hold no address
 // that HTML import refuses.
 
-interface Session {
-  editor: InkKitEditor
-  view: EditorView
-  ctx: Ctx
-  errors: string[]
-}
-
-async function withEditor<T>(
-  run: (session: Session) => Promise<T>,
-  options: Parameters<typeof InkKitEditor.mount>[2] = {},
-) {
-  const errors: string[] = []
-  const root = document.createElement('div')
-  document.body.append(root)
-  const editor = await InkKitEditor.mount(
-    root,
-    {
-      changed() {},
-      copy() {},
-      openLink() {},
-      error: (error) => errors.push(error.message),
-    },
-    options,
-  )
-  try {
-    const ctx = ctxOf(editor)
-    return await run({ editor, ctx, view: ctx.get(editorViewCtx), errors })
-  } finally {
-    await editor.destroy()
-    root.remove()
-  }
-}
-
-let generation = 0
-function load(session: Session, text = ''): void {
-  session.errors.length = 0
-  session.editor.loadDocument({
-    documentId: 'note',
-    generation: ++generation,
-    format: 'md',
-    text,
-  })
-}
-
 // An image the test host cannot import is reported, but the paste proceeds.
 const refusals = (session: Session) =>
   session.errors.filter((error) => !/image is unavailable/.test(error))
 
 const structure = (doc: Node) =>
   semanticSignature(doc.type.create(null, doc.content))
-
-/** Addresses that HTML import refuses, in a GitHub Flavored Markdown or
- *  strict CommonMark reading of the Markdown, or one with raw HTML off. */
-function unsafeAddresses(markdown: string): string[] {
-  const found: string[] = []
-  const visit = (node: Nodes) => {
-    if (
-      (node.type === 'link' || node.type === 'definition') &&
-      !isSafeLinkTarget(node.url)
-    )
-      found.push(node.url)
-    if (node.type === 'image' && isScriptAddress(node.url)) found.push(node.url)
-    if ('children' in node) node.children.forEach(visit)
-  }
-  visit(
-    fromMarkdown(markdown, {
-      extensions: [gfmAutolinkLiteral(), gfmFootnote(), gfmTable()],
-      mdastExtensions: [
-        gfmAutolinkLiteralFromMarkdown(),
-        gfmFootnoteFromMarkdown(),
-        gfmTableFromMarkdown(),
-      ],
-    }),
-  )
-  visit(fromMarkdown(markdown))
-  visit(
-    fromMarkdown(markdown, {
-      extensions: [{ disable: { null: ['htmlFlow', 'htmlText'] } }],
-    }),
-  )
-  return found
-}
 
 async function insert(
   session: Session,
@@ -697,7 +617,7 @@ test('Markdown typed or pasted as Markdown source keeps its text', async () => {
     load(session)
     session.editor.pasteAsPlainText(source)
     expect(session.editor.snapshot().text).not.toMatch(/^<b>/m)
-    load(session, source)
+    const generation = load(session, source)
     expect(session.editor.snapshot().text).toBe(source)
     session.editor.insertText(' more', generation)
     expect(session.editor.snapshot().text).toContain(script)
@@ -848,5 +768,38 @@ test("InkKit's own copied and dragged HTML imports as the same structure", async
       expect(names(dragged)).toContain(name)
     expect(dragged.textContent).toContain('secret')
     expect(dragged.textContent).toContain('The note.')
+  })
+})
+
+// A list item pasted beside a table, a paragraph or in a cell is wrapped in a
+// list. Each paste must land, or be refused with a code, and the result must
+// save and reopen as the same bytes. `paste-wrapped-runs.test.ts` pastes the
+// same shapes at every caret and compares them with the merge base.
+test('loose list items pasted beside tables and paragraphs land and reopen the same', async () => {
+  const table = '<table><tr><td>a</td></tr></table>'
+  const inputs = [
+    `${table}<li>x</li>`,
+    `<li>x</li>${table}`,
+    `<p>p</p><li>x</li><p>q</p>`,
+    `<p>p</p>${table}<li>x</li><li>y</li>`,
+    `<table><tr><td><li>x</li></td></tr></table>`,
+    `<table><tr><td>a</td><td><li>x</li></td></tr></table><li>y</li>`,
+    `${table}<li><a href="javascript:alert(1)">x</a></li>`,
+    `${table}<li>x</li>tail`,
+    `<ul><li>x</li></ul>${table}<li>y</li>`,
+  ]
+  await withEditor(async (session) => {
+    for (const html of inputs)
+      for (const initial of ['', 'one\n\ntwo\n']) {
+        const label = `${html} into ${JSON.stringify(initial)}`
+        const result = await insert(session, html, 'paste', initial)
+        expect(session.errors, label).toEqual([])
+        expect(result.text, label).not.toBe(initial)
+        expect(unsafeAddresses(result.text), label).toEqual([])
+        const saved = session.editor.snapshot().text
+        load(session, saved)
+        expect(session.editor.snapshot().text, label).toBe(saved)
+        expect(session.errors, label).toEqual([])
+      }
   })
 })

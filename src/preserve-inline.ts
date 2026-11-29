@@ -601,13 +601,19 @@ export function rewrittenAddress(
   if (!address && !formatting.has(old.type)) return false
   if (now.position?.start.offset == null) return false
   // The text beside the node, read away from it only as far as `edge` needs:
-  // past the first space to the next other character.
+  // past the first space to the next other character. A new part holds that
+  // pair itself or completes it with the last character read, so only those
+  // are tested, not the whole text again.
   const beside = (nodes: readonly SourceNode[], from: number, step: 1 | -1) => {
     let text = ''
+    let last = ''
     for (let index = from; index >= 0 && index < nodes.length; index += step) {
       const part = inlineText(nodes[index]!)
-      text += step > 0 ? part : reversed(part)
-      if (/\s\S/.test(text)) break
+      const piece = step > 0 ? part : reversed(part)
+      const found = /\s\S/.test(last + piece)
+      text += piece
+      if (piece) last = piece.slice(-1)
+      if (found) break
     }
     return text
   }
