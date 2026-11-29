@@ -1,3 +1,4 @@
+import { expectOneOf, isOmitted, optionalRecord } from './errors'
 import { InkKitError } from './types'
 import type {
   FindSession,
@@ -27,8 +28,10 @@ export interface FindHost {
   ): void
 }
 
-/** The codes of failures that mean the editor cannot answer now, not that the session is wrong. */
+/** The codes of failures that mean the editor cannot answer now, or ever again after `destroy`,
+ *  not that the session is wrong. */
 const transient: readonly string[] = [
+  'destroyed',
   'not-ready',
   'stale-document',
   'composition',
@@ -66,8 +69,9 @@ export class EditorFindSession implements FindSession {
     expectedGeneration?: number,
   ): boolean {
     this.assertOpen()
+    const direction = findDirection(options)
     return this.command(expectedGeneration, () =>
-      this.select(query, options?.direction, expectedGeneration),
+      this.select(query, direction, expectedGeneration),
     )
   }
 
@@ -310,6 +314,15 @@ export class EditorFindSession implements FindSession {
       }
     return this.cached.matches
   }
+}
+
+/** The direction of a `find` call. A web view bridge sends `null` for a missing value; any value
+ *  other than the two names would otherwise step as `next` without a word. */
+function findDirection(options: unknown): 'next' | 'previous' | undefined {
+  const direction = optionalRecord(options, 'options')?.direction
+  return isOmitted(direction)
+    ? undefined
+    : expectOneOf(direction, ['next', 'previous'], 'options.direction')
 }
 
 function sameRange(left: TextRange, right: TextRange): boolean {

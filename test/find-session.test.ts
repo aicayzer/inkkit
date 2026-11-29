@@ -238,3 +238,53 @@ test('a handler that throws does not break the session', () =>
     expect(session.find('cat')).toBe(true)
     expect(session.state().total).toBe(4)
   }))
+
+test('closing a session after the editor is destroyed does nothing, and so does closing twice', async () => {
+  const root = document.createElement('div')
+  document.body.append(root)
+  const editor = await InkKitEditor.mount(root, { changed() {} })
+  const states: FindState[] = []
+  editor.loadDocument(input)
+  const session = editor.findSession((state) => states.push(state))
+  const idle = editor.findSession(() => {})
+  session.find('cat')
+  const count = states.length
+  await editor.destroy()
+  expect(() => session.close()).not.toThrow()
+  expect(() => session.close()).not.toThrow()
+  expect(() => idle.close()).not.toThrow()
+  expect(() => session.next()).toThrow(
+    expect.objectContaining({ code: 'destroyed' }),
+  )
+  expect(states).toHaveLength(count)
+  root.remove()
+})
+
+test('a direction other than next, previous or omitted is refused and changes nothing', () =>
+  run((editor, session, states) => {
+    session.find('cat')
+    const before = session.state()
+    const selection = editor.textSnapshot().selection
+    const count = states.length
+    for (const direction of ['prev', 'forward', '', 'NEXT', 1, true, {}])
+      expect(() =>
+        session.find('cat', { direction } as unknown as { direction: 'next' }),
+      ).toThrow(expect.objectContaining({ code: 'invalid-argument' }))
+    expect(() =>
+      session.find('dog', { direction: 'prev' } as unknown as {
+        direction: 'next'
+      }),
+    ).toThrow(expect.objectContaining({ code: 'invalid-argument' }))
+    expect(session.state()).toEqual(before)
+    expect(editor.textSnapshot().selection).toEqual(selection)
+    expect(states).toHaveLength(count)
+    // Omitted, null (as a web view bridge sends it) and the two names still work.
+    expect(session.find('cat', {})).toBe(true)
+    expect(
+      session.find('cat', { direction: null } as unknown as {
+        direction: 'next'
+      }),
+    ).toBe(true)
+    expect(session.find('cat', { direction: 'previous' })).toBe(true)
+    expect(session.find('cat', { direction: 'next' })).toBe(true)
+  }))
