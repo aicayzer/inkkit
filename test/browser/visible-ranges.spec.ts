@@ -93,8 +93,15 @@ for (const mode of ['formatted', 'txt'] as const)
     })
   }
 
-for (const mode of ['formatted', 'txt'] as const) {
-  test(`visibleTextRanges on 150,000 characters in one block stays fast (${mode}) @native-search`, async ({
+const large = [
+  ['formatted', 'a wrapped code block'],
+  ['formatted', 'one long code line'],
+  ['txt', 'a wrapped code block'],
+  ['txt', 'one long wrapped paragraph'],
+] as const
+
+for (const [mode, name] of large) {
+  test(`visibleTextRanges on 150,000 characters in ${name} stays fast (${mode}) @native-search`, async ({
     page,
     openFixture,
   }) => {
@@ -105,7 +112,7 @@ for (const mode of ['formatted', 'txt'] as const) {
           text!,
           mode === 'txt' ? 'txt' : 'md',
         ),
-      [documents['a wrapped code block'](1800), mode],
+      [documents[name](1800), mode],
     )
     await scrollToMiddle(page)
     const snapshot = (await operation(page, 'textSnapshot')) as TextSnapshot
@@ -115,7 +122,7 @@ for (const mode of ['formatted', 'txt'] as const) {
       snapshotId: snapshot.snapshotId,
     })) as { from: number; to: number }[]
     const elapsed = Date.now() - started
-    console.log(`visibleTextRanges (${mode}): ${elapsed} ms`)
+    console.log(`visibleTextRanges (${mode}, ${name}): ${elapsed} ms`)
     expect(visible.length).toBeGreaterThan(0)
     const covered = visible.reduce((sum, { from, to }) => sum + to - from, 0)
     expect(covered).toBeLessThan(snapshot.text.length / 4)

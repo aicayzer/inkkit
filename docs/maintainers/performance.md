@@ -33,6 +33,17 @@ COST_LOG=<file> UNIT='<unit>' COUNT=<count> HEAVY_RUN_BYPASS=1 \
 
 Each node still reads the rest of its block once when no space ends the read, so the cost is close to quadratic and not linear; making it linear needs a different comparison in `edge`. `test/preservation-inline-cost.test.ts` guards the change by the ratio between two sizes, which varies less between machines than a time does: 125 to 2,000 emphasis nodes took 177 to 214 times as long before and about 90 times as long after, and 500 to 4,000 addresses took 98 to 104 times as long before and about 25 times as long after. The test fails at 160 and 80.
 
+## Visible text ranges in one long block, 29 November 2026
+
+`visibleTextRanges` used to ask the browser for the rects of every code point in a block that was partly on screen, so its cost grew with the block's length. It now bisects for the first and last visible code point and tests code points only between them. Apple M4 Pro, macOS 27.0, Chromium through Playwright, development fixture, `test/browser/visible-ranges.spec.ts`, which scrolls to the middle of a document of about 150,000 characters (1,800 lines of mixed Latin, emoji, a combining mark and CJK text) and logs the call's time. One run for each side, not medians, so read the figures as orders of magnitude. The same spec checks on a 24,000-character document that the ranges equal what a test of every code point returns.
+
+| Document and surface                 | Before     | After  |
+| ------------------------------------ | ---------- | ------ |
+| Code block of 1,800 lines, formatted | 2,357 ms   | 38 ms  |
+| One code line of 150,000 characters  | 239,684 ms | 358 ms |
+| Code block of 1,800 lines, TXT       | 65 ms      | 62 ms  |
+| One TXT line of 150,000 characters   | 1,887 ms   | 137 ms |
+
 ## Code line numbers, 21 November 2026
 
 Display option `codeLineNumbers` on one code block of 30,000 unhighlighted lines (`const valueN = N // line`) in a 620 px wide page. Chromium (Playwright 1.64.0, development fixture) on an Apple silicon Mac with 10 cores. The time runs from `loadDocument` until two frames have painted, for the median of three fresh pages. Wrapping is the block's own Wrap code toggle, and its time includes the toggle.
