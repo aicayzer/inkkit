@@ -13,27 +13,28 @@ Pushing a `v*` tag starts `.github/workflows/release.yml`. It publishes only whe
 
 These checks live in the tagged commit's own `release.yml`, and two settings outside the workflow add to them:
 
-- The publish job runs in the GitHub environment `npm`, which allows deployments only from `v*` tags Publication uses npm's OIDC trusted publishing, not a token.
+- The publish job runs in the GitHub environment `npm`, which allows deployments only from `v*` tags. Publication uses npm's OIDC trusted publishing, not a token.
 - A tag ruleset lets only repository administrators create, move or delete `v*` tags.
 
 ## Publication checklist
 
 ### Focused maintenance releases
 
-When `main` already contains features excluded from an authorized maintenance release, create `release/<version>` from the last published version. Merge only the reviewed correction, regression coverage, release metadata and required release tooling through a green pull request into that branch. The release tag must point to its exact tip. All normal CI, native verification, package-integrity and trusted-publishing gates still apply. Forward-port the correction and any release-tooling changes to `main` through a separate reviewed pull request so subsequent releases retain the fix. Keep future feature milestones separate from the maintenance version. The tag job picks the npm dist-tag: a stable version on `main` publishes as `latest`, one from `release/<version>` as `maintenance` so it never moves `latest` back, and a prerelease as `next`.
+When `main` already contains features excluded from an authorized maintenance release, create `release/<version>` from the last published version. Merge only the reviewed correction, regression coverage, release metadata and required release tooling through a green pull request into that branch. The release tag must point to its exact tip. All normal CI, native verification, package-integrity and trusted-publishing gates still apply. Forward-port the correction and any release-tooling changes to `main` through a separate reviewed pull request so subsequent releases retain the fix. The tag job picks the npm dist-tag: a stable version on `main` publishes as `latest`, one from `release/<version>` as `maintenance` so it never moves `latest` back, and a prerelease as `next`.
 
 ### Every release
 
-Implementation and publication require explicit delivery authority. Record publication checklists in the version milestone and release evidence without opening another version-shaped release issue. Retain existing historical release issues unchanged.
+Implementation and publication require explicit delivery authority. A release needs no tracking issue. If a release milestone exists because the release was called, it holds scope only, and evidence does not go in it. The record of a release is its pull request, the tag, the workflow run for that tag and the GitHub Release.
 
-Pushing a later matching version tag starts npm publication. Complete the gate **before pushing the tag**, within an explicitly authorised release session.
+Pushing a matching version tag starts npm publication. Complete the gate **before pushing the tag**, within an explicitly authorized release session.
 
-1. Confirm the milestone's acceptance criteria and review compatibility changes. During early development, use patch increments within the current minor version. A minor or major increment requires an explicit, operator-initiated instruction naming the target version; general implementation or release approval does not authorize it. Document public API changes and migration requirements regardless of the version increment.
-2. Run the checks in [development](development.md), using the bounded browser/native selection policy and relevant changed-contract checks. Update API and supported-syntax documentation to match the implemented behaviour.
-3. Record the reviewed release commit, tested tarball SHA-256, npm integrity, decompressed tar SHA-256, offline bundle SHA-256 and verification results in the milestone publication checklist and release evidence. Retain the candidate and its evidence in `_local/release/<version>/`. Review the packed file allowlist and confirm version/tag agreement.
-4. Check the npm trusted-publisher configuration, then tag the reviewed commit `v<version>` and push that tag. Inspect the hosted workflow's validation and publication results.
-5. After the tag exists, confirm that `swift package resolve` resolves the new `v<version>` tag from a scratch package that depends on the repository.
-6. Download the release workflow's `package-candidate` artefact into a separate directory. Verify publication with the command below. Record the workflow URL, OIDC result and registry evidence before marking the milestone publication checklist complete and closing the milestone. Publish and verify each authorised release before beginning implementation of the next.
+1. Confirm that the merged issues' acceptance criteria are met and review compatibility changes. During early development, use patch increments within the current minor version. A minor or major increment requires an explicit, operator-initiated instruction naming the target version; general implementation or release approval does not authorize it. Document public API changes and migration requirements regardless of the version increment.
+2. Run the checks in [development](development.md), using the bounded browser and native selection policy and the relevant changed-contract checks. Update the doc comments and the site pages to match the implemented behavior; `pnpm test:docs` checks the generated API reference.
+3. Write the release notes in `docs/releases/<version>.md` and open a `chore(release): version x.y.z` pull request that changes only the notes and the `version` in `package.json`. Merge it through the usual checks. Review the packed file allowlist and confirm that the version and the tag agree.
+4. Record the reviewed release commit, tested tarball SHA-256, npm integrity, decompressed tar SHA-256, offline bundle SHA-256 and verification results as release evidence in `_local/release/<version>/`, as described in [development](development.md). Retain the candidate there too.
+5. Check the npm trusted-publisher configuration, then tag the merged release commit `v<version>` and push that tag. Inspect the hosted workflow's validation and publication results.
+6. After the tag exists, confirm that `swift package resolve` resolves the new `v<version>` tag from a scratch package that depends on the repository.
+7. Download the release workflow's `package-candidate` artifact into a separate directory, and verify publication with the command below. Then create the GitHub Release. Publish and verify each authorized release before beginning the next.
 
 ```sh
 node scripts/verify-release.mjs <version> \
@@ -47,11 +48,13 @@ The command also installs the exact registry version in a fresh consumer with an
 
 Do not repeat a publish after an unknown outcome without checking the registry. A published name/version cannot be replaced.
 
-## GitHub release notes
+## GitHub release notes and evidence
 
 After registry verification, create a GitHub Release for the existing tag using the approved notes in `docs/releases/<version>.md`. Use `gh release create v<version> --verify-tag --title "InkKit <version>" --notes-file docs/releases/<version>.md`, then read the release back and check its tag and notes. If it already exists, inspect it instead of creating a duplicate. Mark the newest published version as latest; historical backfills must not replace it.
 
-`docs/releases/` holds the release-note source. The public site links to GitHub Releases, where readers see the published notes. Creating a GitHub Release does not publish or replace an npm package. Include the GitHub Release URL in the milestone before closing it.
+`docs/releases/` holds the release-note source. The public site links to GitHub Releases, where readers see the published notes. Creating a GitHub Release does not publish or replace an npm package.
+
+Release evidence lives in two places. The GitHub Release is the public record that the version shipped, and the workflow run for its tag holds the validation and OIDC results. The evidence behind it, meaning the tested candidate, `package-evidence.json`, `registry-evidence.json` and any native results, stays in the ignored `_local/release/<version>/` folder of the checkout that ran the release. Do not copy either into an issue or a milestone.
 
 ## Trusted publishing for later releases
 
@@ -71,4 +74,4 @@ Subsequent matching version tags validate and publish the tested tarball. OIDC p
 
 A new trusted-publisher configuration must complete its first successful workflow publication within two days. Otherwise it expires; recreate it when the next actual release is ready. A prior manual publication does not establish that the OIDC workflow works. See [npm's configuration-expiry guidance](https://docs.npmjs.com/trusted-publishers/#trusted-publisher-configuration-expiry).
 
-Complete the authorised release's verification and handover. App adoption, app releases and the next feature milestone remain separate delivery work.
+Complete the authorized release's verification and handover. App adoption and app releases remain separate delivery work.
