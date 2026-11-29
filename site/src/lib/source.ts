@@ -21,11 +21,34 @@ export function markdownUrl(page: Page): string {
   return page.slugs.length === 0 ? '/index.md' : `/${page.slugs.join('/')}.md`
 }
 
-/** A page as Markdown, which is what an agent reads: its title, lead and body. */
+/** A page link as its Markdown copy: `/guides/storage#x` → `/guides/storage.md#x`. */
+function markdownLink(href: string): string {
+  const [path, hash] = href.split('#') as [string, string | undefined]
+  const copy = path === '/' ? '/index.md' : `${path.replace(/\/$/, '')}.md`
+  return hash === undefined ? copy : `${copy}#${hash}`
+}
+
+/**
+ * A page as Markdown, which is what an agent reads: its title, lead and body,
+ * without the site's components or heading anchors, and with links to the
+ * other pages' Markdown copies.
+ */
 export async function getLLMText(page: Page): Promise<string> {
-  const body = await page.data.getText('processed')
+  const body = (await page.data.getText('processed'))
+    // A component's children come indented; its Markdown stands on its own.
+    .replace(/^<Steps>\n([\s\S]*?)^<\/Steps>$/gm, (_, inner: string) =>
+      inner.replace(/^ {2}/gm, ''),
+    )
+    .replace(/^\s*<Playground\s*\/>\s*$/gm, '')
+    .replace(/ \[#[^\]]+\]$/gm, '')
+    .replace(
+      /\]\((\/[^)\s]*)\)/g,
+      (_, href: string) => `](${markdownLink(href)})`,
+    )
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
   const lead = page.data.description ? `${page.data.description}\n\n` : ''
-  return `# ${page.data.title} (${page.url})\n\n${lead}${body}`
+  return `# ${page.data.title} (${page.url})\n\n${lead}${body}\n`
 }
 
 export function markdownResponse(text: string): Response {

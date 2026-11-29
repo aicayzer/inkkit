@@ -11,6 +11,10 @@ on:
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
+      - 'patches/**'
+      - 'scripts/**'
+      - 'tsconfig.build.json'
+      - 'vite.package.config.ts'
       - '.github/workflows/site.yml'
   workflow_dispatch:
 permissions:
@@ -20,6 +24,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
+    # Only main is ever published, whichever ref a manual run starts on.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -42,7 +48,6 @@ jobs:
       - run: pnpm test:docs
       - run: pnpm --filter inkkit-site build
         env:
-          POSTHOG_PROJECT_KEY_SITES: ${{ vars.POSTHOG_PROJECT_KEY_SITES }}
           BUILD_COMMIT: ${{ github.sha }}
       - run: pnpm --filter inkkit-site exec wrangler deploy
         env:

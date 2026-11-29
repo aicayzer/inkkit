@@ -24,9 +24,6 @@ export default defineConfig({
   define: {
     __BUILD_COMMIT__: JSON.stringify(buildCommit()),
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
-    __POSTHOG_KEY__: JSON.stringify(
-      process.env.POSTHOG_PROJECT_KEY_SITES ?? '',
-    ),
   },
   server: { port: 3100 },
   plugins: [

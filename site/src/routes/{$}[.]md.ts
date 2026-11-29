@@ -10,9 +10,10 @@ export const Route = createFileRoute('/{$}.md')({
   server: {
     handlers: {
       GET: async ({ params }) => {
-        const page = source.getPage(
-          markdownPathToSlugs(params._splat?.split('/') ?? []),
-        )
+        // `/index.md` is the home page's copy; a bare `/.md` is no page.
+        const page = params._splat
+          ? source.getPage(markdownPathToSlugs(params._splat.split('/')))
+          : undefined
         if (!page)
           return new Response('No such page.\n', {
             status: 404,
