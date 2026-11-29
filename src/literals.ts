@@ -76,8 +76,8 @@ function containsUnsupported(
     )
   )
     return true
-  // Inline HTML shows as its source inside formatted text and is written back
-  // as authored. In a table cell it stays literal with the table.
+  // Inline HTML shows as its source inside formatted text and a table cell,
+  // and is written back as authored.
   if (inline && node.type === 'html') return false
   return (
     (unsupported.has(node.type) && !(images && node.type === 'image')) ||
@@ -86,7 +86,10 @@ function containsUnsupported(
         containsUnsupported(
           child,
           images,
-          inline || node.type === 'paragraph' || node.type === 'heading',
+          inline ||
+            node.type === 'paragraph' ||
+            node.type === 'heading' ||
+            node.type === 'tableCell',
         ),
       ))
   )

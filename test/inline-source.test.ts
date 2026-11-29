@@ -45,7 +45,7 @@ test('text in plain brackets keeps its block formatted and its spelling', () =>
 
 test('link references without a definition read as text, and other unresolved syntax stays literal', () =>
   note(
-    'Full [a][b] and [H][D] here.\n\nCollapsed [a][] here.\n\nNote[^x] here.\n\nPicture ![a][b] here.\n\n| A | B |\n| --- | --- |\n| <kbd>x</kbd> | y |\n',
+    'Full [a][b] and [H][D] here.\n\nCollapsed [a][] here.\n\nNote[^x] here.\n\nPicture ![a][b] here.\n\n| A | B |\n| --- | --- |\n| x | y | z |\n',
     ({ root, editor, caretAfter, reopen }) => {
       expect(literals(root)).toBe(2)
       caretAfter('[H][D] here')
