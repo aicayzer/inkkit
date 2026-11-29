@@ -18,6 +18,13 @@ export const maximumListDepth = 9
  *  measured with the host's converter. */
 export const maximumListStart = 2_147_483_647
 
+/** The most columns, and cells, a table may have. The host's converter refuses a larger table
+ *  when it reads RTF, because every row is as wide as the widest and a short file could declare
+ *  millions of empty cells, so a document with one is refused here rather than saved as a file
+ *  that cannot be reopened. */
+export const maximumTableColumns = 1_000
+export const maximumTableCells = 100_000
+
 /** Characters a run never holds: they would change the structure, stand for an attachment or end
  *  the text when RTF is written. */
 const forbidden = /[\u0000\n\r\u000b\u000c\u0085\u2028\u2029\ufffc]/
@@ -232,6 +239,16 @@ function readBlock(
       const width = list(rows[0], `${path}.rows[0]`).length
       if (!width)
         invalid(`${path}.rows[0]`, 'a table row needs at least one cell')
+      if (width > maximumTableColumns)
+        invalid(
+          `${path}.rows[0]`,
+          `a table can have at most ${maximumTableColumns} columns, but the first row has ${width}`,
+        )
+      if (rows.length * width > maximumTableCells)
+        invalid(
+          `${path}.rows`,
+          `a table can have at most ${maximumTableCells} cells, but this one has ${rows.length * width}`,
+        )
       return {
         type: 'table',
         rows: rows.map((row, rowIndex) => {

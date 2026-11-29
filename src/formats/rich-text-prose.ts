@@ -13,6 +13,8 @@ import {
   linkProblem,
   maximumListDepth,
   maximumListStart,
+  maximumTableCells,
+  maximumTableColumns,
   textProblem,
 } from './rich-text-model'
 
@@ -277,6 +279,13 @@ function richBlock(node: ProseNode, listDepth: number): RichTextBlock {
         rows.some((row) => row.length !== rows[0]!.length)
       )
         throw unrepresentable('a table with uneven rows')
+      if (
+        rows[0]!.length > maximumTableColumns ||
+        rows.length * rows[0]!.length > maximumTableCells
+      )
+        throw unrepresentable(
+          `a table of more than ${maximumTableColumns} columns or ${maximumTableCells} cells`,
+        )
       return { type: 'table', rows }
     }
     default:
@@ -338,6 +347,14 @@ function refusal(
   if (name === 'ordered_list' && !(order >= 1 && order <= maximumListStart))
     return 'list start'
   if (name === 'table' && listDepth > 0) return 'table in list'
+  if (name === 'table') {
+    const columns = node.firstChild?.childCount ?? 0
+    if (
+      columns > maximumTableColumns ||
+      node.childCount * columns > maximumTableCells
+    )
+      return 'table size'
+  }
   if (
     (name === 'table_cell' || name === 'table_header') &&
     (node.attrs.alignment != null ||

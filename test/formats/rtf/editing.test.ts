@@ -413,6 +413,49 @@ describe('lists and tables', () => {
       expect(JSON.stringify(richSnapshot(editor).document)).toContain('"cell"')
     }))
 
+  describe('a table cannot grow past what the host converter reads back', () => {
+    const cells = (count: number) =>
+      Array.from({ length: count }, (_, index) => ({
+        content: index ? [] : [{ type: 'text' as const, text: 'first' }],
+      }))
+    const table = (rows: number, columns: number) =>
+      doc({
+        type: 'table',
+        rows: Array.from({ length: rows }, () => cells(columns)),
+      })
+
+    test('columns', () =>
+      withRichEditor({}, ({ editor }) => {
+        const wide = table(1, 1000)
+        editor.loadDocument(rich(wide))
+        select(editor, 'first', { caret: 'end' })
+        const generation = editor.commandState().generation
+        // The command applies to the cell, and the guard refuses what it would write.
+        editor.table('addColumnAfter')
+        expect(richSnapshot(editor).document).toEqual(wide)
+        expect(editor.commandState().generation).toBe(generation)
+        editor.table('addRowAfter')
+        expect(
+          (richSnapshot(editor).document.blocks[0] as { rows: unknown[] }).rows,
+        ).toHaveLength(2)
+      }))
+
+    test(
+      'cells',
+      () =>
+        withRichEditor({}, ({ editor }) => {
+          const full = table(100, 1000)
+          editor.loadDocument(rich(full))
+          select(editor, 'first', { caret: 'end' })
+          const generation = editor.commandState().generation
+          editor.table('addRowAfter')
+          expect(richSnapshot(editor).document).toEqual(full)
+          expect(editor.commandState().generation).toBe(generation)
+        }),
+      30_000,
+    )
+  })
+
   test('a table can be inserted', () =>
     withRichEditor({}, ({ editor }) => {
       editor.loadDocument(rich(doc(para('Before'))))
