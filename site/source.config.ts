@@ -6,6 +6,7 @@ import {
   rehypeTableLabels,
 } from '@withmarfa/docs-kit/config'
 import { z } from 'zod'
+import { codeThemes } from './src/lib/code-themes'
 
 // `Hero` and `Showcase` are visuals, so the Markdown copy leaves them out.
 // `Reasons` only arranges its list, so the copy keeps the list.
@@ -26,6 +27,7 @@ export const docs = defineDocs({
 export default defineConfig({
   mdxOptions: {
     rehypePlugins: (plugins) => [...plugins, rehypeTableLabels],
-    rehypeCodeOptions: codeOptions(),
+    // Code in the docs takes the editor's own quiet colors, not GitHub's.
+    rehypeCodeOptions: { ...codeOptions(), themes: codeThemes },
   },
 })
