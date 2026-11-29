@@ -1,0 +1,52 @@
+---
+title: Style and localize the InkKit editor
+sidebar_label: Style and localize the editor
+description: Choose a theme, match your app's colors and dark mode with tokens, and translate the editor's own text.
+job: A host developer makes the editor look and read like their app.
+kind: how-to
+---
+
+## Choose a theme
+
+```ts
+import '@withmarfa/inkkit/style.css'
+import '@withmarfa/inkkit/themes/calm.css'
+```
+
+```html
+<div id="editor" data-inkkit-theme="calm"></div>
+```
+
+The themes are `standard`, `calm` and `essential` (`themes/<name>.css`), each with light and dark colors. Set `data-inkkit-theme` on the editor's element or any ancestor. To let people switch, import all three and change the attribute: the editor stays mounted and keeps its undo history.
+
+## Match your app with tokens
+
+InkKit reads only `--inkkit-*` custom properties. Set them where you set the theme:
+
+```css
+#editor {
+  --inkkit-font-family: 'Inter', system-ui, sans-serif;
+  --inkkit-font-size: 16px;
+  --inkkit-accent-color: light-dark(#7c3aed, #a78bfa);
+  --inkkit-reading-width: 42rem;
+}
+```
+
+A theme sets its tokens with no specificity, so your values win. [Tokens](/reference/tokens) lists all of them with their defaults.
+
+Never style `.ProseMirror`, InkKit's classes or its inner elements: they aren't an API. If you need a look the tokens don't give, [open an issue](https://github.com/withmarfa/inkkit/issues).
+
+## Follow your app's dark mode
+
+By default the editor follows the system. If your app has its own appearance setting, set `--inkkit-color-scheme` to `light` or `dark`, with the page's `color-scheme`:
+
+```css
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --inkkit-color-scheme: dark;
+}
+```
+
+## Translate the editor's text
+
+Pass `labels` at mount to replace the editor's own text and accessible names, such as `placeholder` and `copyCode`. Labels are fixed once mounted: to change language, save, `destroy()` and mount again. [Labels](/reference/tokens#labels) lists every key with its English default.

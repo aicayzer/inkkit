@@ -5,19 +5,10 @@ import { pathToFileURL } from 'node:url'
 export function scope(paths) {
   const prose = (path) =>
     /^(README|AGENTS|CLAUDE)\.md$/.test(path) || /^docs\/.*\.md$/.test(path)
-  const site = (path) =>
-    path.startsWith('docs/') &&
-    (/\.(mdx|css|svg|png|jpe?g|gif|webp|ico|woff2?|ttf|otf)$/.test(path) ||
-      /^docs\/(docs\.json|\.mintignore)$/.test(path))
-  const demoOrRouting = (path) =>
-    [
-      'scripts/docs-demo.mjs',
-      'scripts/build-docs-demo.mjs',
-      'scripts/ci-scope.mjs',
-      'scripts/ci-scope.test.mjs',
-      'playwright.docs-demo.config.ts',
-      '.github/workflows/docs-editor.yml',
-    ].includes(path) || path.startsWith('test/docs-demo/')
+  // The documentation site: its pages, components, scripts and Worker.
+  const site = (path) => path.startsWith('site/')
+  const routing = (path) =>
+    ['scripts/ci-scope.mjs', 'scripts/ci-scope.test.mjs'].includes(path)
   // The Swift package reads the shared RTF fixtures; the workflow edits that
   // define its job must also run it.
   const swift = (path) =>
@@ -25,18 +16,13 @@ export function scope(paths) {
     path === '.github/workflows/ci.yml' ||
     path.startsWith('apple/') ||
     path.startsWith('test/formats/rtf/fixtures/')
-  // The playground and demo specs run in their own lane. The demo snippet is
-  // site content, so this lane does not depend on the editor lane.
+  // The playground specs run in their own lane.
   const playground = (path) =>
     path.startsWith('playground/') ||
-    path.startsWith('docs/snippets/') ||
-    path === 'scripts/docs-demo.mjs' ||
     path === 'src/style.css' ||
     path.startsWith('src/themes/') ||
     path.startsWith('scripts/interop/consumer/') ||
-    /^test\/browser\/(playground-.*|docs-demo-.*|fixtures)\.(spec\.)?ts$/.test(
-      path,
-    ) ||
+    /^test\/browser\/(playground-.*|fixtures)\.(spec\.)?ts$/.test(path) ||
     /^(playwright.*\.ts|vite.*\.(ts|mjs)|package\.json|pnpm-lock\.yaml)$/.test(
       path,
     ) ||
@@ -45,8 +31,12 @@ export function scope(paths) {
   return {
     editor:
       paths.length === 0 ||
-      paths.some((path) => !prose(path) && !site(path) && !demoOrRouting(path)),
-    site: paths.some(site),
+      paths.some((path) => !prose(path) && !site(path) && !routing(path)),
+    // The site builds from the package, and its reference from the package's
+    // declarations, so an editor change builds it too.
+    site:
+      paths.length === 0 ||
+      paths.some((path) => site(path) || (!prose(path) && !routing(path))),
     swift: paths.length === 0 || paths.some(swift),
     playground: paths.length === 0 || paths.some(playground),
   }

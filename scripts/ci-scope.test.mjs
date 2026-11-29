@@ -8,76 +8,46 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 test('prose skips editor and website builds', () => {
-  assert.deepEqual(scope(['docs/api.md', 'README.md', 'AGENTS.md']), {
-    editor: false,
-    site: false,
-    swift: false,
-    playground: false,
-  })
-})
-test('Mintlify pages and configuration build the website', () => {
   assert.deepEqual(
-    scope(['docs/index.mdx', 'docs/docs.json', 'docs/.mintignore']),
-    { editor: false, site: true, swift: false, playground: false },
-  )
-})
-test('website branding does not run editor tests', () => {
-  assert.deepEqual(
-    scope(['docs/logo.svg', 'docs/styles.css', 'docs/fonts/body.woff2']),
+    scope(['docs/maintainers/development.md', 'README.md', 'AGENTS.md']),
     {
       editor: false,
-      site: true,
+      site: false,
       swift: false,
       playground: false,
     },
   )
 })
-test('mixed, unknown and workflow changes retain editor checks', () => {
+test('site pages and code build the site without editor tests', () => {
+  assert.deepEqual(
+    scope([
+      'site/content/docs/quickstart.mdx',
+      'site/src/components/playground.tsx',
+      'site/scripts/reference.mjs',
+    ]),
+    { editor: false, site: true, swift: false, playground: false },
+  )
+})
+test('mixed, unknown and workflow changes retain editor checks and build the site', () => {
   for (const path of [
     'src/core.ts',
     'pnpm-lock.yaml',
     '.github/workflows/ci.yml',
     'docs/example.ts',
   ]) {
-    assert.deepEqual(scope(['docs/index.mdx', path]), {
+    assert.deepEqual(scope(['site/content/docs/index.mdx', path]), {
       editor: true,
       site: true,
       swift: path === '.github/workflows/ci.yml',
-      playground: [
-        'pnpm-lock.yaml',
-        '.github/workflows/ci.yml',
-        'scripts/ci-scope.mjs',
-      ].includes(path),
+      playground: ['pnpm-lock.yaml', '.github/workflows/ci.yml'].includes(path),
     })
   }
 })
-test('docs demos and CI routing use their bounded checks', () => {
-  const paths = [
-    'docs/custom.css',
-    'docs/snippets/editor-demo.mdx',
-    'scripts/docs-demo.mjs',
-    'scripts/build-docs-demo.mjs',
-    'scripts/ci-scope.mjs',
-    'scripts/ci-scope.test.mjs',
-    'playwright.docs-demo.config.ts',
-    '.github/workflows/docs-editor.yml',
-    'test/docs-demo/deployment.spec.ts',
-  ]
-  assert.deepEqual(scope(paths), {
-    editor: false,
-    site: true,
-    swift: false,
-    playground: true,
-  })
-  for (const path of [
-    'src/core.ts',
-    'src/style.css',
-    'package.json',
-    'pnpm-lock.yaml',
-    '.github/workflows/ci.yml',
-  ]) {
-    assert.equal(scope([...paths, path]).editor, true, path)
-  }
+test('CI routing changes run only their own tests', () => {
+  assert.deepEqual(
+    scope(['scripts/ci-scope.mjs', 'scripts/ci-scope.test.mjs']),
+    { editor: false, site: false, swift: false, playground: true },
+  )
 })
 test('the Swift package, its fixtures and its job run the swift job', () => {
   for (const path of [
@@ -88,14 +58,18 @@ test('the Swift package, its fixtures and its job run the swift job', () => {
     '.github/workflows/ci.yml',
   ]) {
     assert.equal(scope([path]).swift, true, path)
-    assert.equal(scope(['docs/api.md', path]).swift, true, path)
+    assert.equal(
+      scope(['docs/maintainers/development.md', path]).swift,
+      true,
+      path,
+    )
   }
 })
 test('editor, prose and website changes skip the swift job', () => {
   for (const path of [
     'src/core.ts',
-    'docs/api.md',
-    'docs/index.mdx',
+    'docs/maintainers/development.md',
+    'site/content/docs/index.mdx',
     'test/formats/rtf/other.json',
     'applesauce/file.ts',
     'Package.swift.md',
@@ -106,30 +80,22 @@ test('editor, prose and website changes skip the swift job', () => {
 test('an engine change runs the editor lane without the playground lane', () => {
   assert.deepEqual(scope(['src/core.ts', 'test/format.test.ts']), {
     editor: true,
-    site: false,
+    site: true,
     swift: false,
     playground: false,
   })
 })
-test('playground, demo and preset changes run the playground lane', () => {
+test('playground and preset changes run the playground lane', () => {
   for (const path of [
     'playground/main.ts',
     'src/style.css',
     'src/themes/calm.css',
     'test/browser/playground-tools.spec.ts',
-    'test/browser/docs-demo-themes.spec.ts',
-    'scripts/docs-demo.mjs',
     'test/browser/fixtures.ts',
     'playwright.config.ts',
     'pnpm-lock.yaml',
   ])
     assert.equal(scope([path]).playground, true, path)
-  assert.deepEqual(scope(['docs/snippets/editor-demo.mdx']), {
-    editor: false,
-    site: true,
-    swift: false,
-    playground: true,
-  })
 })
 test('empty changes fail safe; moves out of docs retain editor checks', () => {
   assert.equal(scope([]).editor, true)

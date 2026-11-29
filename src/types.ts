@@ -66,9 +66,11 @@ export type RichTextBlock =
       /** Every row has the same number of cells. */
       rows: RichTextTableCell[][]
     }
+/** A list item: one paragraph, then only lists. */
 export interface RichTextListItem {
   blocks: RichTextBlock[]
 }
+/** A table cell, which holds one paragraph's inline content. */
 export interface RichTextTableCell {
   content: RichTextInline[]
 }
@@ -122,6 +124,7 @@ export const formatLossCodes = [
   'mark-spaces',
   'empty-line',
 ] as const
+/** A kind of content a conversion can lose. */
 export type FormatLossCode = (typeof formatLossCodes)[number]
 /** A document converted to another format, for the host to load as a new generation. */
 export type ConvertedDocument =
@@ -172,6 +175,7 @@ export const editorErrorCodes = [
   'slash-command-failed',
   'internal',
 ] as const
+/** The kind of failure an `InkKitError` reports. */
 export type EditorErrorCode = (typeof editorErrorCodes)[number]
 /** Every failure InkKit reports. Hosts branch on `code`; `message` is for logs. When the failure
  *  started elsewhere, such as in an adapter, the host clipboard or the renderer, `cause` holds the
@@ -517,11 +521,14 @@ export interface ViewportInsets {
   bottom: number
   left: number
 }
+/** Where the editor scrolls, and the edges your own interface covers, for `setViewport`. */
 export interface ViewportOptions {
   /** The element that scrolls. It must be the root or an ancestor of it. Defaults to the root. */
   scrollContainer?: HTMLElement
+  /** CSS pixels at each edge that floating host controls cover. */
   insets?: Partial<ViewportInsets>
 }
+/** The editor's viewport, as `viewport()` reports it. */
 export interface ViewportSnapshot {
   /** The visible area, less the insets. */
   rect: TextRect
@@ -650,6 +657,7 @@ export interface TableOptions {
   comparison?: 'text' | 'number'
 }
 
+/** A built-in slash menu command. */
 export type SlashCommandName =
   | 'heading1'
   | 'heading2'
@@ -663,16 +671,23 @@ export type SlashCommandName =
   | 'callout'
   | 'divider'
   | 'diagram'
+/** A slash menu command the host adds. */
 export interface SlashCommand {
+  /** The name shown in the menu, which typing after `/` matches. */
   name: string
+  /** More words that typing after `/` matches. */
   keywords?: readonly string[]
   /** Returns Markdown to insert in place of the trigger. Undefined cancels the action. */
   action(
     context: DocumentContext,
   ): string | undefined | Promise<string | undefined>
 }
+/** The menu of blocks offered when the person types `/` on an empty line. */
 export interface SlashMenuOptions {
+  /** Defaults to false. See `setSlashMenuEnabled`. */
   enabled?: boolean
+  /** The built-in commands to offer, in their fixed order. Defaults to all. */
   commands?: readonly SlashCommandName[]
+  /** Commands of your own, offered after the built-in ones. */
   customCommands?: readonly SlashCommand[]
 }

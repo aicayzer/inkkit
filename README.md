@@ -41,7 +41,7 @@ const { text } = editor.snapshot(1)
 
 ## Documentation
 
-[inkkit.withmarfa.com](https://inkkit.withmarfa.com) covers how InkKit works, compatibility, integration guides and the API reference.
+[inkkit.withmarfa.com](https://inkkit.withmarfa.com) covers how InkKit works, integration guides and the API reference, with a Markdown copy of each page and [`llms.txt`](https://inkkit.withmarfa.com/llms.txt) for agents.
 
 ## License
 

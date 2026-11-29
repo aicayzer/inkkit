@@ -1,5 +1,4 @@
 import { ctxOf } from './editor-access'
-import { readFileSync } from 'node:fs'
 import { expect, test, vi } from 'vitest'
 import { editorViewCtx } from '@milkdown/kit/core'
 import { TextSelection } from '@milkdown/kit/prose/state'
@@ -13,7 +12,6 @@ import {
   type EditorOptions,
   type InkKitError,
 } from '../src/index'
-import { editorEvents } from '../src/editor'
 
 interface Session {
   editor: InkKitEditor
@@ -537,13 +535,3 @@ test('snapshot and heading IDs change with every load, edit and mode change', ()
     // Reading again without a change keeps them.
     expect(ids()).toEqual(seen.at(-1))
   }))
-
-test('the API reference has a field for every event and no other', () => {
-  const api = readFileSync('docs/reference/options.mdx', 'utf8')
-  const section = api.slice(api.indexOf('\n## Events\n'))
-  const fields = section.slice(0, section.indexOf('\n## ', 1))
-  const documented = [...fields.matchAll(/^<ResponseField name="(\w+)"/gm)].map(
-    (match) => match[1],
-  )
-  expect(documented).toEqual([...editorEvents])
-})

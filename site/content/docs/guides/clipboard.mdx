@@ -1,0 +1,46 @@
+---
+title: Handle copy, paste and print
+description: Connect InkKit to the system clipboard and your app's print dialog, and offer Copy as Markdown and Paste as Plain Text.
+job: A host developer wires the clipboard and printing to the editor.
+kind: how-to
+---
+
+In a web page, InkKit handles copy and paste itself. Your app takes part for images, its own commands and printing.
+
+## Copy
+
+An ordinary copy writes readable text and semantic HTML, never Markdown syntax. Author comments and private image URLs stay out.
+
+When a copy or cut holds an image or a diagram, InkKit writes nothing itself. It calls `events.clipboard` with a `ClipboardOutput`, whose `html` embeds each picture and whose `images` and `diagrams` carry the bytes. Write the system clipboard, then resolve; a cut removes the selection only then. Without the handler, InkKit writes text and HTML only, removes nothing on a cut and reports `clipboard-unavailable`.
+
+For **Copy as Markdown**, write the `markdown` of `clipboardSnapshot('selection')`, or of `clipboardSnapshot('document')` for the whole file.
+
+## Paste
+
+```ts
+await editor.paste({ text, html, images }, generation)
+```
+
+Read the system clipboard once and pass what it holds. InkKit picks the route: a spreadsheet becomes a table, web HTML imports only what it can save as shown, images go through `ImageAdapter.importImage`, and plain text is read as Markdown. To paste Markdown source as written, pass `markdown`.
+
+For **Paste as Plain Text**, call `pasteAsPlainText(text)`, which never formats or links. To make every paste plain, set `textInput: { paste: 'plainText' }`.
+
+A paste that can't be saved as shown rejects with `preservation` and changes nothing; offer Paste as Plain Text instead.
+
+Pasted links keep their address only if it is relative or uses `http`, `https`, `mailto` or `tel`. Any other address is kept as text. To allow your app's own schemes, list them in `linkSchemes`.
+
+## Print
+
+```ts
+const { html, warnings } = await editor.printableSnapshot(generation)
+```
+
+`html` is a standalone page with its styles and images embedded, ready for your print or PDF dialog. It holds the whole document without comments. An attachment it can only describe, or a diagram it prints as code, adds a `warning`. A missing image rejects with `image-unavailable` rather than print without it.
+
+If your editor element has a fixed height and its own scrolling, reset it for print:
+
+```css
+@media print {
+  html, body, #editor { height: auto; overflow: visible; }
+}
+```

@@ -48,15 +48,13 @@
     "format:check": "prettier --check .",
     "dev": "vite playground",
     "build:playground": "vite build playground --config vite.config.ts",
-    "test:docs": "node --test scripts/api-docs/*.test.mjs && node scripts/check-api-docs.mjs",
+    "test:docs": "node site/scripts/reference.mjs --check && node site/scripts/check-samples.mjs",
     "test:package": "node scripts/test-package.mjs",
     "check": "pnpm typecheck && pnpm test && pnpm build && pnpm test:docs && pnpm test:package",
     "test:browser": "playwright test --project=chromium",
     "test:playground": "playwright test --config playwright.playground.config.ts --project=chromium",
     "measure:browser": "playwright test --config playwright.measure.config.ts",
-    "test:built-playground": "playwright test --config playwright.built.config.ts",
-    "build:docs-demo": "pnpm build && node scripts/build-docs-demo.mjs",
-    "test:docs-demo": "playwright test --config playwright.docs-demo.config.ts"
+    "test:built-playground": "playwright test --config playwright.built.config.ts"
   },
   "devDependencies": {
     "@milkdown/kit": "7.22.3",
