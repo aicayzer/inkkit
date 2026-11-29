@@ -137,14 +137,103 @@ struct DamagedInputTests {
         }
     }
 
+    /// What the scan reports for a table source. iOS has no table support, so it also reports
+    /// `.table` for any table; macOS reports only the unsupported kind.
+    private func tableKinds(_ kind: RTFConversionError.UnsupportedContent) -> RTFConversionError {
+        #if canImport(AppKit)
+        .unsupportedContent([kind])
+        #else
+        .unsupportedContent([.table, kind])
+        #endif
+    }
+
     @Test("Merged and nested table cells in RTF source are refused")
     func tableSource() {
         let merged = #"{\rtf1\ansi \trowd\clmgf\cellx2000\clmrg\cellx4000\pard\intbl Wide\cell\cell\row\pard After\par}"#
-        expectError(.unsupportedContent([.mergedTableCells])) { () throws(RTFConversionError) in _ = try read(merged) }
+        expectError(tableKinds(.mergedTableCells)) { () throws(RTFConversionError) in _ = try read(merged) }
         let vertical = #"{\rtf1\ansi \trowd\clvmgf\cellx2000\cellx4000\pard\intbl A\cell B\cell\row\trowd\clvmrg\cellx2000\cellx4000\pard\intbl\cell D\cell\row\pard After\par}"#
-        expectError(.unsupportedContent([.mergedTableCells])) { () throws(RTFConversionError) in _ = try read(vertical) }
+        expectError(tableKinds(.mergedTableCells)) { () throws(RTFConversionError) in _ = try read(vertical) }
         let nested = #"{\rtf1\ansi \trowd\cellx4000\pard\intbl\itap2 Inner\nestcell{\*\nesttableprops\trowd\cellx2000\nestrow}\cell\row\pard After\par}"#
-        expectError(.unsupportedContent([.nestedTable])) { () throws(RTFConversionError) in _ = try read(nested) }
+        expectError(tableKinds(.nestedTable)) { () throws(RTFConversionError) in _ = try read(nested) }
+    }
+
+    @Test("Hidden text is refused, because the reader shows it as visible text", arguments: [
+        #"{\rtf1\ansi a{\v hidden}b}"#,
+        #"{\rtf1\ansi a{\v1 hidden}b}"#,
+        #"{\rtf1\ansi a{\v\b hidden}b}"#,
+        #"{\rtf1\ansi a\v hidden\v0 b}"#,
+        #"{\rtf1\ansi A{\*\fldrslt \v hidden}B}"#,
+        #"{\rtf1\ansi A{\*\field \v hidden}B}"#,
+        #"{\rtf1\ansi A{\*\sn \v hidden}B}"#,
+        #"{\rtf1\ansi A{\*\cs1 \v hidden}B}"#,
+        #"{\rtf1\ansi A{\info \v hidden}B}"#,
+        #"{\rtf1\ansi A{B \info \v hidden}C}"#,
+        #"{\rtf1\ansi A{\b\*\foo \v hidden}C}"#,
+        #"{\rtf1\ansi A{ \*\foo \v hidden}C}"#,
+        #"{\rtf1\ansi A{\*\*\foo \v hidden}C}"#,
+        #"{\rtf1\ansi A{\stylesheet}{\*\fldrslt{\v hidden}}C}"#,
+    ])
+    func hiddenText(_ rtf: String) {
+        #expect(throws: RTFConversionError.unsupportedContent([.hiddenText])) {
+            try RTFConverter.document(fromRTF: Data(rtf.utf8))
+        }
+    }
+
+    @Test("Hidden text in a destination the reader skips is not refused", arguments: [
+        (#"{\rtf1\ansi{\stylesheet{\*\cs1 \v Hidden;}}a}"#, "a"),
+        (#"{\rtf1\ansi{\*\foo {\v x}}a}"#, "a"),
+        (#"{\rtf1\ansi{\*\xe {\v x}}a}"#, "a"),
+        (#"{\rtf1\ansi{\info{\title \v x}}a}"#, "a"),
+        (#"{\rtf1\ansi{\stylesheet{\s1 \deleted x;}}a}"#, "a"),
+        ("{\\rtf1\\ansi{\n\\*\\foo \\v x}a}", "a"),
+        ("{\\rtf1\\ansi{\r\n\\*\n\\foo \\v x}a}", "a"),
+        (#"{\rtf1\ansi{\*\stylesheet \v x}a}"#, "a"),
+        (#"{\rtf1\ansi{\info{\author \v x}}a}"#, "a"),
+    ])
+    func hiddenInSkippedDestination(rtf: String, text: String) throws {
+        let document = try RTFConverter.document(fromRTF: Data(rtf.utf8))
+        #expect(document == doc(p(t(text))))
+    }
+
+    @Test("Hidden text in a field instruction does not hide the link's text")
+    func hiddenInFieldInstruction() throws {
+        let rtf = #"{\rtf1\ansi{\field{\*\fldinst {\v HYPERLINK "https://a/"}}{\fldrslt site}}}"#
+        #expect(try RTFConverter.document(fromRTF: Data(rtf.utf8)) == doc(p(t("site", .link(href: "https://a/")))))
+    }
+
+    @Test("Hidden text after a skipped destination closes is still refused")
+    func hiddenAfterSkippedDestination() {
+        #expect(throws: RTFConversionError.unsupportedContent([.hiddenText])) {
+            try RTFConverter.document(fromRTF: Data(#"{\rtf1\ansi{\*\foo x}a{\v hidden}b}"#.utf8))
+        }
+    }
+
+    @Test("A tracked deletion is refused, because the reader shows it as visible text", arguments: [
+        #"{\rtf1\ansi a{\deleted gone}b}"#,
+        #"{\rtf1\ansi a{\revised\revauth1\deleted gone}b}"#,
+        #"{\rtf1\ansi A{\*\fldrslt \deleted gone}B}"#,
+    ])
+    func trackedDeletion(_ rtf: String) {
+        #expect(throws: RTFConversionError.unsupportedContent([.trackedChanges])) {
+            try RTFConverter.document(fromRTF: Data(rtf.utf8))
+        }
+    }
+
+    @Test("Hidden text that is switched off, and similar words, are not refused", arguments: [
+        #"{\rtf1\ansi a{\v0 shown}b}"#,
+        #"{\rtf1\ansi a{\deleted0 shown}b}"#,
+        #"{\rtf1\ansi a{\vertdoc shown}b}"#,
+    ])
+    func visibleText(_ rtf: String) throws {
+        let document = try RTFConverter.document(fromRTF: Data(rtf.utf8))
+        #expect(document == doc(p(t("ashownb"))))
+    }
+
+    @Test("Hidden text and tracked deletions are reported together with other content")
+    func hiddenAndTracked() {
+        #expect(throws: RTFConversionError.unsupportedContent([.footnote, .hiddenText, .trackedChanges])) {
+            try RTFConverter.document(fromRTF: Data(#"{\rtf1\ansi {\v h}{\deleted d}{\footnote N}x}"#.utf8))
+        }
     }
 
     #if canImport(AppKit)
@@ -248,7 +337,7 @@ struct DamagedInputTests {
         }
         #expect(RTFConversionError.UnsupportedContent.allCases.map(\.rawValue) == [
             "attachment", "table", "mergedTableCells", "nestedTable", "listInTableCell", "headerOrFooter", "footnote", "comment",
-            "equation", "largeTable",
+            "equation", "largeTable", "hiddenText", "trackedChanges",
         ])
     }
 }
@@ -281,6 +370,14 @@ struct DroppedContentTests {
         #expect(throws: RTFConversionError.unsupportedContent([.equation])) {
             try RTFConverter.document(fromRTF: Data(rtf.utf8))
         }
+    }
+
+    @Test("A Word bookmark or cross-reference link keeps its text and loses the link")
+    func bookmarkLinks() throws {
+        let source = #"{\rtf1\ansi See {\field{\*\fldinst HYPERLINK \\l "_Toc1"}{\fldrslt Heading}} and {\field{\*\fldinst HYPERLINK "https://example.com/"}{\fldrslt site}}\par}"#
+        #expect(try read(source) == doc(p(t("See Heading and "), t("site", .link(href: "https://example.com/")))))
+        let reference = #"{\rtf1\ansi {\field{\*\fldinst HYPERLINK \\l "_Ref2"}{\fldrslt Figure 1}}\par}"#
+        #expect(try read(reference) == doc(p(t("Figure 1"))))
     }
 
     @Test("Word's equation settings alone are not an equation")

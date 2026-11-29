@@ -4,8 +4,10 @@ extension RichTextDocument {
     /// The deepest list nesting RTF can hold (`\ilvl` 0 to 8).
     public static let maximumListDepth = 9
 
-    /// The most columns, and cells, a table read from RTF may have. Every row has as many cells as
-    /// the widest, so a few wide rows in a short file would otherwise make millions of empty cells.
+    /// The most columns, and cells, a table may have. The reader refuses a larger table, because
+    /// every row has as many cells as the widest and a short file could otherwise make millions of
+    /// empty cells, so the writer refuses it too rather than save a file that cannot be reopened.
+    /// The editor holds the same limits.
     public static let maximumTableColumns = 1_000
     public static let maximumTableCells = 100_000
 
@@ -49,8 +51,9 @@ extension RichTextDocument {
     /// whose address is empty or holds a control character, an unordered list has a start or an
     /// ordered list starts below 1 or above ``maximumListStart``,
     /// a list or list item is empty, a list item does not start with a paragraph or holds a
-    /// table, lists nest deeper than ``maximumListDepth``, or a table has no rows or rows of
-    /// different lengths.
+    /// table, lists nest deeper than ``maximumListDepth``, or a table has no rows, rows of
+    /// different lengths, more than ``maximumTableColumns`` columns or more than
+    /// ``maximumTableCells`` cells.
     ///
     /// - Throws: ``RTFConversionError/invalidDocument(_:)`` naming the first problem.
     public func canonicalized() throws(RTFConversionError) -> RichTextDocument {
@@ -88,6 +91,15 @@ extension RichTextDocument {
             }
             guard width > 0 else {
                 throw .invalidDocument("\(path).rows[0]: a table row needs at least one cell")
+            }
+            guard width <= maximumTableColumns else {
+                throw .invalidDocument(
+                    "\(path).rows[0]: a table can have at most \(maximumTableColumns) columns, but the first row has \(width)")
+            }
+            let (cellCount, overflow) = table.rows.count.multipliedReportingOverflow(by: width)
+            guard !overflow, cellCount <= maximumTableCells else {
+                throw .invalidDocument(
+                    "\(path).rows: a table can have at most \(maximumTableCells) cells, but this one has \(overflow ? "more" : String(cellCount))")
             }
             var rows: [[Cell]] = []
             for (rowIndex, row) in table.rows.enumerated() {

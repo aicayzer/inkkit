@@ -413,6 +413,58 @@ describe('lists and tables', () => {
       expect(JSON.stringify(richSnapshot(editor).document)).toContain('"cell"')
     }))
 
+  describe('a table cannot grow past what the host converter reads back', () => {
+    const cells = (count: number) =>
+      Array.from({ length: count }, (_, index) => ({
+        content: index ? [] : [{ type: 'text' as const, text: 'first' }],
+      }))
+    const table = (rows: number, columns: number) =>
+      doc({
+        type: 'table',
+        rows: Array.from({ length: rows }, () => cells(columns)),
+      })
+
+    test('columns', () =>
+      withRichEditor({}, ({ editor }) => {
+        const wide = table(1, 1000)
+        editor.loadDocument(rich(wide))
+        select(editor, 'first', { caret: 'end' })
+        const generation = editor.commandState().generation
+        const { table: commands } = editor.commandState().commands
+        expect(commands.addColumnAfter).toBe(false)
+        expect(commands.addColumnBefore).toBe(false)
+        expect(commands.addRowAfter).toBe(true)
+        expect(editor.table('addColumnAfter')).toBe(false)
+        expect(editor.table('addColumnBefore')).toBe(false)
+        expect(richSnapshot(editor).document).toEqual(wide)
+        expect(editor.commandState().generation).toBe(generation)
+        expect(editor.table('addRowAfter')).toBe(true)
+        expect(
+          (richSnapshot(editor).document.blocks[0] as { rows: unknown[] }).rows,
+        ).toHaveLength(2)
+      }))
+
+    test(
+      'cells',
+      () =>
+        withRichEditor({}, ({ editor }) => {
+          const full = table(100, 1000)
+          editor.loadDocument(rich(full))
+          select(editor, 'first', { caret: 'end' })
+          const generation = editor.commandState().generation
+          const { table: commands } = editor.commandState().commands
+          expect(commands.addRowAfter).toBe(false)
+          expect(commands.addRowBefore).toBe(false)
+          expect(commands.addColumnAfter).toBe(false)
+          expect(editor.table('addRowAfter')).toBe(false)
+          expect(editor.table('addRowBefore')).toBe(false)
+          expect(richSnapshot(editor).document).toEqual(full)
+          expect(editor.commandState().generation).toBe(generation)
+        }),
+      30_000,
+    )
+  })
+
   test('a table can be inserted', () =>
     withRichEditor({}, ({ editor }) => {
       editor.loadDocument(rich(doc(para('Before'))))

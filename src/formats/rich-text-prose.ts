@@ -13,6 +13,7 @@ import {
   linkProblem,
   maximumListDepth,
   maximumListStart,
+  tableFits,
   textProblem,
 } from './rich-text-model'
 
@@ -51,7 +52,7 @@ const allowedNodes = new Set([
   'table_cell',
 ])
 
-function unrepresentable(what: string): InkKitError {
+export function unrepresentable(what: string): InkKitError {
   return new InkKitError(
     'preservation',
     `The document holds ${what}, which an RTF document cannot hold`,
@@ -338,6 +339,10 @@ function refusal(
   if (name === 'ordered_list' && !(order >= 1 && order <= maximumListStart))
     return 'list start'
   if (name === 'table' && listDepth > 0) return 'table in list'
+  if (name === 'table') {
+    const columns = node.firstChild?.childCount ?? 0
+    if (!tableFits(node.childCount, columns)) return 'table size'
+  }
   if (
     (name === 'table_cell' || name === 'table_header') &&
     (node.attrs.alignment != null ||

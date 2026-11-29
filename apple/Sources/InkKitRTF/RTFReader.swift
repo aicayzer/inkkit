@@ -38,9 +38,14 @@ enum RTFReader {
         let records = paragraphs(of: attributed, unsupported: &unsupported)
         guard unsupported.isEmpty else { throw .unsupported(unsupported) }
         var document = Doc(blocks: blocks(from: records))
-        // The record restores exact addresses only when it describes the links read.
+        // The record restores exact addresses only when it describes the links read. Without
+        // one, an address that starts with an encoded backslash is Word's link to a bookmark or
+        // heading (`HYPERLINK \l "name"`), which the system reader percent-encodes whole. It
+        // points nowhere, so the text stays and the link goes.
         if let addresses = LinkAddresses.addresses(in: data, for: LinkAddresses.hrefs(of: document)) {
             document = LinkAddresses.restore(document, addresses: addresses)
+        } else {
+            document = LinkAddresses.removingBookmarkLinks(document)
         }
         // The reader builds canonical content, so this only guards against a reader bug
         // producing a document the editor would refuse.

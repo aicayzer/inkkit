@@ -3,7 +3,7 @@ import type { Ctx } from '@milkdown/kit/ctx'
 import { Slice } from '@milkdown/kit/prose/model'
 import { clipboardContent, clipboardText } from '../clipboard'
 import { printableMarkdown } from '../print'
-import { richTextFromText, richTextText } from './rich-text-model'
+import { richTextFromText, richTextText, tableFits } from './rich-text-model'
 import { richTextPaste } from './rich-text-import'
 import {
   inLink,
@@ -46,6 +46,7 @@ export const richTextFormat: FormatHandler = {
   literalPaste: (input) => input.text,
   richText: {
     allows: richTextAllows,
+    tableFits,
     linkedUnderlines,
     inLink,
     paste: richTextPaste,

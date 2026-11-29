@@ -142,6 +142,29 @@ const invalid: Record<string, [document: unknown, message: string]> = {
   ],
 }
 
+const emptyRow = (cells: number) =>
+  Array.from({ length: cells }, () => ({ content: [] }))
+const grid = (rows: number, columns: number) =>
+  doc({
+    type: 'table',
+    rows: Array.from({ length: rows }, () => emptyRow(columns)),
+  })
+
+Object.assign(invalid, {
+  'a table of 1001 columns': [
+    grid(1, 1001),
+    'input.document.blocks[0].rows[0]: a table can have at most 1000 columns, but the first row has 1001',
+  ],
+  'a table of 101 rows of 1000 columns': [
+    grid(101, 1000),
+    'input.document.blocks[0].rows: a table can have at most 100000 cells, but this one has 101000',
+  ],
+  'a table of 2000 rows of 60 columns': [
+    grid(2000, 60),
+    'input.document.blocks[0].rows: a table can have at most 100000 cells, but this one has 120000',
+  ],
+})
+
 describe('an invalid document is refused and changes nothing', () => {
   for (const [name, [document, message]] of Object.entries(invalid))
     test(name, () =>
@@ -169,6 +192,24 @@ describe('an invalid document is refused and changes nothing', () => {
       ).toThrow(expect.objectContaining({ code: 'invalid-argument' }))
       expect(richSnapshot(editor).generation).toBe(loaded.generation)
     }))
+})
+
+describe('a table at the limits of the host converter loads', () => {
+  for (const [rows, columns] of [
+    [1, 1000],
+    [100, 1000],
+    [2000, 50],
+  ] as const)
+    test(
+      `${rows} rows of ${columns} columns`,
+      () =>
+        withRichEditor({}, ({ editor }) => {
+          const document = grid(rows, columns)
+          editor.loadDocument(rich(document))
+          expect(richSnapshot(editor).document).toEqual(document)
+        }),
+      30_000,
+    )
 })
 
 describe('a load must match its format', () => {

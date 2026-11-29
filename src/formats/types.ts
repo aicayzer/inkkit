@@ -37,6 +37,8 @@ export interface RichTextBehaviour {
     from: number,
     to: number,
   ): { from: number; to: number }[]
+  /** Whether a table of this many rows and columns is within the format's limits. */
+  tableFits(rows: number, columns: number): boolean
   /** Whether the selection is all link text, where underline does nothing. */
   inLink(state: EditorState): boolean
   /** The slice a formatted paste inserts. */
