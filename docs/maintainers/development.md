@@ -113,7 +113,7 @@ Repository prose follows the Google developer documentation style guide. Keep is
 
 ## CI policy
 
-The CI workflow (`.github/workflows/ci.yml`) runs on pull requests and, through the release workflow, on a release tag. It does not run on pushes to `main`. Branch protection requires pull requests to be up to date and takes only squash merges, so the merged tree is the tree that passed. A new push to a pull request cancels its running checks; a release run is never cancelled.
+The CI workflow (`.github/workflows/ci.yml`) runs on pull requests and, through the release workflow, on a release tag. It does not run on pushes to `main`. Branch protection requires pull requests to be up to date and takes only squash merges, so the merged tree is the tree that passed. A new push to a pull request, or merging or closing it, cancels its running checks; a release run is never cancelled.
 
 **Lanes.** The `changes` job runs `scripts/ci-scope.mjs` on the files a pull request changes and sets one flag for each lane. A tag, a release call or a missing history sets all of them. `scripts/ci-scope.test.mjs` is the specification of the rules.
 
@@ -131,7 +131,7 @@ A change to prose, or a release pull request that changes only the version and i
 
 - **`check`** always runs the lane rules' tests. In the `editor` lane it also runs formatting, the other script tests, typecheck, the package build, the packed-consumer test and the built-playground check. The packed consumer opens its pages in Chromium on pull requests and in Chromium and WebKit on a release. On a release it also uploads the packed `package-candidate` archive that the publish job releases.
 - **`unit`** runs Vitest in three shards. `test/shard-sequencer.ts` deals test files out in name order, so the slow `preservation-*` suites land in different jobs.
-- **`browser-chromium` and `browser-webkit`** run the whole browser suite in three shards each, against the built fixture, on every pull request in the `browser` lane. WebKit runs on GitHub-hosted macOS, because the host apps ship on WebKit. A job's shard name is `browser-<engine> (N/3)`, and it uploads its Playwright report and traces for seven days only when it fails.
+- **`browser-chromium` and `browser-webkit`** run the whole browser suite in three shards each, against the built fixture, on every pull request in the `browser` lane. On a pull request WebKit runs on Ubuntu, for fast feedback; a release runs it on GitHub-hosted macOS before anything is published, because the host apps ship on WebKit. A job's shard name is `browser-<engine> (N/3)`, and it uploads its Playwright report and traces for seven days only when it fails.
 
 **The required check.** The `CI result` job depends on every other job. It passes when each one succeeded or was skipped, and fails when one failed, was cancelled or never got a classification, so a skipped lane never leaves a required check pending. The `main` ruleset requires `CI result` alone, with branches up to date; add a new job to its `needs` list when you add a lane.
 
