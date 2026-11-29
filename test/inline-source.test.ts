@@ -1,78 +1,9 @@
-import { ctxOf } from './editor-access'
+import { literals, note } from './note-harness'
 import { expect, test } from 'vitest'
-import { editorViewCtx } from '@milkdown/kit/core'
 import { TextSelection } from '@milkdown/kit/prose/state'
-import type { EditorView } from '@milkdown/kit/prose/view'
-import { InkKitEditor, type InkKitError } from '../src/index'
 
 // Inline HTML and text in plain brackets keep their block formatted: the tags
 // show as their source and the brackets as text, and both save as written.
-
-interface Note {
-  editor: InkKitEditor
-  view: EditorView
-  root: HTMLElement
-  errors: InkKitError[]
-  caretAfter(text: string): void
-  reopen(): string
-}
-
-async function note(source: string, run: (note: Note) => Promise<void> | void) {
-  const root = document.createElement('div')
-  document.body.append(root)
-  const errors: InkKitError[] = []
-  const editor = await InkKitEditor.mount(root, {
-    changed() {},
-    copy() {},
-    openLink() {},
-    error: (error) => errors.push(error),
-  })
-  let generation = 1
-  editor.loadDocument({
-    documentId: 'n',
-    generation,
-    format: 'md',
-    text: source,
-  })
-  const view = ctxOf(editor).get(editorViewCtx)
-  try {
-    await run({
-      editor,
-      view,
-      root,
-      errors,
-      caretAfter(text) {
-        let at = -1
-        view.state.doc.descendants((node, pos) => {
-          if (at < 0 && node.isText && node.text!.includes(text))
-            at = pos + node.text!.indexOf(text) + text.length
-          return at < 0
-        })
-        if (at < 0) throw new Error(`No ${text}`)
-        view.dispatch(
-          view.state.tr.setSelection(TextSelection.create(view.state.doc, at)),
-        )
-      },
-      reopen() {
-        const saved = editor.snapshot().text
-        editor.loadDocument({
-          documentId: 'n',
-          generation: ++generation,
-          format: 'md',
-          text: saved,
-        })
-        expect(editor.snapshot().text).toBe(saved)
-        return saved
-      },
-    })
-  } finally {
-    await editor.destroy()
-    root.remove()
-  }
-}
-
-const literals = (root: HTMLElement) =>
-  root.querySelectorAll('.inkkit-literal-markdown').length
 
 test('a list item with an HTML tag keeps the list formatted', () =>
   note(
@@ -114,7 +45,7 @@ test('text in plain brackets keeps its block formatted and its spelling', () =>
 
 test('link references without a definition read as text, and other unresolved syntax stays literal', () =>
   note(
-    'Full [a][b] and [H][D] here.\n\nCollapsed [a][] here.\n\nNote[^x] here.\n\nPicture ![a][b] here.\n\n| A | B |\n| --- | --- |\n| <kbd>x</kbd> | y |\n',
+    'Full [a][b] and [H][D] here.\n\nCollapsed [a][] here.\n\nNote[^x] here.\n\nPicture ![a][b] here.\n\n| A | B |\n| --- | --- |\n| x | y | z |\n',
     ({ root, editor, caretAfter, reopen }) => {
       expect(literals(root)).toBe(2)
       caretAfter('[H][D] here')

@@ -19,6 +19,7 @@ import { LocalEdits } from './preserve-local'
 import { MoveOrigins } from './preserve-moves'
 import { Reconstruction } from './preserve-reconstruction'
 import { RegionEdits } from './preserve-regions'
+import { savingDocument } from './plain-brackets'
 export { decodedOffsets } from './preserve-inline'
 export { correspondence } from './preserve-alignment'
 export { crossCheck, preservationWork } from './preserve-parse'
@@ -72,11 +73,11 @@ export class Preservation {
   }
 
   private localEdits(doc: ProseNode): string | undefined {
-    return this.local.localEdits(doc)
+    return savingDocument(doc, () => this.local.localEdits(doc))
   }
 
   private regions(doc: ProseNode): string | undefined {
-    return this.regionWriter.regions(doc)
+    return savingDocument(doc, () => this.regionWriter.regions(doc))
   }
 
   static read(ctx: Ctx, source: string): Preservation {
@@ -95,7 +96,7 @@ export class Preservation {
   serialize(doc: ProseNode, moved?: WeakSet<ProseNode>): string {
     this.movement.current = moved
     try {
-      return this.serializeWith(doc)
+      return savingDocument(doc, () => this.serializeWith(doc))
     } catch (cause) {
       tracePreservation(this.ctx, {
         kind: 'preservation',

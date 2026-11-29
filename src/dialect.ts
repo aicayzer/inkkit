@@ -92,6 +92,7 @@ import {
   readParagraph,
 } from './image-blocks'
 import { references, remarkReferencesPlugin } from './references'
+import { plainBrackets, writingTree } from './plain-brackets'
 import { callouts, remarkCalloutsPlugin } from './callouts'
 import { inlineHighlight } from './inline-highlight'
 import { htmlMarks, htmlMarkTypes } from './inline-html-marks'
@@ -408,7 +409,9 @@ const root: (typeof defaultHandlers)['root'] = (node, parent, state, info) => {
   visit(node, [])
   bracketLinks = new WeakSet()
   keepFormattingClosed(node, true)
-  return defaultHandlers.root(node, parent, state, info)
+  return writingTree(node, () =>
+    defaultHandlers.root(node, parent, state, info),
+  )
 }
 
 // Links written with brackets although written bare or in angle brackets
@@ -592,7 +595,12 @@ function remarkDialect(this: Processor) {
           : defaultHandlers.break(node, parent, state, info)
       },
       text(node, parent, state, info) {
-        const value = defaultHandlers.text(node, parent, state, info)
+        const value = plainBrackets(
+          defaultHandlers.text(node, parent, state, info),
+          node.value,
+          info,
+          state.stack,
+        )
         // GFM trims spaces and tabs at the edges of a cell on reopening, so
         // only the start of its first node and the end of its last need
         // encoding. Inside a mark or link, delimiters stand before the pipe.
