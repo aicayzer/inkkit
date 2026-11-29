@@ -1,7 +1,7 @@
 import { getDocsKitMDXComponents } from '@withmarfa/docs-kit/mdx'
 import type { MDXComponents } from 'mdx/types'
 import type { ReactNode } from 'react'
-import { Hero } from './hero'
+import { Hero, Reasons, Showcase } from './home'
 import { Playground } from './playground'
 
 /** A short list of points, drawn as cards side by side on wider screens. */
@@ -17,6 +17,8 @@ export function useMDXComponents(components?: MDXComponents): MDXComponents {
   return getDocsKitMDXComponents({
     Playground,
     Hero,
+    Showcase,
+    Reasons,
     Features,
     ...components,
   })

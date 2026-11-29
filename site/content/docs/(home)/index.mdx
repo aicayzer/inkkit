@@ -1,6 +1,6 @@
 ---
 title: InkKit
-description: A Markdown editor for web pages and web views. People edit formatted text, and your app saves the Markdown exactly as it was written.
+description: A Markdown editor for the web and for apps with a web view. People edit formatted text; your app saves Markdown that changes only where they edited.
 job: A developer sees what InkKit does and decides to try it.
 kind: concept
 sidebar_label: Overview
@@ -8,46 +8,12 @@ sidebar_label: Overview
 
 <Hero />
 
-<Playground />
+<Showcase />
 
-## Why InkKit
+<Reasons>
 
-<Features>
+- **Your files stay as written.** An unedited file saves byte for byte, and an edit rewrites only the lines it touches. [Load and save](/docs/load-and-save)
+- **It runs offline.** Every dependency ships inside the package. No network requests, and no service behind it. [Embed in a web view](/docs/web-view)
+- **Your app stays in charge.** Storage, toolbars, menus and shortcuts stay yours. InkKit edits only the document. [Quickstart](/docs/quickstart)
 
-- **Your files stay as written.** An unedited file saves byte for byte, and an edit rewrites only the blocks it touches. [See an edit saved](/concepts/preservation)
-- **It runs offline.** Every dependency ships inside the package. No network requests, no service behind it. [Build an offline page](/guides/web-view#build-one-offline-page)
-- **Your app stays in charge.** Storage, toolbars, menus and shortcuts are yours. InkKit edits only the document. [See who does what](/concepts/documents#what-inkkit-does-and-what-your-app-does)
-
-</Features>
-
-## Mount, load and save
-
-A working editor that keeps a note in `localStorage`, saved as written after every change:
-
-```ts
-import { InkKitEditor } from '@withmarfa/inkkit'
-import '@withmarfa/inkkit/style.css'
-
-const editor = await InkKitEditor.mount(
-  document.getElementById('editor')!,
-  { changed: () => localStorage.setItem('note', editor.snapshot(1).text) },
-  { keymap: { bold: ['Mod-b'], italic: ['Mod-i'] } },
-)
-
-editor.loadDocument({
-  documentId: 'note',
-  generation: 1,
-  format: 'md',
-  text: localStorage.getItem('note') ?? '',
-})
-```
-
-The [Quickstart](/quickstart) builds this step by step and makes the save wait while someone is still composing text. InkKit is before 1.0, so [pin an exact version](/compatibility#versions).
-
-## What InkKit leaves out
-
-InkKit has no real-time collaboration, no plugin system and no React or Vue components. [See what to do instead](/concepts/documents#what-inkkit-leaves-out).
-
-## For agents
-
-[llms.txt](https://inkkit.withmarfa.com/llms.txt) lists every page, and [llms-full.txt](https://inkkit.withmarfa.com/llms-full.txt) holds them all in one file. Each page also has a Markdown copy at its address with `.md` added, such as `/quickstart.md`.
+</Reasons>

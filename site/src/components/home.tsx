@@ -1,0 +1,117 @@
+import Link from 'fumadocs-core/link'
+import { ArrowRight, Check, Copy } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { LiveEditor } from './live-editor'
+import { githubUrl, npmUrl } from '@/lib/shared'
+
+const install = 'npm install -E @withmarfa/inkkit'
+
+function InstallCommand() {
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), 1500)
+    return () => clearTimeout(timer)
+  }, [copied])
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        void navigator.clipboard
+          ?.writeText(install)
+          .then(() => setCopied(true))
+          .catch(() => {})
+      }}
+      className="group inline-flex h-10 items-center gap-3 rounded-lg border bg-fd-card ps-4 pe-3 font-mono text-[0.8125rem] text-fd-muted-foreground transition-colors hover:text-fd-foreground"
+    >
+      <span>
+        <span className="text-fd-muted-foreground/60">$ </span>
+        {install}
+      </span>
+      {copied ? (
+        <Check className="size-3.5" aria-label="Copied" />
+      ) : (
+        <Copy className="size-3.5 opacity-60 group-hover:opacity-100" aria-label="Copy" />
+      )}
+    </button>
+  )
+}
+
+/** The landing page's opening: what InkKit is, and the ways in. */
+export function Hero() {
+  return (
+    <div className="not-prose mx-auto flex max-w-3xl flex-col items-center pt-14 text-center sm:pt-24">
+      <h1 className="text-[2.5rem] leading-[1.05] font-semibold tracking-[-0.035em] text-balance sm:text-[4rem]">
+        Markdown that stays exactly as written.
+      </h1>
+      <p className="mt-5 max-w-xl text-[1.0625rem] leading-relaxed text-fd-muted-foreground text-pretty sm:text-lg">
+        A Markdown editor for the web and for apps with a web view. People
+        edit formatted text; your app saves Markdown that changes only where
+        they edited.
+      </p>
+      <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <Link
+          href="/docs/quickstart"
+          className="inline-flex h-10 items-center rounded-lg bg-fd-primary px-5 text-sm font-medium text-fd-primary-foreground transition-opacity hover:opacity-90"
+        >
+          Get started
+        </Link>
+        <InstallCommand />
+      </div>
+    </div>
+  )
+}
+
+/** The live editor on the landing page, with the way to the full Playground. */
+export function Showcase() {
+  return (
+    <div className="not-prose mx-auto mt-14 max-w-6xl sm:mt-20">
+      <LiveEditor />
+      <div className="mt-4 flex justify-center">
+        <Link
+          href="/playground"
+          className="group inline-flex items-center gap-1.5 text-sm font-medium text-fd-muted-foreground transition-colors hover:text-fd-foreground"
+        >
+          Open the Playground
+          <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+        </Link>
+      </div>
+    </div>
+  )
+}
+
+/** Three short points side by side, each a bold title, a line and a link. */
+export function Reasons({ children }: { children: ReactNode }) {
+  return (
+    <div className="not-prose mx-auto mt-24 max-w-5xl sm:mt-32 [&_ul]:grid [&_ul]:gap-10 sm:[&_ul]:grid-cols-3 sm:[&_ul]:gap-8 [&_li]:text-[0.9375rem] [&_li]:leading-relaxed [&_li]:text-fd-muted-foreground [&_strong]:mb-2 [&_strong]:block [&_strong]:text-base [&_strong]:font-semibold [&_strong]:text-fd-foreground [&_a]:mt-3 [&_a]:block [&_a]:text-sm [&_a]:font-medium [&_a]:text-fd-foreground [&_a]:after:content-['_→'] [&_code]:text-[0.8125rem]">
+      {children}
+    </div>
+  )
+}
+
+export function SiteFooter() {
+  return (
+    <footer className="mt-28 border-t">
+      <div className="mx-auto flex max-w-[90rem] flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-fd-muted-foreground md:px-6">
+        <p>
+          InkKit is open source under the MIT license, made by{' '}
+          <a href="https://withmarfa.com" className="text-fd-foreground hover:underline">
+            WithMarfa
+          </a>
+          .
+        </p>
+        <nav aria-label="Elsewhere" className="flex gap-5">
+          <a href={githubUrl} className="hover:text-fd-foreground">
+            GitHub
+          </a>
+          <a href={npmUrl} className="hover:text-fd-foreground">
+            npm
+          </a>
+          <a href="/llms.txt" className="hover:text-fd-foreground">
+            llms.txt
+          </a>
+        </nav>
+      </div>
+    </footer>
+  )
+}
