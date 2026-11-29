@@ -84,7 +84,7 @@ const wikiLinks: WikiLinkAdapter = {
 }
 ```
 
-`resolve` is synchronous and changes only how the link looks: a `missing` link still opens. InkKit ignores late `suggest` answers.
+`resolve` is synchronous and changes only how the link looks: a `missing` link still opens. When a note is created or deleted, call `editor.refreshReferences([target])` so InkKit asks again. InkKit ignores late `suggest` answers.
 
 ## Insert images your app already stored
 

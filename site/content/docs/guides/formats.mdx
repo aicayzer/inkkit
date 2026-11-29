@@ -54,7 +54,7 @@ editor.loadDocument({
 const saved = editor.snapshot(generation).document // Convert this back to RTF.
 ```
 
-An RTF document has no headings, code blocks, quotes, tasks, highlights, images or footnotes. Those commands are unavailable, and Markdown the person types stays text. In return, paragraphs take alignment: `alignLeft`, `alignCenter`, `alignRight` and `alignJustify` are available only in RTF.
+An RTF document holds only what that tree holds. Commands for anything else, such as headings, quotes, tasks, highlights and images, are unavailable, and Markdown the person types stays text. In return, paragraphs take alignment: `alignLeft`, `alignCenter`, `alignRight` and `alignJustify` are available only in RTF.
 
 **A table holds at most 1,000 columns and 100,000 cells,** because a short RTF file can declare millions of empty cells. A larger table in the document you load throws `invalid-argument`, and a table command that would pass a limit returns `false`.
 
@@ -81,7 +81,7 @@ The converter never drops content. Reading throws `RTFConversionError.notRTF` or
 - **Tables:** merged cells (`mergedTableCells`), a table in a table (`nestedTable`), a list in a table or a table in a list (`listInTableCell`), a table over the size limits (`largeTable`) and, on iOS, any table (`table`).
 - **Text Apple's reader would show by mistake:** hidden text (`hiddenText`) and tracked deletions (`trackedChanges`).
 
-Word's cross-reference links keep their text without the link.
+Word's bookmark and cross-reference links keep their text without the link.
 
 `RichTextDocument(json:)` and writing throw `.invalidDocument` for a document that breaks the model's rules, including JSON with a key the model doesn't have, because writing it would lose that key. Writing throws `.writeFailed` when the system can't write it. iOS can't write tables, so there it throws `.unsupportedContent([.table])` for a document that holds one, including a table the person inserted.
 

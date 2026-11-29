@@ -12,7 +12,7 @@ InkKit holds one document and never writes it. Your app loads the text, saves fr
 | Step | Your app calls | What happens |
 | --- | --- | --- |
 | Load | `loadDocument(input)` | The document opens in formatted mode (TXT is always source) with an empty undo history. A pending image import is canceled. A load that fails changes nothing. |
-| Edit | Nothing | InkKit counts each edit as a `revision`, from 0, and calls your `changed` handler after it. Schedule a save there. |
+| Edit | Nothing | Each edit adds 1 to `revision`, which a load sets to 0, then InkKit calls your `changed` handler. Schedule a save there. |
 | Save | `snapshot(generation)` | Returns the exact text to write. |
 | Reload | `reloadDocument(input, generation)` | Loads a newer version of the same file, such as after another app changed it. Keeps the selection, focus, scroll and source mode; discards unsaved edits and undo history. |
 | Switch | `snapshot`, then `loadDocument` | Take the last text, then load the next document straight away, so no edit lands in between. |
