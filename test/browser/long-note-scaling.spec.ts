@@ -4,18 +4,20 @@ import { expect, test } from '@playwright/test'
 // The second run turns on both display options, so the fold controls and line numbers are in
 // the measured work. Its note also holds a code block every 500 paragraphs. The third folds every
 // section but the one being edited, in a note with a heading every five blocks, so the cost of
-// many folded sections is in the measured work. That one measures a note a quarter the size of
-// the others, because its cost is quadratic (issue #516) and a hosted WebKit runner would
-// otherwise take minutes to measure the larger note. The ratio between its two sizes is the same.
+// many folded sections is in the measured work. That cost is quadratic today (issue #516), so this
+// run guards only against growth worse than quadratic, not against the quadratic path itself. It
+// measures a note a quarter the size of the others, because a hosted WebKit runner would otherwise
+// take minutes to measure the larger note. The ratio between its two sizes is the same.
 for (const mode of ['plain', 'display', 'folded'] as const) {
   const display = mode !== 'plain'
   const folded = mode === 'folded'
   const [small, large] = folded ? [500, 2000] : [1000, 4000]
   // A paragraph both notes hold, well inside the smaller one.
   const target = folded ? 'Paragraph 251' : 'Paragraph 501'
-  test(`long-note editing avoids quadratic interactive work${display ? ' with display options on' : ''}${folded ? ' and every section folded' : ''}`, async ({
-    page,
-  }) => {
+  const title = folded
+    ? 'long-note editing with every section folded stays no worse than quadratic'
+    : `long-note editing avoids quadratic interactive work${display ? ' with display options on' : ''}`
+  test(title, async ({ page }) => {
     test.setTimeout(90_000)
     const samples: Record<number, Record<string, number>[]> = {}
     for (let run = 0; run < 3; run++) {
@@ -160,7 +162,9 @@ for (const mode of ['plain', 'display', 'folded'] as const) {
       )
     // With every block hidden, ProseMirror itself looks at each top-level decoration for each
     // block on every update, so the cost there grows with the square of the note (issue #516, which
-    // this guard does not fix). That budget is the square of the size ratio.
+    // this guard does not fix). The sizes differ by a factor of 4, so a quadratic path costs about
+    // 16 times as much and sits on this bound: the folded run guards only against growth worse than
+    // quadratic, and does not detect the quadratic path itself.
     // `test/display-fold.test.ts` bounds the fold plugin's own reads.
     const factor = folded ? 16 : 8
     // Four times the document may cost linearly more. The small timer allowance absorbs
