@@ -87,13 +87,22 @@ export const quoteBackspace = $prose(() =>
 // A tag alone on the line after a paragraph's text belongs to that paragraph. Split before it, the
 // new paragraph would begin with the tag, which Markdown reads as an HTML block. Enter at the end
 // of the text before such tag lines goes after them, so the tags stay with the paragraph they
-// continue.
+// continue. A task item is left to its own Enter: its new item begins with a task box, so the tag
+// is inline there and the ordinary split is kept.
 export const lazyTagEnter = $prose(() =>
   keymap({
     Enter: (state, dispatch, view) => {
       const { $from, empty } = state.selection
       const paragraph = $from.parent
-      if (!empty || paragraph.type.name !== 'paragraph') return false
+      if (
+        !empty ||
+        paragraph.type.name !== 'paragraph' ||
+        $from.parentOffset === 0
+      )
+        return false
+      const item = $from.node(-1)
+      if (item.type.name === 'list_item' && item.attrs.checked != null)
+        return false
       const after = paragraph.content.cut($from.parentOffset)
       let tagLines = 0
       let expecting: 'break' | 'tag' = 'break'

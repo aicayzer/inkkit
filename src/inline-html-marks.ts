@@ -118,6 +118,15 @@ function paired(
     const inside = result.splice(top.at)
     inside.shift()
     if (!holdsContent(inside)) return undefined
+    // The spaces before a closing tag on its own line are not content of the
+    // mark. Without them the mark ends at the line break, as it does when the
+    // tag is not indented, and the edit is refused the same way.
+    const last = inside.at(-1)
+    if (last?.type === 'text' && /\n[ \t]+$/.test(last.value))
+      inside[inside.length - 1] = {
+        ...last,
+        value: last.value.replace(/[ \t]+$/, ''),
+      }
     const startPoint = top.tag.position?.start
     const endPoint = child.position?.end
     result.push({
