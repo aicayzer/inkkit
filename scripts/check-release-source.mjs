@@ -1,7 +1,17 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { appendFileSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+
+// A version is x.y.z with an optional prerelease suffix such as -alpha.1.
+export const releaseVersion = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
+
+// npm refuses a prerelease without a dist-tag, and a maintenance release must
+// not move latest back from the newer versions on main.
+export function distTag(source, version) {
+  if (version.includes('-')) return 'next'
+  return source === 'main' ? 'latest' : 'maintenance'
+}
 
 export function checkReleaseSource(ref, version, cwd = process.cwd()) {
   if (!ref) throw new Error('A release ref is required')
@@ -19,7 +29,7 @@ export function checkReleaseSource(ref, version, cwd = process.cwd()) {
     // A maintenance release excludes newer features already on main.
   }
   const maintenance = `refs/remotes/origin/release/${version}`
-  if (/^\d+\.\d+\.\d+$/.test(version)) {
+  if (releaseVersion.test(version)) {
     try {
       if (git('rev-parse', '--verify', maintenance) === commit)
         return `release/${version}`
@@ -38,9 +48,11 @@ if (
 ) {
   const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
   try {
-    console.log(
-      `Release source: ${checkReleaseSource(process.env.GITHUB_REF, version)}`,
-    )
+    const source = checkReleaseSource(process.env.GITHUB_REF, version)
+    const tag = distTag(source, version)
+    console.log(`Release source: ${source}; dist-tag: ${tag}`)
+    if (process.env.GITHUB_OUTPUT)
+      appendFileSync(process.env.GITHUB_OUTPUT, `dist_tag=${tag}\n`)
   } catch (error) {
     console.error(`::error::${error.message}`)
     process.exitCode = 1
