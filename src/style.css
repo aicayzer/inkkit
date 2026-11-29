@@ -1580,8 +1580,12 @@
   opacity: 0.7;
 }
 
+/* Yellow over a dark page reads as olive, so dark mode uses amber. */
 .inkkit-root .ProseMirror mark {
-  background: color-mix(in srgb, #e5c041 38%, transparent);
+  background: light-dark(
+    color-mix(in srgb, #e5c041 38%, transparent),
+    color-mix(in srgb, #f0a000 34%, transparent)
+  );
   color: inherit;
 }
 

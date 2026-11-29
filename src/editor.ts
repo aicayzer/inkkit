@@ -900,7 +900,7 @@ const stateEvents: readonly (string | symbol)[] = [
 
 /**
  * The editor. Create it with `InkKitEditor.mount`, load a document, and read it back with
- * `snapshot`. The reference is https://inkkit.withmarfa.com/reference/editor.
+ * `snapshot`.
  */
 export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
   private editor!: Editor
