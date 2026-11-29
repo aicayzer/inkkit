@@ -102,7 +102,7 @@ A load that can't show the Markdown throws `preservation` and leaves the previou
 
 ## What a conversion loses
 
-[`convertDocument`](/docs/formats#convert-between-markdown-and-rich-text) lists what it couldn't keep in `lost`, as one `{ code, count }` for each kind of content. The last three codes come from RTF to Markdown, and the rest from Markdown to RTF.
+[`convertDocument`](/docs/formats#convert-between-markdown-and-rich-text) lists what it couldn't keep in `lost`, as one `{ code, count }` for each kind of content. A code comes from Markdown to RTF unless its row says RTF to Markdown.
 
 | Code | What happens to it |
 | --- | --- |

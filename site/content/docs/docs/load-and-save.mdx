@@ -59,7 +59,7 @@ await writeFile('b.md', final.text)
 
 ## What an edit rewrites
 
-InkKit never regenerates your document. An unedited document saves byte for byte, and an edit rewrites only the blocks it touches, so a file doesn't churn in version control because someone opened it. An editor that saves by exporting its document tree writes every block in its own style instead: fix one typo, and every `*` bullet can become `-`, every `===` heading a `#` heading, and every `__bold__` a `**bold**`.
+InkKit never regenerates your document. An unedited document saves byte for byte, and an edit rewrites only the blocks it touches, so a file doesn't churn in version control because someone opened it.
 
 Load this document, written with a setext heading, `__` and `*` bullets:
 

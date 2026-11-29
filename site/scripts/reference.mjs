@@ -281,7 +281,7 @@ const labelGroups = [
   },
   {
     title: 'Links',
-    about: 'Wiki links, and the hint under a link that opens.',
+    about: 'A missing wiki link, and the hint under a link that opens.',
     match: /^(wiki|link)/,
   },
   {

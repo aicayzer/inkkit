@@ -23,7 +23,7 @@ If two apps would build a need the same way without storage or platform knowledg
 
 - **Collaboration.** One editor holds one document, edited by one person.
 - **Plugins.** InkKit is built on [Milkdown](https://milkdown.dev) and [ProseMirror](https://prosemirror.net) but loads none of your plugins or node types.
-- **Framework components.** For React or Vue, write a small wrapper: mount in an effect and await `destroy()` when the component goes away.
+- **Framework components.** For React or Vue, write a small wrapper: mount in an effect, and when the component goes away, wait for `mount` to resolve, then await `destroy()`.
 - **File conversion.** Your app converts RTF files to and from InkKit's JSON form; on Apple platforms the `InkKitRTF` Swift package does it ([Formats](/docs/formats)).
 
 ## Next steps
