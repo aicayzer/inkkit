@@ -1,12 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { llmsFullTxt } from '@/lib/source'
+import { getLlmsFullText } from '@/lib/source'
 
 export const Route = createFileRoute('/llms-full.txt')({
   server: {
     handlers: {
       GET: async () =>
-        new Response(await llmsFullTxt(), {
-          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+        new Response(await getLlmsFullText(), {
+          headers: { 'content-type': 'text/plain; charset=utf-8' },
         }),
     },
   },
