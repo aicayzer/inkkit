@@ -2,19 +2,22 @@ name: CI
 on:
   # Pushes to main are not run: pull requests must be up to date before they
   # merge, so the merged tree is the tree that passed.
+  # Closing or merging a pull request starts a run that does nothing but cancel
+  # its running checks, through the concurrency group below.
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, closed]
   # The release workflow runs these same checks on the tagged commit.
   workflow_call:
 permissions:
   contents: read
-# A new push to a pull request supersedes its running checks. The group never
+# A new push to a pull request, or closing it, supersedes its running checks. The group never
 # uses github.workflow, which a calling workflow would share.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   changes:
+    if: ${{ github.event.action != 'closed' }}
     runs-on: ubuntu-latest
     outputs:
       editor: ${{ steps.scope.outputs.editor }}
@@ -40,7 +43,7 @@ jobs:
   check:
     needs: changes
     # A failed classifier must fail this check, not silently skip it.
-    if: ${{ always() }}
+    if: ${{ always() && github.event.action != 'closed' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -149,6 +152,8 @@ jobs:
       fail-fast: false
       matrix:
         shard: ['1/3', '2/3', '3/3']
+    # The host apps ship on WebKit, and Playwright's WebKit on Ubuntu draws and
+    # handles input differently, so WebKit runs on macOS.
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -249,7 +254,7 @@ jobs:
         site,
         swift,
       ]
-    if: ${{ always() }}
+    if: ${{ always() && github.event.action != 'closed' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
