@@ -1,3 +1,4 @@
+import { joinLazyHTML } from './lazy-html'
 import { remarkCtx } from '@milkdown/kit/core'
 import { toggleMark } from '@milkdown/kit/prose/commands'
 import { InputRule } from '@milkdown/kit/prose/inputrules'
@@ -178,7 +179,9 @@ function handler(type: HTMLMarkType): Handle {
 
 function remarkHTMLMarks(this: Processor) {
   const data = this.data() as Record<string, unknown[] | undefined>
-  ;(data.fromMarkdownExtensions ??= []).push({ transforms: [pairHTMLMarks] })
+  ;(data.fromMarkdownExtensions ??= []).push({
+    transforms: [joinLazyHTML, pairHTMLMarks],
+  })
   ;(data.toMarkdownExtensions ??= []).push({
     handlers: {
       underline: handler('underline'),
