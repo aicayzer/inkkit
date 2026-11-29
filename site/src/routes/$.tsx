@@ -14,8 +14,12 @@ import {
   pageHead,
 } from '@withmarfa/docs-kit'
 import { slugsToMarkdownPath, source } from '@/lib/source'
-import { DocsHeader, layoutOptions } from '@/components/site'
-import { SiteHeader } from '@/components/site-header'
+import {
+  DocsHeader,
+  DocsHomeHeader,
+  layoutOptions,
+  sidebar,
+} from '@/components/site'
 import { SiteFooter } from '@/components/home'
 import { useMDXComponents } from '@/components/mdx'
 import { appName, gitConfig, githubUrl, site } from '@/lib/shared'
@@ -115,11 +119,9 @@ function Page() {
   if (url === '/') {
     return (
       <>
-        <SiteHeader />
+        <DocsHomeHeader />
         <main className="flex-1 px-4 md:px-6">
-          <Suspense>
-            {homeLoader.useContent(path, undefined)}
-          </Suspense>
+          <Suspense>{homeLoader.useContent(path, undefined)}</Suspense>
         </main>
         <SiteFooter />
       </>
@@ -129,9 +131,9 @@ function Page() {
     <DocsLayout
       {...layoutOptions()}
       nav={{ ...layoutOptions().nav, mode: 'top' }}
-      slots={{ ...layoutOptions().slots, header: DocsHeader }}
+      slots={{ ...layoutOptions().slots, header: DocsHeader, sidebar }}
       tree={pageTree}
-      tabMode="navbar"
+      tabs={false}
       sidebar={{ collapsible: false }}
     >
       <Suspense>

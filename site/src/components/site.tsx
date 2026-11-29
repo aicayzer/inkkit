@@ -19,8 +19,20 @@ const links: HeaderLink[] = [
   { label: 'npm', href: npmUrl, icon: <NpmIcon /> },
 ]
 
-export const { DocsHeader, DocsHomeHeader } = createDocsHeaders({
+/** InkKit's mark, drawn for the light or dark appearance. */
+function Mark() {
+  return (
+    <>
+      <img src="/mark-light.png" alt="" className="size-5 dark:hidden" />
+      <img src="/mark-dark.png" alt="" className="hidden size-5 dark:block" />
+    </>
+  )
+}
+
+export const { DocsHeader, DocsHomeHeader, sidebar } = createDocsHeaders({
   title: appName,
+  logo: <Mark />,
+  byline: 'by WithMarfa',
   sections: SECTIONS,
   links,
 })

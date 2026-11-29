@@ -31,7 +31,10 @@ function InstallCommand() {
       {copied ? (
         <Check className="size-3.5" aria-label="Copied" />
       ) : (
-        <Copy className="size-3.5 opacity-60 group-hover:opacity-100" aria-label="Copy" />
+        <Copy
+          className="size-3.5 opacity-60 group-hover:opacity-100"
+          aria-label="Copy"
+        />
       )}
     </button>
   )
@@ -45,9 +48,9 @@ export function Hero() {
         Markdown that stays exactly as written.
       </h1>
       <p className="mt-5 max-w-xl text-[1.0625rem] leading-relaxed text-fd-muted-foreground text-pretty sm:text-lg">
-        A Markdown editor for the web and for apps with a web view. People
-        edit formatted text; your app saves Markdown that changes only where
-        they edited.
+        A Markdown editor for the web and for apps with a web view. People edit
+        formatted text; your app saves Markdown that changes only where they
+        edited.
       </p>
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
         <Link
@@ -95,7 +98,10 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-[90rem] flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-fd-muted-foreground md:px-6">
         <p>
           InkKit is open source under the MIT license, made by{' '}
-          <a href="https://withmarfa.com" className="text-fd-foreground hover:underline">
+          <a
+            href="https://withmarfa.com"
+            className="text-fd-foreground hover:underline"
+          >
             WithMarfa
           </a>
           .

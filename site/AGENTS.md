@@ -1,6 +1,6 @@
 # InkKit's documentation site
 
-The site at inkkit.withmarfa.com: Fumadocs on TanStack Start, served by one Cloudflare Worker. Its layout, styles, search, Markdown copies, `llms.txt` and Worker stages come from `@withmarfa/docs-kit`, which docs.marfa.so also uses; a gap in the kit goes to the kit, not around it in `site/`. InkKit's own pieces are the landing page (`src/components/home.tsx`), the playground (`src/routes/playground.tsx` and `src/components/live-editor.tsx`), the top bar on those two pages (`src/components/site-header.tsx`), the redirect in `src/server.ts` and `version.json`. The root `AGENTS.md` still applies.
+The site at inkkit.withmarfa.com: Fumadocs on TanStack Start, served by one Cloudflare Worker. Its layout, styles, search, Markdown copies, `llms.txt` and Worker stages come from `@withmarfa/docs-kit`, which docs.marfa.so also uses; a gap in the kit goes to the kit, not around it in `site/`. The top bar, with its mark and "by WithMarfa", is the kit's, set up in `src/components/site.tsx`. InkKit's own pieces are the landing page (`src/components/home.tsx`), the playground (`src/routes/playground.tsx` and `src/components/live-editor.tsx`), the redirect in `src/server.ts` and `version.json`. The root `AGENTS.md` still applies.
 
 ## Pages
 

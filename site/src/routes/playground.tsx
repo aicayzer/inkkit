@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { SiteHeader } from '@/components/site-header'
+import { DocsHomeHeader } from '@/components/site'
 import { LiveEditor } from '@/components/live-editor'
 import { appName } from '@/lib/shared'
 
@@ -20,7 +20,7 @@ export const Route = createFileRoute('/playground')({
 function Playground() {
   return (
     <div className="flex h-dvh flex-col">
-      <SiteHeader />
+      <DocsHomeHeader />
       <main className="min-h-0 flex-1 md:p-4">
         <div className="h-full overflow-hidden md:rounded-2xl md:border">
           <LiveEditor full />

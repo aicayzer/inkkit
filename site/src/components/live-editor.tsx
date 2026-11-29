@@ -94,7 +94,9 @@ export function Segmented<T extends string>(props: {
     <div
       role="radiogroup"
       aria-label={props.label}
-      className={'flex shrink-0 rounded-lg bg-fd-muted p-0.5 ' + (props.className ?? '')}
+      className={
+        'flex shrink-0 rounded-lg bg-fd-muted p-0.5 ' + (props.className ?? '')
+      }
     >
       {props.options.map((option) => (
         <button
@@ -126,7 +128,11 @@ function Picker<T extends string>(props: {
   className?: string
 }) {
   return (
-    <label className={'relative flex shrink-0 items-center ' + (props.className ?? '')}>
+    <label
+      className={
+        'relative flex shrink-0 items-center ' + (props.className ?? '')
+      }
+    >
       <span className="sr-only">{props.label}</span>
       <select
         value={props.value}
@@ -144,7 +150,12 @@ function Picker<T extends string>(props: {
         viewBox="0 0 16 16"
         className="pointer-events-none absolute end-2.5 size-3 text-fd-muted-foreground"
       >
-        <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <path
+          d="M4 6l4 4 4-4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        />
       </svg>
     </label>
   )
@@ -183,7 +194,9 @@ function MarkdownView({
   text: string
   stamps: ReadonlyMap<number, number>
 }) {
-  const lines = text.endsWith('\n') ? text.slice(0, -1).split('\n') : text.split('\n')
+  const lines = text.endsWith('\n')
+    ? text.slice(0, -1).split('\n')
+    : text.split('\n')
   return (
     <pre className="inkkit-markdown m-0 min-w-0 py-5 font-mono text-[0.8125rem] leading-[1.7]">
       <code className="grid">
@@ -195,7 +208,10 @@ function MarkdownView({
               data-changed={stamp === undefined ? undefined : ''}
               className="inkkit-markdown-line grid grid-cols-[2.75rem_1fr] pe-5"
             >
-              <span aria-hidden className="select-none pe-4 text-end text-fd-muted-foreground/50">
+              <span
+                aria-hidden
+                className="select-none pe-4 text-end text-fd-muted-foreground/50"
+              >
                 {index + 1}
               </span>
               <span className="whitespace-pre-wrap break-words text-fd-foreground/85">
@@ -459,9 +475,7 @@ export function LiveEditor({ full = false }: { full?: boolean }) {
               <CopyButton text={markdown} />
             </span>
           </div>
-          <div
-            className="min-h-0 flex-1 overflow-y-auto"
-          >
+          <div className="min-h-0 flex-1 overflow-y-auto">
             <MarkdownView text={markdown} stamps={stamps} />
           </div>
         </section>
