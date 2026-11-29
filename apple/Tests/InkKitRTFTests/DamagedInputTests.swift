@@ -162,6 +162,16 @@ struct DamagedInputTests {
         #"{\rtf1\ansi a{\v1 hidden}b}"#,
         #"{\rtf1\ansi a{\v\b hidden}b}"#,
         #"{\rtf1\ansi a\v hidden\v0 b}"#,
+        #"{\rtf1\ansi A{\*\fldrslt \v hidden}B}"#,
+        #"{\rtf1\ansi A{\*\field \v hidden}B}"#,
+        #"{\rtf1\ansi A{\*\sn \v hidden}B}"#,
+        #"{\rtf1\ansi A{\*\cs1 \v hidden}B}"#,
+        #"{\rtf1\ansi A{\info \v hidden}B}"#,
+        #"{\rtf1\ansi A{B \info \v hidden}C}"#,
+        #"{\rtf1\ansi A{\b\*\foo \v hidden}C}"#,
+        #"{\rtf1\ansi A{ \*\foo \v hidden}C}"#,
+        #"{\rtf1\ansi A{\*\*\foo \v hidden}C}"#,
+        #"{\rtf1\ansi A{\stylesheet}{\*\fldrslt{\v hidden}}C}"#,
     ])
     func hiddenText(_ rtf: String) {
         #expect(throws: RTFConversionError.unsupportedContent([.hiddenText])) {
@@ -175,6 +185,10 @@ struct DamagedInputTests {
         (#"{\rtf1\ansi{\*\xe {\v x}}a}"#, "a"),
         (#"{\rtf1\ansi{\info{\title \v x}}a}"#, "a"),
         (#"{\rtf1\ansi{\stylesheet{\s1 \deleted x;}}a}"#, "a"),
+        ("{\\rtf1\\ansi{\n\\*\\foo \\v x}a}", "a"),
+        ("{\\rtf1\\ansi{\r\n\\*\n\\foo \\v x}a}", "a"),
+        (#"{\rtf1\ansi{\*\stylesheet \v x}a}"#, "a"),
+        (#"{\rtf1\ansi{\info{\author \v x}}a}"#, "a"),
     ])
     func hiddenInSkippedDestination(rtf: String, text: String) throws {
         let document = try RTFConverter.document(fromRTF: Data(rtf.utf8))
@@ -197,6 +211,7 @@ struct DamagedInputTests {
     @Test("A tracked deletion is refused, because the reader shows it as visible text", arguments: [
         #"{\rtf1\ansi a{\deleted gone}b}"#,
         #"{\rtf1\ansi a{\revised\revauth1\deleted gone}b}"#,
+        #"{\rtf1\ansi A{\*\fldrslt \deleted gone}B}"#,
     ])
     func trackedDeletion(_ rtf: String) {
         #expect(throws: RTFConversionError.unsupportedContent([.trackedChanges])) {

@@ -40,13 +40,19 @@ public enum RTFConversionError: Error, Equatable, Hashable, Sendable {
         /// A table of more than ``RichTextDocument/maximumTableColumns`` columns or
         /// ``RichTextDocument/maximumTableCells`` cells, which a short file can declare.
         case largeTable
-        /// Hidden text (`\v`), which the system reader shows as ordinary text. Hidden text in a
-        /// destination the reader skips (`\*` groups, the stylesheet, the info group and field
-        /// instructions) does not reach the document and is not reported.
+        /// Hidden text (`\v`), which the system reader shows as ordinary text. Hidden text does not
+        /// reach the document, and is not reported, only inside a destination the reader skips.
+        /// A group is such a destination when `\stylesheet`, `\fldinst`, `\title`, `\author` or
+        /// another word the reader skips is its first token after `{`, or when `\*` is its first
+        /// token and the word that follows is one the reader does not know. Line breaks before
+        /// the first token and after `\*` do not count as tokens. A group that holds the word
+        /// later, such as `{\b\*\foo \v x}`, or one that starts with `\*` and a word the reader
+        /// shows, such as `\fldrslt`, `\field` or `\cs`, is not skipped, and nor is `\info`
+        /// itself. Groups inside a skipped destination are skipped too.
         case hiddenText
         /// A tracked deletion (`\deleted`), as Word writes for deleted text it still holds for
-        /// review. The system reader shows it as ordinary text. It is not reported in a skipped
-        /// destination, as for ``hiddenText``.
+        /// review. The system reader shows it as ordinary text. It is reported unless it is inside
+        /// a skipped destination, as for ``hiddenText``.
         case trackedChanges
 
         public static func < (lhs: Self, rhs: Self) -> Bool {
