@@ -11,7 +11,7 @@ InkKit stores nothing. You pass adapters at mount, and it calls them with the re
 | You want | Pass |
 | --- | --- |
 | `![alt](path)` images, and pasted or dropped images stored | `images` |
-| Path images and `![[name]]` embeds as images, audio, video, PDFs or file cards | `files` |
+| Path images and `![[name]]` embeds shown as media or file cards | `files` |
 | `[[Note]]` links that open, with suggestions after `[[` | `wikiLinks` |
 
 Every call except `images.presentation` receives a context with the `documentId` and `generation` it belongs to. Check them before you store or open anything: the document may have changed since the call began.

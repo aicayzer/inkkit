@@ -32,8 +32,6 @@ Formatted mode draws CommonMark, GitHub Flavored Markdown and a few common exten
 - **A table row with more cells than its header** keeps the table literal. A `|` inside a code span is the usual cause; write `\|`.
 - **Image references** `![alt][id]` and block references.
 
-A literal block becomes formatted again as soon as its text reads as Markdown InkKit draws.
-
 ## Line breaks
 
 Shift+Enter saves a backslash line break, or `<br />` in a table or heading. A break at the end of a paragraph isn't saved until text follows it.
@@ -44,4 +42,4 @@ Pele draws `flowchart`, `sequenceDiagram`, `classDiagram`, `stateDiagram`, `erDi
 
 ## Code languages
 
-Highlighting covers the common highlight.js languages, by their highlight.js names, such as `csharp`, `cpp`, `shell` and `xml` for HTML. An unknown language is kept and shown unhighlighted.
+Highlighting uses highlight.js language names, such as `csharp`, `cpp`, `shell` and `xml` for HTML. An unknown language is kept and shown unhighlighted.

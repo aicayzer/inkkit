@@ -72,7 +72,7 @@ function save() {
 }
 ```
 
-- **`changed` fires after each edit.** Write the text from `snapshot()`, which throws when the document isn't safe to save.
+- **`changed` fires after each edit.** Save the `text` from `snapshot()`.
 - **A snapshot that throws means nothing was saved.** `composition` and `operation-pending` clear on their own, so try again. [Documents and saving](/concepts/documents) covers the other codes.
 - **`generation` names this load.** Pass it to every call, and give each later load a greater one.
 - **InkKit binds no formatting keys.** Name the ones you want in `keymap`.
