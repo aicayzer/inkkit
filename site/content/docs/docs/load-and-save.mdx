@@ -55,7 +55,7 @@ root.remove()
 await writeFile('b.md', final.text)
 ```
 
-**If a snapshot throws, write nothing and don't count the document as saved or unchanged.** The edits stay in the editor; [Errors](/reference/errors) says when to try again.
+If a snapshot throws, **write nothing** and don't count the document as saved or unchanged. The edits stay in the editor; [Errors](/reference/errors) says when to try again.
 
 ## What an edit rewrites
 
@@ -111,8 +111,8 @@ A snapshot's `dirty` compares with the last load, not your last save, so it stay
 ```ts
 import type { DocumentVersion } from '@withmarfa/inkkit'
 
-// Set it after you write a snapshot, and to the new generation and revision 0
-// after you load or reload text read from the file.
+// The version of the last snapshot you wrote, or the new generation at
+// revision 0 after you load or reload text read from the file.
 let onDisk = { generation: 1, revision: 0 }
 
 // Pass any snapshot, such as the one your changed handler receives.
