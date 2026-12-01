@@ -135,10 +135,12 @@ A change to prose, or a release pull request that changes only the version and i
 
 **The required check.** The `CI result` job depends on every other job. It passes when each one succeeded or was skipped, and fails when one failed, was cancelled or never got a classification, so a skipped lane never leaves a required check pending. The `main` ruleset requires `CI result` alone, with branches up to date; add a new job to its `needs` list when you add a lane.
 
+**Dependabot runs are held.** A run that Dependabot starts (it opens, pushes to or rebases a pull request) is held: every job is skipped, so it takes no runner, and the skipped `ci-result` job is never named `CI result`, so the required check stays expected and blocks a merge. To check a Dependabot pull request, start a run yourself with `gh pr ready --undo <number> && gh pr ready <number>`, or push a commit to its branch. Rerunning a held run leaves it held. Don't close and reopen the pull request, because closing it makes Dependabot drop the update. A release call is never held.
+
 **Not in the default suites.** These run on demand, and no workflow runs them:
 
 - `pnpm measure:browser` runs `scripts/measure-browser/`, which records timings and asserts nothing. Use it for the measurements that [performance](performance.md) describes.
 - `pnpm test:playground` runs the playground and docs demo specs locally. CI runs them only in the `playground` lane.
 - `pnpm exec playwright test --config playwright.diagnostics.config.ts --project=chromium` demonstrates failure reporting, as described under [bounded verification](#bounded-verification).
 
-**Changing CI.** A new lane needs a rule in `scripts/ci-scope.mjs`, a case in its test, a job guarded by the lane's flag and an entry in the `needs` list of `ci-result`. Pin each action to a commit, run on GitHub-hosted runners only, and keep the release workflow calling this file so that a release runs every lane.
+**Changing CI.** A new lane needs a rule in `scripts/ci-scope.mjs`, a case in its test, a job guarded by the lane's flag and by the Dependabot hold, and an entry in the `needs` list of `ci-result`. Pin each action to a commit, run on GitHub-hosted runners only, and keep the release workflow calling this file so that a release runs every lane.

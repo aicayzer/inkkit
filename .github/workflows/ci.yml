@@ -1,4 +1,9 @@
 name: CI
+# A run that Dependabot starts is held: every job is skipped and the required
+# `CI result` stays expected, so nothing merges. To run it, start a run yourself:
+# `gh pr ready --undo <n> && gh pr ready <n>`, or push a commit to the branch.
+# Rerunning a held run leaves it held. Don't close and reopen the pull request,
+# because closing it makes Dependabot drop the update.
 on:
   # Pushes to main are not run: pull requests must be up to date before they
   # merge, so the merged tree is the tree that passed.
@@ -17,7 +22,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   changes:
-    if: ${{ github.event.action != 'closed' }}
+    if: ${{ github.event.action != 'closed' && !(github.event_name == 'pull_request' && github.actor == 'dependabot[bot]') }}
     runs-on: ubuntu-latest
     outputs:
       editor: ${{ steps.scope.outputs.editor }}
@@ -43,7 +48,7 @@ jobs:
   check:
     needs: changes
     # A failed classifier must fail this check, not silently skip it.
-    if: ${{ always() && github.event.action != 'closed' }}
+    if: ${{ always() && github.event.action != 'closed' && !(github.event_name == 'pull_request' && github.actor == 'dependabot[bot]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -96,7 +101,7 @@ jobs:
   # name order (test/shard-sequencer.ts) so those suites land in different jobs.
   unit:
     needs: changes
-    if: ${{ needs.changes.outputs.editor == 'true' }}
+    if: ${{ needs.changes.outputs.editor == 'true' && !(github.event_name == 'pull_request' && github.actor == 'dependabot[bot]') }}
     strategy:
       fail-fast: false
       matrix:
@@ -118,7 +123,7 @@ jobs:
   # under its plain id, without a shard.
   browser-chromium:
     needs: changes
-    if: ${{ needs.changes.outputs.browser == 'true' }}
+    if: ${{ needs.changes.outputs.browser == 'true' && !(github.event_name == 'pull_request' && github.actor == 'dependabot[bot]') }}
     strategy:
       fail-fast: false
       matrix:
@@ -147,7 +152,7 @@ jobs:
 
   browser-webkit:
     needs: changes
-    if: ${{ needs.changes.outputs.browser == 'true' }}
+    if: ${{ needs.changes.outputs.browser == 'true' && !(github.event_name == 'pull_request' && github.actor == 'dependabot[bot]') }}
     strategy:
       fail-fast: false
       matrix:
@@ -179,7 +184,7 @@ jobs:
   # with the engine suite.
   browser-playground:
     needs: changes
-    if: ${{ needs.changes.outputs.playground == 'true' }}
+    if: ${{ needs.changes.outputs.playground == 'true' && !(github.event_name == 'pull_request' && github.actor == 'dependabot[bot]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -205,7 +210,7 @@ jobs:
   # against the package this pull request builds.
   site:
     needs: changes
-    if: ${{ needs.changes.outputs.site == 'true' }}
+    if: ${{ needs.changes.outputs.site == 'true' && !(github.event_name == 'pull_request' && github.actor == 'dependabot[bot]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -225,7 +230,7 @@ jobs:
   # workflow calls this workflow, so a failure here also blocks publication.
   swift:
     needs: changes
-    if: ${{ needs.changes.outputs.swift == 'true' }}
+    if: ${{ needs.changes.outputs.swift == 'true' && !(github.event_name == 'pull_request' && github.actor == 'dependabot[bot]') }}
     # GitHub-hosted macOS 27 image: actions/runner-images issue 14404.
     runs-on: xcode-27
     timeout-minutes: 30
@@ -240,9 +245,11 @@ jobs:
       - run: swift test --parallel
 
   # The one result to require. A lane that the scope or a draft skipped counts
-  # as a pass; a failed, cancelled or unclassified run does not.
+  # as a pass; a failed, cancelled or unclassified run does not. A held
+  # Dependabot run skips it, and a skipped job keeps its name unevaluated, so it
+  # never reports as `CI result`.
   ci-result:
-    name: CI result
+    name: ${{ github.event_name == 'pull_request' && github.actor == 'dependabot[bot]' && 'Held CI' || 'CI result' }}
     needs:
       [
         changes,
@@ -254,7 +261,7 @@ jobs:
         site,
         swift,
       ]
-    if: ${{ always() && github.event.action != 'closed' }}
+    if: ${{ always() && github.event.action != 'closed' && !(github.event_name == 'pull_request' && github.actor == 'dependabot[bot]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
