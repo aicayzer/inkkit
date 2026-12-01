@@ -1,9 +1,14 @@
 version: 2
+# Version updates come monthly, one pull request at a time, and CI holds each
+# until someone starts it (see `ci.yml`). The limit doesn't apply to security
+# updates.
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     groups:
       actions:
         patterns: ['*']
+    open-pull-requests-limit: 1
+    labels: ['dependencies']
