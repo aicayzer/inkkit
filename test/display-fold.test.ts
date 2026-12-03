@@ -920,7 +920,7 @@ test('a hidden page keeps the section protected until it shows', () =>
       load(mounted, outline)
       toggleOf(mounted, 'One').click()
       select(mounted, 'Hidden')
-      // Far longer than the old fallback timer, with frames suppressed.
+      // Long enough for a timer to have released the guard; only a shown frame may.
       await new Promise((resolve) => setTimeout(resolve, 400))
       expect(edit(mounted)).toBe('hidden-text')
       hidden = false
