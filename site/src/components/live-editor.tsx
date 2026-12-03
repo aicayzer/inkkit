@@ -383,6 +383,7 @@ export function LiveEditor({ full = false }: { full?: boolean }) {
     const visible = sideBySide || pane === 'markdown'
     markdownVisible.current = visible
     if (visible && seen.current !== lastText.current) light(lastText.current)
+    // `light` only reads refs and setters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sideBySide, pane])
 

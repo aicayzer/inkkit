@@ -1240,6 +1240,7 @@ window.interop = {
                 'Formatted input requires the contenteditable surface',
               )
             target.focus()
+            // Exercise WebKit's DOM input path, including its mutation observer.
             result = document.execCommand('insertText', false, operation.text)
             await settle()
             break
@@ -1344,6 +1345,7 @@ window.interop = {
             if (!(target instanceof HTMLTextAreaElement))
               throw Error('Source viewport requires the source textarea')
             const style = getComputedStyle(target)
+            // Textarea selections do not expose caret geometry.
             const mirror = document.createElement('div')
             for (const property of [
               'font-family',

@@ -26,12 +26,16 @@ export function checkReleaseSource(ref, version, cwd = process.cwd()) {
     try {
       if (git('rev-parse', '--verify', maintenance) === commit)
         return `release/${version}`
-    } catch {}
+    } catch {
+      // An absent maintenance branch is not release authorization.
+    }
   }
   try {
     git('merge-base', '--is-ancestor', commit, 'refs/remotes/origin/main')
     return 'main'
-  } catch {}
+  } catch {
+    // A maintenance release excludes newer features already on main.
+  }
   throw new Error(
     `Tagged commit ${commit} is neither on main nor the tip of release/${version}`,
   )

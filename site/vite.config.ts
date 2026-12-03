@@ -27,7 +27,7 @@ export default defineConfig({
       ],
       prerender: {
         enabled: true,
-        // `/version.json` must answer from the Worker, never a frozen file.
+        // `/version.json` must answer from the Worker, never a frozen file, and the search API answers its query.
         filter: prerenderFilter({ files: ['version.json'], trees: ['/api'] }),
       },
     }),

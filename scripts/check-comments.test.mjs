@@ -106,8 +106,52 @@ const cases = [
     '@@ the colour %000 on black',
     [],
   ],
-  ['a hex colour in CSS', 'a.css', '@* %111 *@', []],
+  ['a hex colour after a colon', 'a.ts', '@@ hex: %1234', []],
+  ['a hex colour in a function', 'a.ts', '@@ rgb(%123)', []],
+  ['a quoted hex colour', 'a.ts', '@@ the colour `%123`', []],
+  [
+    'an issue number is not a colour for the text',
+    'a.ts',
+    '@@ see %123 for the text',
+    ['a.ts:1'],
+  ],
+  [
+    'a number next to border is an issue',
+    'a.ts',
+    '@@ the border %123',
+    ['a.ts:1'],
+  ],
+  [
+    'a number next to theme is an issue',
+    'a.ts',
+    '@@ see %1234 for the theme',
+    ['a.ts:1'],
+  ],
+  [
+    'a number next to hex but not after it',
+    'a.ts',
+    '@@ %123 is not a hex',
+    ['a.ts:1'],
+  ],
+  [
+    'a colour and then an issue in one line',
+    'a.ts',
+    '@@ colour %123, also %456',
+    ['a.ts:1'],
+  ],
   ['a hex colour with letters', 'a.ts', '@@ use %ff0000', []],
+  ['a hex colour in a CSS declaration', 'a.css', '@* accent: %111; *@', []],
+  ['a hex colour in a CSS function', 'a.css', '@* mix(%111, %222) *@', []],
+  ['a bare number in CSS is an issue', 'a.css', '@* see %123 *@', ['a.css:1']],
+  [
+    'a number in parentheses in CSS',
+    'a.css',
+    '@* fixes (see %123) *@',
+    ['a.css:1'],
+  ],
+  ['a bare number in CSS prose', 'a.css', '@* %111 *@', ['a.css:1']],
+  ['a prefixed pull request number', 'a.ts', '@@ see PR%123', ['a.ts:1']],
+  ['a prefixed issue number', 'a.ts', '@@ issue%9', ['a.ts:1']],
   ['a number in a string', 'a.ts', "const id = '%123'", []],
   ['a TODO', 'a.mjs', '@@ TODO later', ['a.mjs:1']],
   ['a FIXME in shell', 'a.sh', '% FIXME', ['a.sh:1']],
@@ -219,6 +263,17 @@ test('a renamed file reports its own added lines', () => {
     env: { BASE: base, HEAD: git(repo, 'rev-parse', 'HEAD') },
   })
   assert.deepEqual(flagged, ['b.ts:3'])
+})
+
+test('an added line that looks like a file header keeps the file', () => {
+  const repo = repository()
+  commit(repo, { 'a.ts': '-- old\nconst x = 1\nconst y = 2' })
+  const base = git(repo, 'rev-parse', 'HEAD')
+  commit(repo, { 'a.ts': '++ new\nconst x = 1\nconst y = 2\n@@ TODO' })
+  const { flagged } = run(repo, {
+    env: { BASE: base, HEAD: git(repo, 'rev-parse', 'HEAD') },
+  })
+  assert.deepEqual(flagged, ['a.ts:4'])
 })
 
 test('with no base it passes and says so', () => {

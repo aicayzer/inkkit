@@ -1,6 +1,6 @@
 import Foundation
 
-/// Converts RTF to and from ``RichTextDocument``. It drops fonts, sizes, colors, indents and spacing, and throws ``RTFConversionError`` rather than drop content.
+/// Converts RTF to and from ``RichTextDocument``. It drops fonts, sizes, colors, indents and spacing, and throws ``RTFConversionError`` rather than drop content. The functions do not need the main thread.
 public enum RTFConverter {
     /// Reads an RTF document.
     ///

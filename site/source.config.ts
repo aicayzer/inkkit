@@ -8,6 +8,7 @@ import {
 import { z } from 'zod'
 import { codeThemes } from './src/lib/code-themes'
 
+// `Reasons` only arranges its list, so the Markdown copy keeps the list; other visuals are left out.
 const llms = llmsOptions({ wrappers: ['Reasons'] })
 
 export const docs = defineDocs({

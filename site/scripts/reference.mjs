@@ -471,6 +471,7 @@ const cell = (text) => text.replace(/\|/g, '\\|')
 
 const tableRow = (cells) => `| ${cells.join(' | ')} |`
 
+// A row lands in the first group whose pattern matches its name, so the order of groups matters.
 function groupedPage(kind, groups, rows, header) {
   const sorted = groups.map((group) => ({ ...group, rows: [] }))
   const other = { title: 'Other', about: '', rows: [] }

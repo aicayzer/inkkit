@@ -6,6 +6,7 @@
   --inkkit-padding-inline: 1.25rem;
   --inkkit-padding-top: 0.25rem;
   --inkkit-padding-bottom: 2.5rem;
+  /* The pane is the editor, so the caret shows focus; a ring would only outline the pane. */
   --inkkit-surface-focus-width: 0;
 }
 @media (min-width: 640px) {

@@ -97,6 +97,7 @@ const evidence = {
     try {
       return run('git', ['rev-parse', 'HEAD']).trim()
     } catch {
+      // A copy without .git, such as a remote Mac's, cannot say which commit it holds.
       return 'unavailable'
     }
   })(),

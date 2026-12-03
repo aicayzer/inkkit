@@ -131,6 +131,7 @@ enum RTFSource {
                     closed = true
                 }
             case 0x0A, 0x0D:
+                // The reader ignores line breaks, so they never end a group's first token.
                 index += 1
             case UInt8(ascii: "\\"):
                 index += 1

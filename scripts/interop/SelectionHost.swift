@@ -97,6 +97,7 @@ final class SelectionHost: NSObject, NSApplicationDelegate {
             try await capture(mode + "-active", expected: "web", selectedIndex: 0)
             window.makeFirstResponder(field)
             try await capture(mode + "-native-field", expected: "field", selectedIndex: 0, requireSelection: mode == "formatted")
+            // Isolate window deactivation from the native text-field blur above.
             window.makeFirstResponder(web)
             _ = try await js("selectionFixture.select(0)")
             await pause()

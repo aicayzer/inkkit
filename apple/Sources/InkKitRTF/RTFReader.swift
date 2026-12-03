@@ -42,6 +42,7 @@ enum RTFReader {
         } else {
             document = LinkAddresses.removingBookmarkLinks(document)
         }
+        // The reader builds canonical content; this only guards against a reader bug the editor would refuse.
         return try document.canonicalized()
     }
 
@@ -101,6 +102,7 @@ enum RTFReader {
             records.append(record)
             start = next
         }
+        // A table's size is checked before its rows are built.
         var sizes: [ObjectIdentifier: (rows: Int, columns: Int)] = [:]
         for case let cell? in records.map(\.cell) {
             let key = ObjectIdentifier(cell.table)
@@ -143,6 +145,7 @@ enum RTFReader {
                     builder.appendBreak()
                     segmentStart = index + 1
                 case 0x0000, 0xFFFC:
+                    // U+FFFC is refused as an attachment; U+0000 cannot survive RTF.
                     flush(index)
                     segmentStart = index + 1
                 default:

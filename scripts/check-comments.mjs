@@ -5,7 +5,7 @@
 //
 // Banned: our own issue or pull request numbers, the two markers for work left undone, and the two phrases that describe history,
 // and a TSDoc or DocC paragraph of more than four prose lines. The cases are in `check-comments.test.mjs`.
-// A bare `#123` in a line that mentions a colour, or in CSS, is read as a hex colour. A trailing comment is not read.
+// A bare `#123` or `#1234` passes only as a hex colour: after a colour word, or in CSS as a declaration value. A trailing comment is not read.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
@@ -25,19 +25,35 @@ export function isChecked(path) {
 }
 
 const issueNumber = /(^|[^A-Za-z0-9_./-])#([0-9]{1,5})(?=[^0-9A-Za-z_]|$)/g
-const colourContext =
-  /colou?r|hex|rgb|background|foreground|fill|border|shadow|theme|text/i
+const prefixedNumber = /(?:^|[^A-Za-z0-9_])(?:PR|GH|issue|pull)#[0-9]{1,5}\b/i
+// A colour word, then the `#`: "colour #123", "hex: #123", "rgb(#123". Nothing else makes a bare `#123` a colour.
+const colourBefore =
+  /(?:colou?rs?|hex|rgba?|hsla?)(?:\s*[:=(]|\s+(?:is|of|as|to|was))?\s*[`'"]?$/i
+// In CSS, a value that a `;`, `,`, `)` or `}` ends also reads as a colour: "accent: #123;" or "mix(#123, #456)".
+const cssValueBefore = /(?:[a-z-]+\s*:|[a-z-]+\([^()]*)\s*$/i
+
+function isColour(before, after, path) {
+  return (
+    colourBefore.test(before) ||
+    (path.endsWith('.css') &&
+      cssValueBefore.test(before) &&
+      /^\s*[;,)}]/.test(after))
+  )
+}
 
 function namesOurIssue(text, path) {
   if (
     /withmarfa\/[A-Za-z0-9._-]+#[0-9]/.test(text) ||
-    /github\.com\/withmarfa\/[^ ]*\/(issues|pull)\/[0-9]/.test(text)
+    /github\.com\/withmarfa\/[^ ]*\/(issues|pull)\/[0-9]/.test(text) ||
+    prefixedNumber.test(text)
   )
     return true
   for (const match of text.matchAll(issueNumber)) {
     const digits = match[2]
-    const hexLength = [3, 4, 6, 8].includes(digits.length)
-    if (hexLength && (path.endsWith('.css') || colourContext.test(text)))
+    const start = match.index + match[1].length
+    const before = text.slice(0, start)
+    const after = text.slice(start + 1 + digits.length)
+    if ([3, 4].includes(digits.length) && isColour(before, after, path))
       continue
     return true
   }
@@ -174,26 +190,31 @@ function tryGit(args) {
 }
 
 // Maps each path to the Set of new-file line numbers a unified diff with no context adds.
+// A hunk's own lines are counted off, so an added line such as `++ x` after a removed `-- y` is not read as a file header.
 export function addedLines(diff) {
   const files = new Map()
   let path = null
   let previous = ''
   let lines = null
+  let oldLeft = 0
+  let newLeft = 0
   for (const line of diff.split('\n')) {
-    if (
-      line.startsWith('+++ ') &&
-      previous.startsWith('--- ') &&
-      !lines?.open
-    ) {
+    if (oldLeft > 0 || newLeft > 0) {
+      if (line.startsWith('-')) oldLeft--
+      else if (line.startsWith('+')) newLeft--
+    } else if (line.startsWith('+++ ') && previous.startsWith('--- ')) {
       const target = line.slice(4).split('\t')[0]
       path = target === '/dev/null' ? null : target.replace(/^b\//, '')
       lines = path === null ? null : (files.get(path) ?? new Set())
       if (path !== null) files.set(path, lines)
-    } else if (line.startsWith('@@ ') && path !== null) {
-      const match = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(line)
-      const start = Number(match[1])
-      const count = match[2] === undefined ? 1 : Number(match[2])
-      for (let i = 0; i < count; i++) lines.add(start + i)
+    } else if (line.startsWith('@@ ')) {
+      const match = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line)
+      oldLeft = match[1] === undefined ? 1 : Number(match[1])
+      newLeft = match[3] === undefined ? 1 : Number(match[3])
+      if (path !== null) {
+        const start = Number(match[2])
+        for (let i = 0; i < newLeft; i++) lines.add(start + i)
+      }
     }
     previous = line
   }

@@ -25,6 +25,7 @@ final class IndicatorReceiver: NSView {
 
   override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation { .copy }
 
+  // The outside destination refuses the drop; the final drop targets the editor.
   override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool { false }
 }
 

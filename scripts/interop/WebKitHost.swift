@@ -238,6 +238,7 @@ final class Host: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScrip
                     replyHandler(nil, "WKWebView is not key first responder")
                     return
                 }
+                // Queue the whole batch without per-key waits, including navigation and delete pairs.
                 for key in keys {
                     var flags: NSEvent.ModifierFlags = []
                     if key["metaKey"] as? Bool == true { flags.insert(.command) }
@@ -420,6 +421,7 @@ final class Host: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScrip
         target.layoutSubtreeIfNeeded()
         let pdfURL = URL(fileURLWithPath: args[4]).appendingPathExtension("pdf")
         let info = NSPrintInfo()
+        // Fixed page geometry keeps verification independent of printer defaults.
         info.paperSize = NSSize(width: 595.28, height: 841.89)
         info.topMargin = 36
         info.bottomMargin = 36

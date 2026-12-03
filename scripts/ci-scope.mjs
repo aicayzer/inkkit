@@ -63,6 +63,7 @@ export function scope(paths, { versionOnly = false } = {}) {
   return {
     editor: paths.length === 0 || paths.some(editor),
     browser: paths.length === 0 || paths.some((path) => !notBrowser(path)),
+    // The site builds from the package and its declarations, so an editor change builds it too.
     site:
       paths.length === 0 || paths.some((path) => site(path) || editor(path)),
     swift: paths.length === 0 || paths.some(swift),
@@ -94,6 +95,7 @@ if (
     swift: true,
     playground: true,
   }
+  // Tags, manual and reusable release runs, and missing history keep every lane.
   if (EVENT === 'pull_request' && BASE && !/^0+$/.test(BASE) && HEAD) {
     const git = (...args) => execFileSync('git', args, { encoding: 'utf8' })
     const paths = git(

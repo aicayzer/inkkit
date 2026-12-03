@@ -49,6 +49,7 @@ jobs:
         run: exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # check-comments diffs the pull request against its base.
           fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -58,6 +59,7 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+      # The lane rules gate every other job, so their tests always run.
       - run: node --test scripts/ci-scope.test.mjs scripts/check-comments.test.mjs
       - if: ${{ needs.changes.outputs.editor != 'true' }}
         run: npx --yes prettier@3.9.9 --check .
