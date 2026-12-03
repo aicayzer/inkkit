@@ -18,8 +18,7 @@ import type { Nodes, Root } from 'mdast'
 import type { Attention, Handle } from 'mdast-util-to-markdown'
 import type { Processor } from 'unified'
 
-// The current serializer's attention handling encodes ambiguous whitespace and
-// punctuation boundaries; the highlight provider predates that API.
+// The serializer's attention handling encodes ambiguous whitespace and punctuation boundaries; the highlight provider predates that API.
 const highlight: Handle & { attention?: Attention; peek?: Handle } = (
   node,
   _parent,

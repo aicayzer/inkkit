@@ -70,18 +70,14 @@ interface PasteControllerOptions {
   ctx: () => Ctx
   context: () => DocumentContext
   adapter?: ImageAdapter
-  /** The host takes dropped image files itself, so a drop of image files alone is left to it. */
   hostTakesImageDrops?: boolean
   onError?: (error: unknown) => void
-  /** Runs the import's edit as one call, which throws if the edit is refused. */
   commit?: <T>(apply: () => T) => T
   onPendingChanged?: () => void
   editable?: () => boolean
   literalText?: () => boolean
-  /** Whether a paste with plain text inserts that text literally, through `pastePlainText`. */
   plainText?: () => boolean
   pastePlainText?: (text: string) => void
-  /** Set while the document is in a format that imports pastes its own way, such as RTF. */
   richText?: () => RichTextBehaviour | undefined
   linkSchemes?: ReadonlySet<string>
 }
@@ -129,17 +125,14 @@ export class PasteController {
           props: {
             handleDOMEvents: {
               paste: (view, event) => {
-                // ProseMirror parses the clipboard before asking handlePaste,
-                // and this controller then imports it again itself.
+                // ProseMirror parses the clipboard before asking handlePaste, and this controller then imports it again itself.
                 this.claimed = claimsPaste(view, event) !== false
                 queueMicrotask(() => {
                   this.claimed = false
                 })
                 return false
               },
-              // A drop of HTML from outside the editor imports as a paste of
-              // whole blocks, placed as dropped images are. ProseMirror keeps
-              // moves within the editor and drops of plain text.
+              // ProseMirror keeps moves within the editor and drops of plain text.
               drop: (view, event) => {
                 const data = event.dataTransfer
                 if (
@@ -179,7 +172,6 @@ export class PasteController {
                 return true
               },
             },
-            // Pastes and drops that ProseMirror inserts itself.
             transformPasted: (slice, view, plain) =>
               this.claimed || plain || view.dragging
                 ? slice
@@ -194,7 +186,6 @@ export class PasteController {
                 this.options.pastePlainText
               ) {
                 const plain = clipboard.getData('text/plain')
-                // Without plain text only images are left; HTML and Markdown stay unread.
                 const images = plain ? [] : imageFiles(clipboard.files)
                 try {
                   if (plain) this.options.pastePlainText(plain)
@@ -207,7 +198,6 @@ export class PasteController {
                 }
                 return true
               }
-              // RTF imports every paste itself, so nothing it cannot hold arrives unconverted.
               if (
                 this.options.richText?.() &&
                 event.clipboardData &&
@@ -318,10 +308,6 @@ export class PasteController {
   private dispatch(view: EditorView, tr: Transaction): void {
     this.commit(() => view.dispatch(tr))
   }
-  /**
-   * Inserts dropped content as whole blocks, so none joins the block beside
-   * it, and puts the caret after them.
-   */
   private insertBlocks(view: EditorView, slice: Slice, range: Anchor): void {
     const blocks = Fragment.fromArray(
       topLevel(view.state.schema, slice.content),
@@ -335,7 +321,6 @@ export class PasteController {
         .scrollIntoView(),
     )
   }
-  /** Imports the input at the selection, or in place of `target`. */
   private async run(
     input: PasteInput,
     files: File[] = [],
@@ -358,7 +343,6 @@ export class PasteController {
         'composition',
         'Finish composing text before pasting.',
       )
-    // Nothing goes inside a hidden comment; it goes after the comment, as a drop would.
     const exit = target ? undefined : hiddenCommentExit(view.state)
     if (
       exit !== undefined &&
@@ -374,11 +358,9 @@ export class PasteController {
     }
     const rich = this.options.richText?.()
     if (rich) {
-      // RTF drops the images of pasted HTML and keeps the rest. Image bytes have nothing else
-      // to give, so without an adapter they are refused.
+      // RTF drops the images of pasted HTML and keeps the rest.
       if (!this.options.adapter && (files.length || input.images?.length))
         throw imagesRefused()
-      // Images and files are not part of an RTF document, so nothing is imported or waited for.
       const anchor = operation
       const state = view.state
       const slice = input.plainText
@@ -394,7 +376,6 @@ export class PasteController {
         view,
         tr.setSelection(Selection.near(end, -1)).scrollIntoView(),
       )
-      // A paste the document can't hold is refused by its guard; it never fails silently.
       if (slice.size && view.state.doc === state.doc)
         throw new InkKitError(
           'preservation',
@@ -408,7 +389,6 @@ export class PasteController {
     this.options.onPendingChanged?.()
     try {
       // One pasted picture can arrive in several representations, such as PNG and TIFF.
-      // Only a file read waits, so a host call without files keeps its timing.
       const fromFiles = files.length
         ? distinctImages(
             await Promise.all(
@@ -424,7 +404,6 @@ export class PasteController {
       this.assertContext(context, operation)
       const schema = view.state.schema
       let slice: Slice
-      // Text standing in for images that could not be imported.
       const placeholders: string[] = []
       const placeholder = (name: string): string => {
         const text = `[${name}: image unavailable]`
@@ -480,9 +459,7 @@ export class PasteController {
         const uniqueSources = new Set(
           elements.map((element) => element.getAttribute('src') ?? ''),
         )
-        // A host-supplied array explicitly associates unnamed bytes by unique
-        // preview order. A browser FileList has no such association, except the
-        // unambiguous single-file/single-source case.
+        // A host array associates unnamed bytes by unique preview order; a browser FileList has no such association.
         const positional = (
           fromFiles.length === 0 ||
           (fromFiles.length === 1 && uniqueSources.size === 1)
@@ -519,7 +496,6 @@ export class PasteController {
             )
               throw error
             element.replaceWith(document.createTextNode(placeholder(alt)))
-            // With no adapter the paste is refused instead, if the image would have shown.
             if (this.options.adapter)
               this.options.onError?.(
                 coded(
@@ -574,9 +550,7 @@ export class PasteController {
           const parsed = ProseParser.fromSchema(schema).parseSlice(container, {
             preserveWhitespace: true,
           })
-          // InkKit's own copies carry the Markdown they were copied from,
-          // which keeps reference links, definitions and footnotes. It is
-          // used only where it holds what the HTML shows.
+          // Our own copies carry their Markdown, which keeps reference links, definitions and footnotes.
           const copied = markdownFromHTML(input.html)
           const described =
             copied == null
@@ -587,8 +561,6 @@ export class PasteController {
             source = copied
           } else {
             slice = importableSlice(ctx, parsed)
-            // HTML that shows nothing importable, such as a copied reference
-            // definition, pastes the text that came with it.
             if (!slice.content.size && input.text.trim())
               slice = plainSlice(schema, input.text)
           }
@@ -654,7 +626,6 @@ export class PasteController {
         ) {
           const anchor = this.anchor(operation)
           const mark = schema.marks.link.create({ href: text })
-          // The caret goes after the link, so typing never replaces it.
           const tr = view.state.tr.addMark(anchor.from, anchor.to, mark)
           this.dispatch(
             view,
@@ -668,8 +639,6 @@ export class PasteController {
         source = markdown ?? input.text
         slice = joinable(ctx.get(parserCtx)(source).content)
       }
-      // A placeholder that would reach the document means an image was pasted where none can be
-      // stored. Content that merely carries an image, such as a table kept as source, is unaffected.
       if (!this.options.adapter && placeholders.length) {
         const shown = slice.content.textBetween(
           0,
@@ -704,9 +673,7 @@ export class PasteController {
         return
       }
       const insertion = view.state.doc.resolve(anchor.from)
-      // Blocks pasted into an empty top-level paragraph take its place whole,
-      // as a drop does; joining the first of them into it could lose a
-      // wrapper whose only content was empty.
+      // Joining the first block into an empty paragraph could lose a wrapper whose only content was empty.
       if (
         anchor.from === anchor.to &&
         insertion.depth === 1 &&
@@ -720,8 +687,6 @@ export class PasteController {
         })
         return
       }
-      // An isolated block such as a table cannot fit inside an empty paragraph.
-      // Replace that empty block rather than retaining a spurious spacer.
       if (
         anchor.from === anchor.to &&
         insertion.parent.type.name === 'paragraph' &&
@@ -767,15 +732,7 @@ export class PasteController {
     }
   }
 }
-/**
- * The content of Markdown copied with its HTML, as the HTML importer accepts
- * it, when InkKit's clipboard HTML for it reads as the HTML that was pasted:
- * the same text, formatting, addresses, images and structure. Copied HTML
- * does not show comments, reference labels, definitions or the target of a
- * wiki link written with other text, so the content is refused where it
- * holds comments, and keeps only definitions and wiki links that the HTML
- * shows through their links.
- */
+/** Refused where the HTML cannot show a comment, label, definition or wiki-link target. */
 function copiedContent(
   ctx: Ctx,
   copied: ProseNode,
@@ -790,7 +747,6 @@ function copiedContent(
   const accepted = withShownDefinitions(imported)
   if (!accepted.childCount) return undefined
   const shown = visibleContent(ctx, clipboardContent(accepted, schema).html)
-  // Copied HTML holds images without their sources, in document order.
   const sources: string[] = []
   accepted.descendants((node) => {
     if (isImage(node)) sources.push(String(node.attrs.src))
@@ -804,11 +760,6 @@ function copiedContent(
     ? accepted
     : undefined
 }
-/**
- * The document as the HTML can show it: a wiki link whose text is not its
- * target becomes that text, a named file embed becomes the image it shows,
- * and a folded callout starts expanded.
- */
 function withShownLinks(node: ProseNode): ProseNode {
   if (node.type.name === 'inkkit_wiki_link')
     return showsWikiTarget(node.attrs)
@@ -837,11 +788,6 @@ function withShownLinks(node: ProseNode): ProseNode {
     ? node.type.create({ ...node.attrs, fold: '+' }, content, node.marks)
     : node.copy(content)
 }
-/**
- * Whether content holds something its HTML cannot show: a comment, comment
- * syntax in a label, or a code fence whose info string says more than its
- * language.
- */
 function holdsHidden(content: Fragment): boolean {
   let found = false
   const labelled = (label: unknown) =>
@@ -865,11 +811,6 @@ function holdsHidden(content: Fragment): boolean {
   })
   return found
 }
-/**
- * The content with only the first definition of each label that a link in it
- * uses with the same address and title, so every definition kept is one the
- * pasted HTML shows through that link.
- */
 function withShownDefinitions(content: Fragment): Fragment {
   const shown = new Set<string>()
   const key = (identifier: unknown, url: unknown, title: unknown) =>
@@ -907,27 +848,17 @@ function withShownDefinitions(content: Fragment): Fragment {
   }
   return filter(content)
 }
-/** What imported content shows, whether it is inline or blocks. */
 function shownAs(schema: Schema, content: Fragment): string {
   return semanticSignature(
     schema.topNodeType.create(null, topLevel(schema, content)),
   )
 }
-/**
- * Pasted HTML as the importer reads it: inert, with unsupported tables and
- * elements kept as literal source, clipboard and app wrappers removed,
- * whitespace collapsed and comments made InkKit comments. Images keep their
- * sources for the caller to import.
- */
 function visibleContent(ctx: Ctx, html: string): DocumentFragment {
   const schema = ctx.get(editorViewCtx).state.schema
-  // Template contents remain inert while unsupported source is replaced.
   const template = document.createElement('template')
   template.innerHTML = html
   const container = template.content
-  // A page shows neither its HTML comments, nor `template`, `noscript` and
-  // `noembed` contents, nor elements hidden by attribute or inline style, so
-  // none of them reaches the note, even inside source that stays literal.
+  // A page shows none of these, so none may reach the note, even inside literal source.
   for (const hidden of container.querySelectorAll(
     'template,noscript,noembed,[hidden],[style]',
   ))
@@ -940,17 +871,11 @@ function visibleContent(ctx: Ctx, html: string): DocumentFragment {
   const comments: Node[] = []
   while (walker.nextNode()) comments.push(walker.currentNode)
   for (const comment of comments) comment.parentNode?.removeChild(comment)
-  // Preserve whole unsupported tables before rewriting their descendants.
   for (const table of [...container.querySelectorAll('table')]) {
     if (table.parentElement?.closest('table')) continue
-    // Inside an element that stays literal source, the whole element is
-    // kept as written, so its tables are not rewritten or judged here.
     if (!insideRewrittenContent(table)) continue
     if (schema.nodes.table) {
-      // Judge the table as it will import, so wrappers such as `u` or
-      // `label` in a cell do not make it literal. A table that is still
-      // unsupported keeps its original source. An input in a cell would
-      // be dropped with its state, so that table stays source too.
+      // Judged as it will import, so wrappers such as `u` in a cell do not make the table literal.
       const trial = table.cloneNode(true) as HTMLTableElement
       const holder = table.ownerDocument.createDocumentFragment()
       holder.append(trial)
@@ -976,9 +901,6 @@ function visibleContent(ctx: Ctx, html: string): DocumentFragment {
     'figure[data-inkkit-mermaid]',
   )) {
     const source = diagram.getAttribute('data-inkkit-mermaid') ?? ''
-    // The source is taken only from a figure holding just the diagram image
-    // that shows it as its text alternative; otherwise the figure imports as
-    // what it shows.
     const image = diagram.querySelector(':scope > img')
     if (
       source.length > 30000 ||
@@ -997,9 +919,7 @@ function visibleContent(ctx: Ctx, html: string): DocumentFragment {
     pre.append(code)
     diagram.replaceWith(pre)
   }
-  // Reference and footnote metadata on elements needs definitions that HTML
-  // does not carry, and native destinations keep it after dropping them.
-  // The visible HTML imports without it.
+  // Reference and footnote metadata needs definitions that HTML does not carry.
   for (const element of container.querySelectorAll(
     '[data-inkkit-reference],[data-inkkit-footnote-reference],[data-inkkit-footnote-definition]',
   )) {
@@ -1013,10 +933,7 @@ function visibleContent(ctx: Ctx, html: string): DocumentFragment {
     ])
       element.removeAttribute(name)
   }
-  // Native HTML clipboards add encoding metadata and fragment markers.
   normalizeClipboardHTML(container)
-  // Obsidian's reading view also copies its title and collapse controls
-  // with document HTML.
   for (const control of container.querySelectorAll(
     'div.mod-header.mod-ui,div.mod-footer.mod-ui',
   )) {
@@ -1075,7 +992,6 @@ function visibleContent(ctx: Ctx, html: string): DocumentFragment {
   collapseClipboardWhitespace(container)
   return container
 }
-/** Literal text as one paragraph per line, open to join the caret's text. */
 function plainSlice(schema: Schema, text: string): Slice {
   const paragraphs = text
     .replace(/\r\n?/g, '\n')
@@ -1088,22 +1004,12 @@ function plainSlice(schema: Schema, text: string): Slice {
     )
   return new Slice(Fragment.fromArray(paragraphs), 1, 1)
 }
-/**
- * Parsed Markdown as a slice whose paragraphs at either end join the text at
- * the caret, as typed text does. Any other block at an end stays whole, so a
- * heading, list or code block still splits the paragraph it lands in.
- */
 function joinable(content: Fragment): Slice {
   const open = (node: ProseNode | null) =>
     node?.type.name === 'paragraph' ? 1 : 0
   return new Slice(content, open(content.firstChild), open(content.lastChild))
 }
-/**
- * Markdown drops the spaces at the edges of a paragraph. Where a pasted
- * paragraph joins text beside the caret, the spaces written next to it stay.
- * Spaces beside a line break, or on a pasted line with no text, would not
- * read back, so they are dropped.
- */
+/** Markdown drops edge spaces of a paragraph; keep those beside the caret, drop those beside a line break or on an empty line. */
 function withEdgeSpaces(
   slice: Slice,
   source: string,
@@ -1139,11 +1045,6 @@ function withEdgeSpaces(
   }
   return new Slice(content, slice.openStart, slice.openEnd)
 }
-/**
- * The range a drop replaces, mapped to the current document. It replaces an
- * empty paragraph only while that is still empty, so text typed there while
- * images import is kept, and the drop then follows it.
- */
 function dropRange(doc: ProseNode, range: Anchor): Anchor {
   const node = doc.nodeAt(range.from)
   return range.from < range.to &&
@@ -1153,11 +1054,6 @@ function dropRange(doc: ProseNode, range: Anchor): Anchor {
     ? range
     : { from: range.to, to: range.to }
 }
-/**
- * Whether `handlePaste` takes the paste, and as what. Valid VS Code metadata
- * keeps the provider's code-language behaviour; invalid metadata pastes plain
- * text.
- */
 function imageFiles(files: Iterable<File>): File[] {
   return [...files].filter((file) => file.type.startsWith('image/'))
 }

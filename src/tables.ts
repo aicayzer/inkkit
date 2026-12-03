@@ -86,15 +86,12 @@ export function tableContext(state: EditorState):
   }
 }
 
-/** Whether the selection reaches the header row. A GFM table has exactly one, and it stays first,
- *  so no row can be added before it and it cannot be deleted. */
+/** A GFM table has exactly one header row and it stays first. */
 function selectsHeader(state: EditorState): boolean {
   return isInTable(state) && selectedRect(state).top === 0
 }
 
-/** Whether adding a row or column at the selection would make the table larger than the
- *  document's format allows. The format's guard would refuse the edit after the command ran, so
- *  the command would still report that it applied. */
+/** The format's guard would refuse the edit after the command ran, so the command would still report that it applied. */
 function exceedsFormat(
   ctx: Ctx,
   state: EditorState,
@@ -108,7 +105,6 @@ function exceedsFormat(
   return !fits(map.height + (row ? 1 : 0), map.width + (column ? 1 : 0))
 }
 
-/** Checks the same default operations without dispatching a transaction. */
 export function tableAvailability(ctx: Ctx): Record<TableCommand, boolean> {
   const view = ctx.get(editorViewCtx)
   const state = view.state
@@ -155,7 +151,6 @@ export function tableAvailability(ctx: Ctx): Record<TableCommand, boolean> {
   return available
 }
 
-/** Trims the whitespace at both ends of a cell's inline content. */
 function trimCell(nodes: ProseNode[]): ProseNode[] {
   const trimmed = [...nodes]
   for (const [edge, trim] of [
@@ -180,12 +175,7 @@ function trimCell(nodes: ProseNode[]): ProseNode[] {
   return trimmed
 }
 
-/**
- * The cells of a paragraph that is one table row typed as Markdown, such as `| Name | Date |`: it
- * starts and ends with a pipe and holds at least two cells. A pipe written `\|` or inside inline
- * code belongs to its cell. Returns nothing for any other paragraph, including one with a line
- * break or an inline node, which a cell could not hold the same way.
- */
+/** A pipe written `\|` or inside inline code belongs to its cell. */
 function typedRowCells(paragraph: ProseNode): ProseNode[][] | undefined {
   const rows: ProseNode[][] = [[]]
   for (let index = 0; index < paragraph.childCount; index++) {
@@ -224,12 +214,7 @@ function typedRowCells(paragraph: ProseNode): ProseNode[][] | undefined {
   return cells.length <= 100 ? cells.map(trimCell) : undefined
 }
 
-/**
- * Turns the paragraph holding the caret at its end into a table when it is a typed table row: the
- * typed cells are the header, one empty row follows, and the caret is in its first cell. It builds
- * the table `table('insert')` does and replaces the paragraph in one undo step of its own, so Undo
- * restores the typed line with the caret at its end.
- */
+/** Replaces the paragraph in one undo step of its own, so Undo restores the typed row. */
 function typedRowToTable(ctx: Ctx): Command {
   return (state, dispatch) => {
     const view = ctx.get(editorViewCtx)
@@ -294,7 +279,7 @@ function typedRowToTable(ctx: Ctx): Command {
   }
 }
 
-// Above the list keys, so Tab in a list item that holds a typed row makes the table.
+// Above the list keys, so Tab in a list item holding a typed row makes the table.
 const typedRowKeymap = $shortcut((ctx) => ({
   Enter: { key: 'Enter', onRun: () => typedRowToTable(ctx), priority: 60 },
   Tab: { key: 'Tab', onRun: () => typedRowToTable(ctx), priority: 60 },
@@ -307,8 +292,7 @@ export const tablePlugins = [
   $prose(() => keymap({ Tab: goToNextCell(1), 'Shift-Tab': goToNextCell(-1) })),
 ].flat()
 
-/** Checks a table call's command and options, with `null` as omitted, and returns the options to
- *  use. Each option belongs to one command; any other throws `invalid-argument`. */
+/** Each option belongs to one command; any other throws `invalid-argument`. */
 export function tableOptions(
   command: unknown,
   options: unknown,
@@ -378,8 +362,7 @@ export function tableCommand(
           ? 'right'
           : 'center'
     const tr = view.state.tr
-    // GFM stores alignment on the header; apply it to the entire column so
-    // editing a body cell does not disappear when Markdown is saved.
+    // GFM stores alignment on the header; apply it to the whole column so a body cell edit does not vanish on save.
     const positions = new Set<number>()
     for (let row = 0; row < map.height; row++)
       for (let col = rect.left; col < rect.right; col++)
@@ -398,8 +381,7 @@ export function tableCommand(
     const { tableStart } = selectedRect(view.state)
     const add = command === 'addRowBefore' ? addRowBefore : addRowAfter
     return add(view.state, (tr) => {
-      // GFM keeps alignment once per column, so a new row's cells take the
-      // header's; otherwise they read back aligned and the edit is refused.
+      // GFM keeps alignment once per column, so a new row takes the header's; otherwise the edit is refused on reading back.
       const table = tr.doc.nodeAt(tableStart - 1)!
       const map = TableMap.get(table)
       for (let row = 1; row < map.height; row++)
@@ -424,7 +406,6 @@ export function tableCommand(
     deleteTable,
   }
   if (command === 'deleteRow' && selectsHeader(view.state)) return false
-  // Removing a row, column or table removes any hidden comments in it.
   return actions[command as keyof typeof actions](view.state, (tr) =>
     view.dispatch(tr.setMeta(removesStructure, true)),
   )
@@ -547,7 +528,6 @@ function refineTable(
       index,
       key: clipboardText(row.child(column).content),
     }))
-    // Cells that are not numbers leave nothing to sort by; the table stays as it is.
     if (
       comparison === 'number' &&
       body.some(({ key }) => {

@@ -78,8 +78,7 @@ const toTable = (raw: string): string =>
     (_match, escapes: string) => `${'\\'.repeat(escapes.length * 2 + 1)}|`,
   )
 
-// GFM removes the table escape before CommonMark reads the image. Unlike
-// named syntax, an existing CommonMark pipe escape already works in both contexts.
+// GFM removes the table escape before CommonMark reads the image.
 function pathTableForm(raw: string, inTable: boolean): string {
   if (!inTable) return raw
   return raw.replace(/(\\*)\|/g, (_match, escapes: string) =>
@@ -103,7 +102,6 @@ export function parseLinkedSyntax(
     hasAlias = false
   for (let index = 0; index < content.length; index++) {
     const character = content[index]!
-    // A file embed escapes with a backslash.
     if (character === '\\') {
       const escaped = content[++index]
       if (!escaped || !'[]|#\\'.includes(escaped)) return undefined
@@ -164,19 +162,13 @@ export function parseLinkedSyntax(
   }
 }
 
-/**
- * A wiki link's parts, read as Marfa reads them (`device/link-parts-split`): the name is the text
- * before the first `|` or `#`; a `#` before any `|` starts the heading, which runs to the next
- * `|`; the alias is everything after that `|`, so it can hold `|`, `#` and brackets. An empty
- * heading or alias counts as none. A backslash is text (`device/link-backslash`).
- */
+/** Parts follow Marfa's `device/link-parts-split`: name up to the first `|` or `#`; a `#` before any `|` starts the heading; the alias is everything after that `|`. A backslash is text (`device/link-backslash`). */
 function wikiLinkParts(
   raw: string,
   content: string,
   inTable: boolean,
 ): LinkedSyntax | undefined {
-  // A link holds no opening and its first closing pair ends it (`device/link-bounds`), so a
-  // name ending in `]` would close one bracket early.
+  // A link holds no opening and its first closing pair ends it (`device/link-bounds`).
   if (content.includes('[[') || content.includes(']]') || content.endsWith(']'))
     return undefined
   for (const character of content)
@@ -201,7 +193,7 @@ function wikiLinkParts(
   }
   if (fragment != null && !fragment.trim()) fragment = null
   if (alias != null && !alias.trim()) alias = null
-  // A link names an item or a heading of this text. Block references (`^`) aren't supported.
+  // Block references (`^`) are not supported.
   if (
     (!target.trim() && fragment == null) ||
     target.trimStart().startsWith('^') ||
@@ -219,13 +211,7 @@ function wikiLinkParts(
   }
 }
 
-/**
- * The `[[`…`]]` spans of a line-separated text, bounded as Marfa bounds them: `[` characters pair
- * from the start of each run, the last opening pair before a `]]` on the same line opens the
- * span, and a `[[` with no `]]` after it on its line opens nothing (`device/link-bounds`,
- * `device/link-bounds-pairs`). A span preceded by `!` is an embed. Code and comments should be
- * blanked by the caller, so a `]]` inside them closes nothing.
- */
+/** Spans are bounded as Marfa bounds them (`device/link-bounds`, `device/link-bounds-pairs`): `[` pairs from the start of each run, the last opening pair before a `]]` on its line opens the span. The caller blanks code and comments. */
 export function linkedSpans(
   text: string,
 ): { from: number; to: number; embed: boolean }[] {
@@ -249,10 +235,6 @@ export function linkedSpans(
   return found
 }
 
-/**
- * The run of `[` each parse is in: where it began and the last offset tried, so openings pair
- * from the start of the run.
- */
 const bracketRuns = new WeakMap<object, { start: number; last: number }>()
 
 function linkedTokenizer(embed: boolean): Tokenizer {
@@ -269,16 +251,14 @@ function linkedTokenizer(embed: boolean): Tokenizer {
     function opening(code: Code): State | undefined {
       if (code !== prefix.charCodeAt(index)) return nok(code)
       if (!index && !embed) {
-        // `[` characters pair from the start of their run, so `[[[[b]]` opens at its second pair.
+        // `[` pairs from the start of its run, so `[[[[b]]` opens at its second pair.
         const offset = context.now().offset
         const run = bracketRuns.get(context.parser)
         if (context.previous === 91 && run?.last === offset - 1) {
           run.last = offset
           if ((offset - run.start) % 2) return nok(code)
         } else {
-          // A new run, including one after an escaped `[`, which isn't a bracket here.
           bracketRuns.set(context.parser, { start: offset, last: offset })
-          // After `!` the brackets are an embed's.
           if (context.previous === 33) return nok(code)
         }
       }
@@ -299,7 +279,6 @@ function linkedTokenizer(embed: boolean): Tokenizer {
       if (code === 91) return bracket
       return code === 93 ? closing : body
     }
-    // In a wiki link a lone `[` is part of the name; a second one opens a later link instead.
     function bracket(code: Code): State | undefined {
       if (code === 91) return nok(code)
       return body(code)
@@ -310,7 +289,6 @@ function linkedTokenizer(embed: boolean): Tokenizer {
       return body
     }
     function closing(code: Code): State | undefined {
-      // In a wiki link a lone `]` closes nothing.
       if (code !== 93) return embed ? nok(code) : body(code)
       consume(code)
       if (!parseLinkedSyntax(raw) && !parseLinkedSyntax(raw, true))
@@ -321,11 +299,7 @@ function linkedTokenizer(embed: boolean): Tokenizer {
   }
 }
 
-/**
- * Looks ahead from a backslash for a wiki link that starts right after it. CommonMark reads `\[`
- * as an escaped bracket, which would hide the link, but a backslash before a wiki link is only
- * text, as it is inside one.
- */
+/** CommonMark reads `\[` as an escaped bracket, which would hide the link, but a backslash before a wiki link is only text. */
 const backslashBeforeWikiLink: Construct = {
   name: 'inkkitWikiBackslash',
   tokenize(effects, ok, nok) {
@@ -383,14 +357,12 @@ export function fileReference(node: ProseNode): FileReference {
   return { ...fileFields(node), raw: fileSource(node) }
 }
 
-/** `fileReference` without the embed's text, which takes writing it. */
 export function fileFields(node: ProseNode): Omit<FileReference, 'raw'> {
   const reference = String(node.attrs.src ?? '')
   const named = node.attrs.inkkitFileRaw != null
   const alt = String(node.attrs.alt ?? '')
   const match = /\|(\d{1,5})$/.exec(alt)
-  // A path's fragment starts at its first `#`; a `#` in a file name is written
-  // `%23`. A named file's `#` can be escaped, so its parsed target is kept.
+  // A named file's `#` can be escaped, so its parsed target is kept.
   const hash = reference.indexOf('#')
   const target = named
     ? String(node.attrs.inkkitFileTarget ?? '')
@@ -423,7 +395,6 @@ export function fileFields(node: ProseNode): Omit<FileReference, 'raw'> {
   }
 }
 
-/** A path image's Markdown as it was read, with the attributes it was read as. */
 export interface AuthoredImage {
   text: string
   src: string
@@ -433,7 +404,6 @@ export interface AuthoredImage {
 
 const writers = new WeakMap<Schema, (node: ProseNode) => string>()
 
-/** Sets how an image of `schema` is written when it has no authored text. */
 export function setImageWriter(
   schema: Schema,
   write: (node: ProseNode) => string,
@@ -441,10 +411,6 @@ export function setImageWriter(
   writers.set(schema, write)
 }
 
-/**
- * A file embed's Markdown as the document holds it: its authored text while
- * the embed is unchanged, otherwise the text InkKit writes for it.
- */
 function fileSource(node: ProseNode): string {
   if (node.attrs.inkkitFileRaw != null)
     return namedFileMarkdown(node, Boolean(node.attrs.inkkitFileInTable)) ?? ''
@@ -455,7 +421,6 @@ function fileSource(node: ProseNode): string {
   return pathTableForm(write(node), Boolean(node.attrs.inkkitFileInTable))
 }
 
-/** Only reuse authored spelling while it still describes the image. */
 export function authoredFileSource(node: ProseNode): string | null {
   const authored = node.attrs.inkkitFileSource as AuthoredImage | null
   return authored &&
@@ -466,7 +431,6 @@ export function authoredFileSource(node: ProseNode): string | null {
     : null
 }
 
-/** Records each path image's Markdown as written, for `FileReference.raw`. */
 export function remarkFileSources() {
   return (tree: Root, file: { value?: unknown }) => {
     // Positions count from after a byte order mark.
@@ -507,10 +471,6 @@ export function namedFileMarkdown(
   return tableForm(raw, authoredInTable, inTable)
 }
 
-/**
- * Whether a wiki link shows its own target, as it does unless it is written
- * with other text, so a reader sees where it leads.
- */
 export function showsWikiTarget(link: {
   target?: unknown
   fragment?: unknown
@@ -542,7 +502,6 @@ export const wikiLinkSchema = $node('inkkit_wiki_link', () => ({
           dom.getAttribute('data-inkkit-wiki-raw') ?? '',
           dom.getAttribute('data-inkkit-wiki-table') === 'true',
         )
-        // Otherwise the element imports as the text it shows.
         return parsed &&
           !parsed.embed &&
           showsWikiTarget(parsed) &&
@@ -596,17 +555,13 @@ export const wikiLinkSchema = $node('inkkit_wiki_link', () => ({
   },
 }))
 
-/** The position after a `]` that a composition has just committed. */
 interface Composed {
   composition: { pos: number; size: number } | null
   closing: number | null
 }
 const composed = new PluginKey<Composed>('inkkitWikiLinkComposition')
 
-/**
- * Lets the rule below tell a `]` that a composition committed from text that was already in the
- * note: ProseMirror runs every input rule when a composition ends, with nothing typed.
- */
+/** ProseMirror runs every input rule when a composition ends, with nothing typed, so the rule must tell a committed `]` from existing text. */
 export const wikiLinkComposition = $prose(
   () =>
     new Plugin<Composed>({
@@ -643,11 +598,7 @@ export const wikiLinkComposition = $prose(
     }),
 )
 
-/**
- * A pasted or moved atom retains its original attributes. Stores the spelling
- * its new context saves before preservation and node views observe it, so
- * adapter references and clipboard metadata agree.
- */
+/** Stores the spelling the new context saves before preservation and node views read it, so adapter references and clipboard metadata agree. */
 export const referenceTableContext = $prose(
   () =>
     new Plugin({
@@ -712,15 +663,7 @@ export const referenceTableContext = $prose(
     }),
 )
 
-/**
- * Turns `[[target]]`, as the person types its last bracket, into the wiki link
- * it reads as when the note is opened, so the note keeps the characters that
- * were typed. Left as text, the brackets save as `\[\[target]]`, which no
- * other tool reads as a link. The last bracket has to be the one just typed,
- * or committed by a composition: text already in the note, such as escaped
- * brackets, is never changed, and that includes the run of every rule when a
- * composition ends.
- */
+/** Left as text, `[[target]]` saves as `\[\[target]]`, which no other tool reads as a link. Existing text, such as escaped brackets, is never changed, including by the run of every rule when a composition ends. */
 export const wikiLinkInputRule = $inputRule(
   () =>
     new InputRule(
@@ -744,14 +687,11 @@ export const wikiLinkInputRule = $inputRule(
           !type ||
           !parent.inlineContent ||
           !parent.canReplaceWith($start.index(), $start.index(), type) ||
-          // Embedded or nested brackets are not the start of a link.
           /[![]/.test(
             doc.textBetween(Math.max($start.start(), start - 1), start),
           )
         )
           return null
-        // Only text that was typed as one run, so that the link replaces the
-        // characters the person sees and nothing else.
         let marks: readonly Mark[] | undefined
         let plain = true
         doc.nodesBetween(start, end, (node) => {
@@ -808,7 +748,6 @@ export function linkedSyntax(wikiLinks: boolean, files: boolean) {
     syntax.text![91] = {
       name: 'inkkitWikiLink',
       tokenize: linkedTokenizer(false),
-      // The tokenizer itself checks what precedes the brackets.
     }
   if (wikiLinks) syntax.text![92] = backslashBeforeWikiLink
   if (files)
@@ -884,7 +823,6 @@ export function linkedSyntax(wikiLinks: boolean, files: boolean) {
       )
     return defaultHandlers.image(node, parent, state, info)
   }
-  // CommonMark owns generated images; authored tokens retain their spelling.
   return $remark(
     'inkkitLinkedSyntax',
     () =>

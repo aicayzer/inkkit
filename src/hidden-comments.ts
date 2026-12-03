@@ -24,17 +24,14 @@ import type { EditorView } from '@milkdown/kit/prose/view'
 import { commentsVisible, isComment, isWrittenEdit } from './comments'
 import { mac } from './modifier'
 
-// A hidden comment is drawn `display: none`. Browsers delete such an element
-// along with the character beside it, often without a `beforeinput` event, so
-// deletion beside one is done here instead of natively.
+// A hidden comment is `display: none`; browsers delete such an element with the character beside it, often with no `beforeinput`, so deletion beside one is done here.
 
 type Direction = -1 | 1
 type Unit = 'character' | 'word' | 'lineboundary'
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
 
-// Any other chord with Backspace or Delete deletes one character, so no
-// native deletion runs beside a hidden comment.
+// No native deletion may run beside a hidden comment.
 function deletion(event: KeyboardEvent): [Direction, Unit] | undefined {
   const { altKey: alt, ctrlKey: ctrl, metaKey: meta, key } = event
   const dir = key === 'Backspace' ? -1 : key === 'Delete' ? 1 : undefined
@@ -49,7 +46,6 @@ function deletion(event: KeyboardEvent): [Direction, Unit] | undefined {
     return [dir, 'character']
   }
   if (!dir) return undefined
-  // Shift-Delete cuts outside macOS.
   if (dir > 0 && event.shiftKey && !alt && !ctrl && !meta) return undefined
   return [dir, ctrl && !alt && !meta ? 'word' : 'character']
 }
@@ -68,7 +64,6 @@ const inputDeletions: Record<string, [Direction, Unit]> = {
 const inlineComment = (node: ProseNode | null | undefined) =>
   !!node && node.isInline && isComment(node)
 
-/** The position past any hidden comments directly beside `pos` in `dir`. */
 function pastComments(doc: ProseNode, pos: number, dir: Direction): number {
   for (;;) {
     const $pos = doc.resolve(pos)
@@ -78,7 +73,6 @@ function pastComments(doc: ProseNode, pos: number, dir: Direction): number {
   }
 }
 
-/** The far end of one visible character, or `undefined` at the textblock edge. */
 function characterEnd(
   doc: ProseNode,
   pos: number,
@@ -93,7 +87,6 @@ function characterEnd(
   return pos + dir * (segment?.segment.length ?? 1)
 }
 
-/** Where the browser would end a word or line deletion, measured on the rendered text. */
 function renderedEnd(
   view: EditorView,
   dir: Direction,
@@ -116,7 +109,6 @@ function renderedEnd(
   }
 }
 
-/** Deletes `from` to `to` inside one textblock, keeping every comment in the range. */
 function deleteAround(tr: Transaction, from: number, to: number): boolean {
   const ranges: [number, number][] = []
   let start = from
@@ -131,7 +123,6 @@ function deleteAround(tr: Transaction, from: number, to: number): boolean {
   return ranges.length > 0
 }
 
-/** The textblock reached by going into `node` from the side facing `dir`'s origin. */
 function facingTextblock(node: ProseNode, dir: Direction): ProseNode | null {
   let current: ProseNode | null = node
   while (current && !current.isTextblock)
@@ -140,16 +131,13 @@ function facingTextblock(node: ProseNode, dir: Direction): ProseNode | null {
 }
 
 interface Boundary {
-  /** The hidden comment blocks between this textblock and the next block. */
   from: number
   to: number
-  /** Depth of the node that holds those comment blocks. */
   depth: number
-  /** The first block past them, if any. */
   beyond: ProseNode | undefined
 }
 
-// Mirrors how ProseMirror finds the block a join at the edge of a textblock would reach.
+// Mirrors how ProseMirror finds the block a join at a textblock edge would reach.
 function boundary($edge: ResolvedPos, dir: Direction): Boundary | undefined {
   if ($edge.parent.type.spec.isolating) return undefined
   for (let depth = $edge.depth - 1; depth >= 0; depth--) {
@@ -180,10 +168,6 @@ function boundary($edge: ResolvedPos, dir: Direction): Boundary | undefined {
   return undefined
 }
 
-/**
- * Joins across hidden comment blocks as though they were absent, then puts
- * them back, in order, after the block that holds the caret.
- */
 function joinAcross(
   state: EditorState,
   edge: number,
@@ -237,7 +221,6 @@ const containsComment = (block: ProseNode) => {
   return found
 }
 
-/** The range a `beforeinput` deletion targets, as document positions. */
 function targetRange(
   view: EditorView,
   event: InputEvent,
@@ -253,7 +236,6 @@ function targetRange(
   }
 }
 
-/** Applies a command's result, made on a copy of `base`'s document, to `base`. */
 function replay(base: Transaction, result: Transaction): Transaction {
   for (const step of result.steps) base.step(step)
   return base
@@ -261,7 +243,6 @@ function replay(base: Transaction, result: Transaction): Transaction {
     .scrollIntoView()
 }
 
-/** Deletion from the edge of a textblock, past any hidden inline comments. */
 function deleteAtEdge(
   view: EditorView,
   caret: number,
@@ -282,7 +263,6 @@ function deleteAtEdge(
   }
   const atEdge = TextSelection.create(state.doc, edge)
   if (!native) {
-    // The editor's own handlers for a key at a textblock edge run next.
     if (caret !== edge) view.dispatch(state.tr.setSelection(atEdge))
     return false
   }
@@ -304,11 +284,6 @@ function deleteAtEdge(
   return true
 }
 
-/**
- * Deletes from a caret beside hidden comments. Returns `true` when the
- * deletion was handled or must not happen, and `false` to leave it to the
- * editor's other handlers.
- */
 function deleteBeside(
   view: EditorView,
   dir: Direction,
@@ -325,7 +300,6 @@ function deleteBeside(
   )
     return false
   const $caret = selection.$head
-  // Only a note with no visible textblock leaves the caret in a hidden comment.
   if (commentDepth($caret)) return true
   if (!$caret.parent.isTextblock) return false
   const inBlock =
@@ -334,7 +308,6 @@ function deleteBeside(
     target.from >= $caret.start() &&
     target.to <= $caret.end()
   if (inBlock && containsComment($caret.parent)) {
-    // The range the browser reported, such as Control-K to the end of the line.
     const tr = state.tr
     if (deleteAround(tr, target.from, target.to)) {
       view.dispatch(
@@ -369,7 +342,6 @@ function deleteBeside(
   return true
 }
 
-/** The nearest caret position in a visible textblock, starting `dir` from `pos`. */
 function visibleTextblock(
   doc: ProseNode,
   pos: number,
@@ -387,7 +359,6 @@ function visibleTextblock(
   return undefined
 }
 
-/** The comment that holds `pos`, as its depth, or 0. */
 function commentDepth($pos: ResolvedPos): number {
   for (let depth = 1; depth <= $pos.depth; depth++)
     if (isComment($pos.node(depth))) return depth
@@ -406,11 +377,7 @@ function outsideComment(
   return $pos.node(depth).isInline ? beside : visibleTextblock(doc, beside, dir)
 }
 
-/**
- * Keeps a caret out of hidden comments. An end of a selection inside one moves
- * toward the other end, leaving the comment beside the selected text. A
- * selection wholly inside one comment, such as a search match, is left as it is.
- */
+/** A selection wholly inside one comment, such as a search match, is left alone. */
 function selectionOutsideComments(
   before: EditorState,
   state: EditorState,
@@ -446,7 +413,6 @@ function selectionOutsideComments(
   )
 }
 
-/** The position after the hidden comment that holds an empty selection, if any. */
 export function hiddenCommentExit(state: EditorState): number | undefined {
   const { selection } = state
   if (commentsVisible(state) || !selection.empty) return undefined
@@ -454,12 +420,6 @@ export function hiddenCommentExit(state: EditorState): number | undefined {
   return depth ? selection.$head.after(depth) : undefined
 }
 
-/**
- * Puts `content` after the hidden comment that holds the caret instead of
- * inside it: inline content in a new paragraph after a block comment, with the
- * caret after it. `undefined` when the caret is not in a hidden comment or the
- * content cannot go there.
- */
 export function insertAfterHiddenComment(
   state: EditorState,
   content: Fragment,
@@ -481,7 +441,6 @@ export function insertAfterHiddenComment(
     .scrollIntoView()
 }
 
-/** Marks a command that removes structure the person chose, such as a table row, with any hidden comments in it. */
 export const removesStructure = 'inkkit:removesStructure'
 
 function commentCount(doc: ProseNode): number {
@@ -494,13 +453,7 @@ function commentCount(doc: ProseNode): number {
   return count
 }
 
-/**
- * Refuses a written edit made from a caret that removes a hidden comment,
- * whatever produced it: a key, input the browser applied itself, a
- * composition or a command. The person cannot see what such an edit removes.
- * A selection deleted or replaced on purpose, undo, redo and source
- * replacement are exempt.
- */
+/** Exempt: a deliberate selection delete or replace, undo, redo and source replacement. */
 export function assertHiddenCommentsKept(
   state: EditorState,
   tr: Transaction,
@@ -534,11 +487,7 @@ function touchesComment(tr: Transaction): boolean {
   return touched
 }
 
-/**
- * Puts back inline comments that ending or cancelling a composition removed.
- * The browser takes a hidden comment beside composed text with it, and
- * refusing the edit would instead keep text the person cancelled.
- */
+/** The browser takes a hidden comment beside composed text with it, and refusing the edit would keep text the person cancelled. */
 function restoreComposedOver(
   transactions: readonly Transaction[],
   before: EditorState,
@@ -557,7 +506,7 @@ function restoreComposedOver(
   if (missing <= 0) return null
   const mapping = new Mapping()
   for (const tr of transactions) mapping.appendMapping(tr.mapping)
-  // A replaced range can write a comment back; only one that did not come back is restored.
+  // A replaced range can write a comment back; restore only one that did not come back.
   const present = new Map<string, number>()
   const key = (node: ProseNode) =>
     `${node.type.name}:${node.attrs.syntax}:${node.textContent}`
@@ -574,7 +523,6 @@ function restoreComposedOver(
     if (kept) present.set(key(node), kept - 1)
     else if (missing > 0) {
       missing--
-      // A comment after the caret stays after the composed text.
       removed.push([
         pos >= before.selection.head
           ? mapping.map(pos + node.nodeSize, 1)

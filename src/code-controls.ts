@@ -32,8 +32,7 @@ export function codeControlsPlugin(
         state: {
           init: () => DecorationSet.empty,
           apply(transaction, wrapped) {
-            // Map an interior position: setNodeMarkup replaces the boundary
-            // tokens when the language changes, but retains the code content.
+            // setNodeMarkup replaces the boundary tokens when the language changes but retains the code content.
             let next = transaction.docChanged
               ? DecorationSet.create(
                   transaction.doc,
@@ -150,8 +149,7 @@ export function codeControlsPlugin(
                       const captured = view.state.doc
                       popup = document.createElement('span')
                       popup.className = 'inkkit-code-language-menu'
-                      // Text inputs match :focus-visible even after a pointer
-                      // opens them; keep navigation focus local to this popup.
+                      // Text inputs match :focus-visible even after a pointer opens them; keep navigation focus local to this popup.
                       popup.dataset.inkkitInputModality =
                         event.detail === 0 ? 'keyboard' : 'pointer'
                       popup.setAttribute('role', 'dialog')

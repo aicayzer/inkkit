@@ -25,8 +25,7 @@ function format(bytes: Uint8Array): Format | undefined {
   return undefined
 }
 
-/** The pixel size in the header of a PNG or the first image of a TIFF. Nothing is decoded, so a
- *  truncated or unusual file gives `undefined` and is never treated as a match. */
+/** Nothing is decoded, so a truncated or unusual file gives `undefined` and never matches. */
 function size(
   bytes: Uint8Array,
   kind: Format,
@@ -73,9 +72,7 @@ function stem(filename: string | undefined): string {
   return (dot > 0 ? name.slice(0, dot) : name).normalize('NFC').toLowerCase()
 }
 
-/** Whether two captured images are one picture in two representations. */
 function sameImage(a: CapturedImage, b: CapturedImage): boolean {
-  // An image bound to an HTML image stays with that image.
   if ((a.source ?? '') !== (b.source ?? '')) return false
   if (identical(a.bytes, b.bytes)) return true
   const kindA = format(a.bytes)
@@ -94,15 +91,7 @@ function sameImage(a: CapturedImage, b: CapturedImage): boolean {
   )
 }
 
-/** Keeps one image for each picture in a single paste or drop. A clipboard can hold a picture
- *  more than once, such as a screenshot as PNG and as TIFF, and each copy would be stored and
- *  inserted separately.
- *
- *  Two images are one picture when their bytes are identical, or when one is a PNG and the other a
- *  TIFF with the same pixel size and compatible names (the same name without its extension, or a
- *  name missing). Anything else is a different image, including a copy that was resized, re-encoded
- *  as JPEG or renamed. The first image keeps its place; a PNG replaces a TIFF of the same picture
- *  because every web view can show it. */
+/** A clipboard can hold one picture twice, such as a screenshot as PNG and TIFF. Identical bytes, or a PNG and a TIFF of the same pixel size with compatible names, are one picture; a resized, re-encoded or renamed copy is not. A PNG replaces a TIFF because every web view can show it. */
 export function distinctImages(
   images: readonly CapturedImage[],
 ): CapturedImage[] {

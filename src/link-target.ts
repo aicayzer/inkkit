@@ -4,17 +4,13 @@ import { markRun } from './editor-selection'
 import { wikiReference } from './linked-syntax'
 import type { WikiLinkReference } from './types'
 
-/** Every drawn link: a Markdown link or a wiki link. */
 export const linkSelector = 'a[href], .inkkit-wiki-link'
 
-/** A link in the document: its place, and what it points to. */
 export type LinkTarget = { from: number; to: number } & (
   { kind: 'web'; href: string } | { kind: 'wiki'; reference: WikiLinkReference }
 )
 
-/** The link that a drawn element belongs to, or undefined when the element is not a link of this
- *  editor. A Markdown link is the whole run of text that carries its mark, so a link split by
- *  formatting is still one link. */
+/** A Markdown link is the whole run of text carrying its mark, so a link split by formatting is still one link. */
 export function linkTargetAt(
   view: EditorView,
   element: Element,

@@ -26,7 +26,6 @@ export { crossCheck, preservationWork } from './preserve-parse'
 export { PreservationError } from './preserve-error'
 export { semanticSignature } from './preserve-shape'
 
-/** Retains the loaded source of blocks the edit leaves alone. */
 export class Preservation {
   private static readonly recent = new WeakMap<Ctx, Preservation>()
   private readonly loaded: LoadedSource
@@ -35,7 +34,6 @@ export class Preservation {
   private readonly movement: MoveOrigins
   private readonly reconstruction: Reconstruction
   private readonly regionWriter: RegionEdits
-  /** The document as loaded from `source`. */
   readonly baseline: ProseNode
   readonly sourceTree: Root
 
@@ -90,9 +88,7 @@ export class Preservation {
     return next
   }
 
-  /** `moved` holds the nodes block moves carried. A moved node that is still a
-   *  node of the loaded document keeps that node's source where it reads the
-   *  same; every other edit is saved without it. */
+  /** A moved node still in the loaded document keeps that node's source where it reads the same. */
   serialize(doc: ProseNode, moved?: WeakSet<ProseNode>): string {
     this.movement.current = moved
     try {
@@ -128,7 +124,6 @@ export class Preservation {
         local = this.regions(doc)
       } catch (error) {
         if (!isPreservationRefusal(error)) throw error
-        // The whole-document path decides, and refuses if it fails too.
         local = undefined
       }
     tracePreservation(this.ctx, {
@@ -140,9 +135,7 @@ export class Preservation {
       : this.checked(doc, local)
   }
 
-  // Equal to the loaded document. The editor shows the baseline's own nodes,
-  // and an edit keeps the nodes it does not reach, so most blocks are
-  // compared by identity rather than by content.
+  // The editor shows the baseline's own nodes and edits keep the nodes they do not reach, so most blocks compare by identity.
   private unchanged(doc: ProseNode): boolean {
     if (doc === this.baseline) return true
     if (
@@ -159,8 +152,6 @@ export class Preservation {
     return true
   }
 
-  // In cross-check mode, records where the whole-document path would save
-  // different bytes or refuse.
   private checked(doc: ProseNode, text: string): string {
     if (!crossCheck.enabled) return text
     crossCheck.compared++
@@ -171,8 +162,7 @@ export class Preservation {
         whole = this.wholeDocument(doc)
       } catch (error) {
         if (!isPreservationRefusal(error)) throw error
-        // An edit validated where it stands needs no matching, so it can save
-        // when matching the whole document would run out of budget.
+        // Validated where it stands needs no matching, so it can save when whole-document matching would run out of budget.
         whole =
           error instanceof PreservationRefusal &&
           error.reason === 'matching-budget' &&
@@ -190,7 +180,6 @@ export class Preservation {
     return text
   }
 
-  // Whether `output` reads back as `doc`.
   private reopens(
     doc: ProseNode,
     output: string,
@@ -200,8 +189,7 @@ export class Preservation {
     if (semanticSignature(reopened) !== semanticSignature(doc)) return false
     const normalized = (text: string): string => text.replace(/\r\n?/g, '\n')
     const actual = normalized(write(this.ctx, reopened))
-    // Parsing may normalize loose-list spacing. Compare both reconstructed
-    // source and intended canonical source after that same normalization.
+    // Parsing may normalize loose-list spacing, so compare both sources after that same normalization.
     return (
       actual === normalized(canonical) ||
       actual === normalized(write(this.ctx, parseDoc(this.ctx, canonical)))
@@ -216,13 +204,9 @@ export class Preservation {
       doc.forEach((node) => current.push(this.loaded.formOf(node)))
       const pairing = this.movement.pairing(doc, current)
       const carries = pairing.carried.moved.size > 0 || pairing.carried.children
-      // The document as the source and the edit leave it, or undefined when
-      // it does not read back as `doc`.
       const attempt = (): string | undefined => {
         if (carries) {
-          // A moved block's source can read differently where it now stands,
-          // such as indented code under a list. The moved blocks are then
-          // written as an edit without the move's record writes them.
+          // A moved block's source can read differently where it now stands, such as indented code under a list; it is then written as an edit without the move's record.
           let output: string | undefined
           try {
             output = this.reconstruction.writeDocument(doc, current, pairing)
@@ -245,10 +229,7 @@ export class Preservation {
         )
         return this.reopens(doc, output, canonical) ? output : undefined
       }
-      // An address typed into angle brackets, or out of them, reads as the
-      // same link, so the first attempt keeps its source and is refused on
-      // reading back. The second attempt writes the links that edit changed
-      // as the edit left them.
+      // An address typed into or out of angle brackets reads as the same link, so the first attempt keeps its source and is refused on reading back; the second writes changed links as the edit left them.
       const output = attempt() ?? this.reconstruction.withLinkEdits(attempt)
       if (output !== undefined) return output
       throw new PreservationRefusal(

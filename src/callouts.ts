@@ -34,14 +34,11 @@ interface Callout extends Parent {
   fold: string
   title: string
   titleSource: string
-  /** Whether the title shows its inline Markdown, not only its text. */
   titleMarkup?: boolean
-  /** The callout's source, kept until the title is checked once more. */
   raw?: string
   children: RootContent[]
 }
-// The title's inline nodes, first among a callout's children from when the callout is read until
-// the literal pass has seen them, so that it judges them as it judges a paragraph.
+// First among a callout's children until the literal pass has seen them, so it judges them as it judges a paragraph.
 interface CalloutTitle extends Parent {
   type: 'inkkitCalloutTitle'
   children: PhrasingContent[]
@@ -85,15 +82,12 @@ function plainHeader(
     : undefined
 }
 
-// The text a reader sees in inline Markdown, without its syntax.
 function shownText(node: Nodes): string {
   if ('value' in node && typeof node.value === 'string') return node.value
   return 'children' in node ? node.children.map(shownText).join('') : ''
 }
 
-// What a title may hold beyond plain text: the formatting a paragraph shows, a link, and a wiki
-// link when the host reads them. Anything else, such as HTML, a footnote or a reference link,
-// depends on the rest of the document or shows differently, so the callout stays literal.
+// Anything beyond formatting, a link and a wiki link, such as HTML, a footnote or a reference link, depends on the rest of the document, so the callout stays literal.
 const titleTypes = new Set([
   'text',
   'strong',
@@ -112,8 +106,6 @@ function titleOnly(node: Nodes): boolean {
   )
 }
 
-/** A link a title may not keep: one whose address is refused, or a wiki link whose label hides its
- *  target, which a paragraph's pasted HTML never brings in either. */
 function misleadingLink(node: Nodes, schemes: ReadonlySet<string>): boolean {
   return (
     (node.type === 'link' && !isSafeLinkTarget(node.url, schemes)) ||
@@ -123,12 +115,7 @@ function misleadingLink(node: Nodes, schemes: ReadonlySet<string>): boolean {
   )
 }
 
-/**
- * The text that a title written as inline Markdown shows, read on its own as a paragraph is, or
- * undefined when a paragraph would not keep all of it formatted or it holds a node a title may not.
- * With `schemes`, the source is not trusted: a link whose address is refused, or a wiki link
- * whose label hides its target, makes it undefined too.
- */
+/** With `schemes`, the source is untrusted: a refused address or a wiki link hiding its target makes it undefined. */
 function inlineTitle(
   processor: Pick<Processor, 'parse' | 'runSync'>,
   source: string,
@@ -152,13 +139,7 @@ function pointAt(source: string, offset: number) {
   }
 }
 
-/**
- * A header line with formatting, such as `` > [!question] When `ai.*` returns `` or
- * `> [!info] Blocked by [[T-158]]`: the nodes of the first paragraph that make up the title, read
- * as the text they show, and the rest of the paragraph, which is the body. `prefix` is the marker,
- * fold and spaces that open the first text node. Undefined when the line can't be told apart
- * exactly, such as when a node other than text spans its end or an escape sits where the line ends.
- */
+/** `prefix` is the marker, fold and spaces opening the first text node. Undefined when the line cannot be told apart exactly. */
 function splitFormattedHeader(
   paragraph: Parent,
   source: string,
@@ -185,7 +166,6 @@ function splitFormattedHeader(
     const from = child.position?.start.offset
     const to = child.position?.end.offset
     if (from == null || to == null) return undefined
-    // The marker opens the first text node, and the title follows it.
     let titleFrom = from
     if (opening) {
       opening = false
@@ -205,7 +185,6 @@ function splitFormattedHeader(
         },
       }
     }
-    // Text that starts at the line ending, after a code span, holds the ending.
     if (
       from > lineEnd ||
       (from === lineEnd &&
@@ -221,7 +200,6 @@ function splitFormattedHeader(
       if (text || child.type !== 'text') nodes.push(child as PhrasingContent)
       continue
     }
-    // The node that holds the line ending is text, written as it reads up to the ending.
     if (child.type !== 'text') return undefined
     const ending = /\r?\n/.exec(child.value)
     if (
@@ -261,12 +239,10 @@ function splitFormattedHeader(
   return nodes.length ? { nodes, shown, rest, bodyStart } : undefined
 }
 
-/** The title a callout shows when it has none of its own. */
 function kindName(kind: string): string {
   return kind.toLowerCase().replace(/^./, (letter) => letter.toUpperCase())
 }
 
-/** The inline content of a title written as Markdown, read as a paragraph reads it. */
 function titleContent(ctx: Ctx, source: string): Fragment | undefined {
   try {
     const doc = ctx.get(parserCtx)(source)
@@ -284,7 +260,6 @@ function titleContent(ctx: Ctx, source: string): Fragment | undefined {
   }
 }
 
-/** The title copied with a callout: the authored one, unless it holds a link the editor refuses. */
 function copiedTitle(ctx: Ctx, node: ProseNode): string {
   const source = node.attrs.titleSource
   if (source == null) return String(node.attrs.title)
@@ -296,7 +271,6 @@ function copiedTitle(ctx: Ctx, node: ProseNode): string {
   return String(source)
 }
 
-/** The title element for a title with Markdown: its text with the marks the paragraph shows. */
 function titleElement(
   ctx: Ctx,
   node: ProseNode,
@@ -311,8 +285,7 @@ function titleElement(
   return strong
 }
 
-/** The callout as output elements. The title is drawn by `serializer`, so copy and print give a
- *  title the same elements as a paragraph with that content. */
+/** Copy and print draw the title with `serializer`, giving the same elements as a paragraph. */
 function calloutDOM(
   ctx: Ctx,
   node: ProseNode,
@@ -336,11 +309,7 @@ function calloutDOM(
   ]
 }
 
-/**
- * The title's elements for the editor to show. A wiki link in the title is drawn by the editor's
- * own wiki link view, so it resolves and opens through the host's adapter as in a paragraph. The
- * views are returned to be destroyed when the title is drawn again.
- */
+/** Title wiki links use the editor's own view so they resolve through the host's adapter; the views are returned to be destroyed on redraw. */
 function liveTitle(
   ctx: Ctx,
   node: ProseNode,
@@ -390,8 +359,7 @@ function remarkCallouts(this: Processor) {
       if (node.type === 'blockquote') {
         const start = node.position?.start.offset,
           end = node.position?.end.offset
-        // The lines after the first repeat the gutter of the quote or list
-        // item that holds this one, which the writer adds again.
+        // The lines after the first repeat the gutter the writer adds again.
         const gutter = start == null ? '' : gutterAt(source, start)
         const raw =
           start == null || end == null
@@ -411,7 +379,6 @@ function remarkCallouts(this: Processor) {
             /^(\[!([A-Za-z][\w-]*)\])([+-]?)(?:[ \t]+([^\r\n]*))?$/.exec(header)
           const first = node.children[0]
           const decodedHeader = plainHeader(processor, header)
-          // A header with formatting shows it in the title and keeps its spelling.
           const titleSource = match?.[4]?.trimEnd() ?? ''
           const formatted =
             match &&
@@ -427,8 +394,7 @@ function remarkCallouts(this: Processor) {
                   header.slice(0, header.length - (match[4]?.length ?? 0)),
                 )
               : undefined
-          // Read on its own, as a paragraph, the title must show the same text, because that
-          // is how it is drawn again.
+          // Drawn again from its text, so read alone it must show the same text.
           if (
             formatted &&
             match &&
@@ -468,7 +434,6 @@ function remarkCallouts(this: Processor) {
               position: node.position,
             }
           }
-          // A bounded header occupies one unformatted line; other variants stay source.
           if (
             !match ||
             decodedHeader == null ||
@@ -560,9 +525,7 @@ export const remarkCalloutsPlugin = $remark(
   () => remarkCallouts,
 )
 
-// Runs after the literal pass has judged each title with its callout. A title that the passes in
-// between changed, such as by finding a comment in it, is no longer one the editor draws, so its
-// callout is literal.
+// Runs after the literal pass; a title changed by the passes between, such as one finding a comment, is no longer drawable, so its callout is literal.
 function remarkCalloutTitles() {
   return (tree: Root) => {
     const finish = (parent: Parent) => {
@@ -595,7 +558,6 @@ const calloutSchema = $node('inkkit_callout', (ctx) => ({
   group: 'block',
   content: 'block+',
   defining: true,
-  // A folded body has no visible text caret, including at the document end.
   createGapCursor: true,
   attrs: {
     kind: { default: 'NOTE' },
@@ -615,19 +577,14 @@ const calloutSchema = $node('inkkit_callout', (ctx) => ({
           dom.getAttribute('data-inkkit-callout') ?? ''
         ).toUpperCase()
         const marker = dom.getAttribute('data-inkkit-marker') ?? `[!${kind}]`
-        // Inserted content starts expanded, so a folded body is not hidden.
         const authoredFold = dom.getAttribute('data-inkkit-fold') ?? ''
         const fold = authoredFold === '-' ? '+' : authoredFold
-        // A title read from the visible text is written with its punctuation
-        // escaped, so it reads back as the same plain text. The authored
-        // title is kept only when it shows as that text.
         const visibleTitle = singleLine(
           dom.querySelector('.inkkit-callout-title')?.textContent ?? '',
         ).trim()
         const authoredTitle = dom.getAttribute('data-inkkit-title')
         const processor = ctx.get(remarkCtx)
-        // What a title shows, and whether it shows its Markdown. Pasted HTML is not trusted, so
-        // a link whose address is refused, or a wiki link that hides its target, leaves the title as its text.
+        // Pasted HTML is untrusted: a refused address or a wiki link hiding its target leaves the title as its text.
         const readTitle = (source: string) => {
           const plain = plainHeader(processor, `${marker} ${source}`)
           if (plain != null)
@@ -671,7 +628,6 @@ const calloutSchema = $node('inkkit_callout', (ctx) => ({
   ],
   toDOM: (node) =>
     calloutDOM(ctx, node, DOMSerializer.fromSchema(node.type.schema)),
-  // Read by the clipboard serializer, which gives each node the output rules it has set.
   serializeWith: (node: ProseNode, serializer: DOMSerializer) =>
     calloutDOM(ctx, node, serializer),
   parseMarkdown: {
@@ -717,7 +673,6 @@ const calloutView = $prose(
             const contentDOM = document.createElement('div')
             contentDOM.className = 'inkkit-callout-body'
             let folded = node.attrs.fold === '-'
-            // What the title was last drawn from, and the wiki link views drawn in it.
             let drawn: string | undefined
             let titleViews: NodeView[] = []
             const drawTitle = () => {
@@ -800,9 +755,7 @@ const calloutView = $prose(
     }),
 )
 
-// The preset reads a standalone `<br />` as an empty paragraph only in the
-// block containers it knows. A callout is a quote to Markdown, so its spacer
-// lines read back as empty paragraphs too, as they do in a quote.
+// The preset reads a standalone `<br />` as an empty paragraph only in containers it knows; a callout is a quote to Markdown.
 const calloutContainer: MilkdownPlugin = (ctx) => () => {
   ctx.update(blockContainerTypes.key, (types) => [...types, 'inkkitCallout'])
 }

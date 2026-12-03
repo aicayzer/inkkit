@@ -34,10 +34,7 @@ export function lineBreakHTML(value: string): boolean {
 }
 
 function restoreInlineBreaks(node: Nodes, inline = false): void {
-  // Cells and headings retain every break. A paragraph holding only a break
-  // is a spacer. In any other paragraph the break is inline, also inside
-  // formatting or a link that is the paragraph's only child; descendants
-  // inherit their containing block's policy.
+  // A paragraph holding only a break is a spacer; elsewhere the break is inline, including inside a link or formatting that is its only child.
   const container =
     (node.type === 'paragraph' &&
       (node.children.length > 1 || node.children[0]?.type !== 'html')) ||
@@ -62,13 +59,13 @@ function containsUnsupported(
   images: boolean,
   inline = false,
 ): boolean {
-  // Only a standalone break represents a spacer; inline HTML must remain literal.
+  // Only a standalone break is a spacer; inline HTML must remain literal.
   if (!inline && node.type === 'html' && lineBreakHTML(node.value)) return false
   if (node.type === 'paragraph' && node.children.length === 1) {
     const child = node.children[0]
     if (child?.type === 'html' && lineBreakHTML(child.value)) return false
   }
-  // GFM ignores cells past the header's count, so a grid cannot show them.
+  // GFM ignores cells past the header's count.
   if (
     node.type === 'table' &&
     node.children.some(
@@ -76,8 +73,6 @@ function containsUnsupported(
     )
   )
     return true
-  // Inline HTML shows as its source inside formatted text and a table cell,
-  // and is written back as authored.
   if (inline && node.type === 'html') return false
   return (
     (unsupported.has(node.type) && !(images && node.type === 'image')) ||
@@ -96,16 +91,14 @@ function containsUnsupported(
 }
 
 function containsUnresolved(node: Nodes, source: string): boolean {
-  // Brackets inside a parsed link are label or URL text, not unresolved
-  // reference syntax. In particular an angle URL may contain square brackets.
+  // An angle URL may contain square brackets.
   if (node.type === 'link') return false
   if (node.type === 'text') {
     const start = node.position?.start.offset
     const end = node.position?.end.offset
     if (start == null || end == null) return false
     const raw = source.slice(start, end)
-    // A footnote reference without its definition. Other brackets without a
-    // definition, such as `[S1]` or `[H][D]`, read as text.
+    // Other brackets without a definition, such as `[S1]` or `[H][D]`, read as text.
     return /(?<!\\)\[\^[^\]\n]+\]/.test(raw)
   }
   return (
@@ -119,7 +112,6 @@ function containsUnsupportedLinked(node: Nodes, source: string): boolean {
     end = node.position?.end.offset
   if (start == null || end == null || node.type === 'definition') return false
   const supported: { from: number; to: number }[] = []
-  // Code and comments are blanked before brackets are found, so a `]]` in them closes nothing.
   const text = source.slice(start, end).split('')
   const visit = (child: Nodes) => {
     if (
@@ -147,7 +139,7 @@ function containsUnsupportedLinked(node: Nodes, source: string): boolean {
     if ('children' in child) child.children.forEach(visit)
   }
   visit(node)
-  // Only brackets that bound a link or an embed count; an unclosed `[[` opens nothing.
+  // An unclosed `[[` opens nothing.
   for (const span of linkedSpans(text.join(''))) {
     const from = start + span.from,
       to = start + span.to
@@ -156,15 +148,12 @@ function containsUnsupportedLinked(node: Nodes, source: string): boolean {
     if (escapes % 2) continue
     if (!supported.some((covered) => covered.from <= from && covered.to >= to))
       return true
-    // Saving escapes a `[` written just before a link, and `\[[` then reads as a backslash
-    // before a link, so text touching the link's brackets can't be written back exactly.
+    // Saving escapes a `[` before a link, so `\[[` reads as a backslash before a link and touching text cannot be written back exactly.
     if (!span.embed && source[from - 1] === '[') return true
   }
   return false
 }
 
-// Keep syntax we cannot faithfully edit as literal text, without making the rest
-// of the document a source editor or allowing HTML and image network requests.
 export function createLiteralPreservation(images: boolean) {
   return $remark(
     'preserveLiterals',
@@ -195,7 +184,6 @@ export function createLiteralPreservation(images: boolean) {
         )
           return node
         let raw = source.slice(start, end)
-        // Definition indentation is restored by the footnote serializer.
         for (let index = 0; index < depth; index++)
           raw = raw.replace(/\r?\n(?: {4}|\t)/g, '\n')
         return {
@@ -227,8 +215,7 @@ export function createLiteralPreservation(images: boolean) {
           continue
         }
         if (start < frontmatterEnd) {
-          // TOML delimiters are ordinary paragraph text to CommonMark, so a
-          // paragraph may also contain body text immediately after the header.
+          // TOML delimiters are paragraph text to CommonMark, so a paragraph may also hold body text right after the header.
           if (end > frontmatterEnd)
             blocks.push({
               type: 'inkkitLiteral',
@@ -249,7 +236,6 @@ export function createLiteralPreservation(images: boolean) {
   )
 }
 
-/** The Markdown a literal block holds, up to `end` within its content. */
 export function literalSource(
   node: ProseNode,
   end = node.content.size,

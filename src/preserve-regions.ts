@@ -8,7 +8,6 @@ import { type DefinitionContext } from './preserve-context'
 import { type MoveOrigins } from './preserve-moves'
 import { type Reconstruction } from './preserve-reconstruction'
 
-// A cached region includes the neighbouring nodes and their original positions.
 export class RegionEdits {
   private readonly regionEdits = new WeakMap<
     ProseNode,
@@ -33,21 +32,13 @@ export class RegionEdits {
     >,
   ) {}
 
-  // Saves an edit that inserts, removes, splits or joins blocks by validating
-  // only what changed. Blocks are paired with their originals as the
-  // whole-document path pairs them, and each run of changed blocks between
-  // unchanged ones is written by the same code. Each run is then read back
-  // with the unchanged block on either side, which shows that nothing in it
-  // changes how those blocks, or the blocks beyond them, read. Returns
-  // undefined whenever that cannot be shown, and the whole-document path
-  // decides.
+  // Validates only what changed: each run of changed blocks is written as the whole-document path writes it and read back with the unchanged blocks either side. Undefined whenever that cannot be shown, and the whole-document path decides.
   regions(doc: ProseNode): string | undefined {
     const count = doc.childCount
     if (
       !count ||
       this.loaded.baseline.childCount !== this.loaded.blocks.length ||
       !doc.sameMarkup(this.loaded.baseline) ||
-      // `readAlone` would refuse this after pairing; checking first skips it.
       this.loaded.definitionSources === undefined
     )
       return undefined
@@ -56,7 +47,6 @@ export class RegionEdits {
     const { positions, carried } = this.movement.pairing(doc, current)
     const runs = this.reconstruction.runs(positions, current, carried.within)
     if (
-      // With nothing left as it was, the whole document is one run.
       runs.some(
         (run) => run.previous === undefined && run.next === undefined,
       ) ||
@@ -80,9 +70,7 @@ export class RegionEdits {
       at = to
     }
     output += this.loaded.source.slice(at)
-    // Front matter runs from the start of the file to the next delimiter
-    // line, which a changed block can supply, and a rule that opens the file
-    // would then be rewritten.
+    // Front matter runs to the next delimiter line, which a changed block can supply, so a rule that opens the file would be rewritten.
     const frontmatter = sourceFrontmatter(withoutLeadingBOM(output))
     if (
       frontmatter !==
@@ -93,8 +81,6 @@ export class RegionEdits {
     return output
   }
 
-  // The text that replaces the source between the unchanged blocks around a
-  // run, or undefined when the run cannot be validated on its own.
   private region(
     doc: ProseNode,
     positions: Array<number | undefined>,
@@ -115,7 +101,6 @@ export class RegionEdits {
     const identity = [
       original(run.previous),
       original(run.next),
-      // Unpaired positions are holes, which `slice` keeps as holes.
       ...Array.from(
         { length: to - from },
         (_, at) =>
@@ -132,7 +117,6 @@ export class RegionEdits {
       )
     )
       return cached.text
-    // Two lists of one kind side by side need markers chosen across both.
     const list = (index: number) => {
       const name = doc.maybeChild(index)?.type.name
       return name === 'bullet_list' || name === 'ordered_list'

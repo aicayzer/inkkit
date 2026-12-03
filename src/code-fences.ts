@@ -37,7 +37,6 @@ function readFence(value: unknown): Fence | null {
     : null
 }
 
-/** Whether a fence's info string is only the language its block shows. */
 export function showsFenceInfo(fence: unknown, language: unknown): boolean {
   const read = readFence(fence)
   return !read || read.info.trim() === String(language ?? '')
@@ -96,14 +95,10 @@ export const preservingCodeBlocks = codeBlockSchema.extendSchema(
               )
               // An unclosed fence would take in the content that follows it.
               if (!authoredFence?.close) authoredFence = null
-            } catch {
-              /* Ordinary code stays usable without provenance. */
-            }
-            // A language is one word, as an info string gives it.
+            } catch {}
             const language =
               (dom.dataset.language ?? '').trim().split(/\s+/)[0] ?? ''
-            // The info string is the language the block shows, so words
-            // after it in the attribute are not kept.
+            // Words after the language in the attribute are not kept.
             if (authoredFence && !showsFenceInfo(authoredFence, language))
               authoredFence = { ...authoredFence, info: language }
             return { language, authoredFence }
@@ -227,11 +222,9 @@ export function finalCodeEnding(doc: ProseNode): string | undefined {
   return undefined
 }
 
-/** Change only the language word, retaining fence spelling and extra metadata. */
 export function languageFence(value: unknown, language: string): Fence | null {
   const fence = readFence(value)
   if (!fence) return null
   const match = /^(\s*)(\S+)?([\s\S]*)$/.exec(fence.info)!
-  // With no language, keep leading whitespace; metadata starts after its word.
   return { ...fence, info: match[1]! + language + match[3]! }
 }

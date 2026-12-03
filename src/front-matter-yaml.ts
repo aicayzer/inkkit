@@ -10,8 +10,7 @@ import type { Property, PropertyValue } from './front-matter'
 import { isSafeLinkTarget } from './link-safety'
 import { parseLinkedSyntax } from './linked-syntax'
 
-// The only module that reads YAML. `front-matter.ts` loads it when a document
-// with front matter needs it, so the `yaml` package stays out of the core chunk.
+// The only module that reads YAML; `front-matter.ts` loads it on demand, keeping the `yaml` package out of the core chunk.
 
 const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/
 const dateTime =
@@ -57,11 +56,9 @@ function textValue(text: string, wikiLinks: boolean): PropertyValue {
   return { kind: 'text', text }
 }
 
-// Deep or cyclic aliases show as their source rather than being followed.
 const deepest = 8
 
-// Aliases can multiply: a few hundred bytes of chained aliases expand to
-// millions of values. Past this many values the block shows as source.
+// Aliases can multiply: a few hundred bytes of chained aliases expand to millions of values, so past this many the block shows as source.
 const valueBudget = 5000
 
 class TooLarge extends Error {}
@@ -70,7 +67,6 @@ interface Reading {
   document: Document
   body: string
   wikiLinks: boolean
-  /** Values still allowed. */
   left: number
 }
 
@@ -119,8 +115,6 @@ function propertyValue(
   return source()
 }
 
-/** The properties a YAML body holds, in their written order, or undefined when the YAML can't be
- *  read as a mapping or is too large to show. */
 export function readProperties(
   body: string,
   wikiLinks: boolean,

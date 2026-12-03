@@ -1,4 +1,3 @@
-// The common grammars bundled with lowlight; values use their canonical names.
 export const codeLanguages: [string, string][] = [
   ['arduino', 'Arduino'],
   ['bash', 'Bash'],

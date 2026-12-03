@@ -2,7 +2,6 @@ import { type SourceNode } from './preserve-types'
 import { signature } from './preserve-shape'
 import { PreservationRefusal } from './preserve-error'
 
-// The pipes GFM splits a row at; an escaped pipe does not split it.
 export function rowPipes(row: string): {
   opening: boolean
   closing: number | undefined
@@ -23,9 +22,7 @@ export function rowPipes(row: string): {
   }
 }
 
-// A source row may stop before the header's last cell; the editor holds the
-// rest as empty cells, which stay unwritten until one of them gains content.
-// Then the new cells follow the row's own source, before its closing pipe.
+// A source row may stop before the header's last cell; the editor's empty cells stay unwritten until one gains content, then follow the row's own source, before its closing pipe.
 export function retainShortRow(
   before: SourceNode,
   after: SourceNode,
@@ -56,8 +53,6 @@ export function retainShortRow(
   if (!kept.opening && !after.children![0]!.children?.length)
     output = `|${output ? ' ' : ''}${output.trimStart()}`
   for (let cell = kept.cells; cell < count; cell++) output += ' |'
-  // A cell that matches one of the row's own, such as one moved there, keeps
-  // that cell's authored text.
   const contentOf = (cell: SourceNode) => [
     cell.children![0]!.position!.start.offset!,
     cell.children!.at(-1)!.position!.end.offset!,

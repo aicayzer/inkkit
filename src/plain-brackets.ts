@@ -2,13 +2,8 @@ import type { Nodes } from 'mdast'
 import type { Node as ProseNode } from '@milkdown/kit/prose/model'
 import { normaliseLabel, referenceDefinitions } from './references'
 
-// The writer escapes every `[` in text, because a pair of brackets can turn
-// into a link, a definition, a footnote, a task box or a callout. Most
-// brackets in a note, such as `[S1]` or `[review: added]`, are only text, and
-// read back as text unescaped, so they are written as they were authored.
+// The writer escapes every `[`, since a pair can become a link, definition, footnote, task box or callout; brackets that read back as text, such as `[S1]`, keep their authored form.
 
-// What the writer wrote for one character: an escape, a character reference
-// or the character itself.
 const pieces = /\\[\s\S]|&#[xX][\da-fA-F]+;|&#\d+;|[\s\S]/g
 
 function decoded(piece: string): string {
@@ -22,11 +17,7 @@ function decoded(piece: string): string {
   return piece
 }
 
-// Blocks kept as source can hold a definition too, which still gives its label
-// a meaning when the document is read again. Their text is scanned for a
-// label after any quote marker, list marker or indent; a line that might be a
-// definition counts as one, because an escape that is not needed costs less
-// than a link that forms.
+// A line that might be a definition counts as one: an unneeded escape costs less than a link that forms.
 const containerPrefix =
   /^(?:[ \t]*(?:>|(?:[-+*]|\d{1,9}[.)])(?=[ \t]|$)))*[ \t]*/
 const definitionLabel = /^\[((?:[^[\]\\]|\\[\s\S])+)\]:/gm
@@ -41,9 +32,6 @@ function addLiteralLabels(text: string, into: Set<string>) {
     into.add(normaliseLabel(match[1]!))
 }
 
-// The definitions that can give a label a meaning: those in the tree being
-// written and those in the document being saved, which a block written alone
-// does not hold. Each is read once something needs it.
 let tree: Nodes | undefined
 let treeLabels: Set<string> | undefined
 let saved: ProseNode | undefined
@@ -76,7 +64,6 @@ function defined(label: string): boolean {
   return savedLabels.has(key)
 }
 
-/** Runs `write` for a tree, whose definitions then count. */
 export function writingTree<T>(root: Nodes, write: () => T): T {
   const outer = [tree, treeLabels] as const
   tree = root
@@ -88,10 +75,6 @@ export function writingTree<T>(root: Nodes, write: () => T): T {
   }
 }
 
-/**
- * Runs `write` for the document being saved, whose definitions count in
- * every block written inside it.
- */
 export function savingDocument<T>(doc: ProseNode, write: () => T): T {
   if (saved === doc) return write()
   const outer = [saved, savedLabels] as const
@@ -104,14 +87,7 @@ export function savingDocument<T>(doc: ProseNode, write: () => T): T {
   }
 }
 
-/**
- * `written`, the text of `value` as the writer wrote it, with the `[` it
- * escaped left plain where its pair of brackets reads as text. A pair stays
- * escaped when it holds a footnote (`[^x]`), a callout marker (`[!x]`) or a
- * task box at the start of the text, when `(` or `:` follows it, which makes a
- * link or a definition, when another bracket touches it, which can make a
- * wiki link or a reference, or when a definition has its label.
- */
+/** A pair stays escaped when it holds a footnote, callout marker or leading task box, when `(` or `:` follows, when another bracket touches it, or when a definition has its label. */
 export function plainBrackets(
   written: string,
   value: string,

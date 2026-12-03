@@ -23,8 +23,6 @@ import {
 
 type Grid = { cells: Fragment[][]; width: number; alignment?: string[] }
 
-/** Pastes a spreadsheet at the selection, or at `at` for a drop, which
- *  always lands outside a table. */
 export function pasteSpreadsheet(
   ctx: Ctx,
   input: PasteInput,
@@ -82,7 +80,6 @@ export function pasteSpreadsheet(
     for (const span of literalCommentSpans(input.html)) {
       if (span.start > cursor)
         children.push(schema.text(input.html.slice(cursor, span.start)))
-      // A page does not show its HTML comments, so they are left out.
       if (span.syntax !== 'html')
         children.push(
           schema.nodes.comment_inline!.create(
@@ -94,7 +91,6 @@ export function pasteSpreadsheet(
     }
     if (cursor < input.html.length)
       children.push(schema.text(input.html.slice(cursor)))
-    // The source is kept only where it reads back as one literal block.
     const content = importableSlice(
       ctx,
       new Slice(
@@ -104,7 +100,6 @@ export function pasteSpreadsheet(
       ),
     ).content
     const selection = view.state.selection
-    // A drop puts the caret after the dropped block, as other drops do.
     const tr = at
       ? caretAfterInsertion(
           view.state.tr.replaceWith(at.from, at.to, content),
@@ -245,7 +240,6 @@ function reject(): never {
   )
 }
 
-// Outside a table, a tab alone is not evidence of spreadsheet cells.
 function looksLikeGrid(input: string): boolean {
   const rows = input.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n')
   if (rows.length < 2) return false

@@ -10,8 +10,7 @@ interface Anchor {
   a: number
 }
 
-// Unchanged blocks are anchored first, so a long document with many scattered
-// edits is matched as many short gaps rather than one wide span.
+// Anchoring unchanged blocks first matches many scattered edits as short gaps, not one wide span.
 export function correspondence(
   before: string[],
   after: string[],
@@ -50,9 +49,7 @@ export function tooManyBlocks(): PreservationRefusal {
   )
 }
 
-// Blocks that occur exactly once on each side, in the longest subsequence whose
-// order the two sides share. A repeated block is never an anchor: which copy it
-// belongs to is not known until its neighbours are placed.
+// A repeated block is never an anchor: its copy is unknown until neighbours are placed.
 function uniqueAnchors(
   before: string[],
   after: string[],
@@ -74,7 +71,7 @@ function uniqueAnchors(
     if (match != null && match >= 0 && afterAt.get(after[i]!) === i)
       pairs.push({ b: match, a: i })
   }
-  // Patience sorting: tails[k] ends the best increasing subsequence of length k + 1.
+  // Patience sorting.
   const tails: number[] = []
   const previous: number[] = new Array(pairs.length)
   for (const [index, pair] of pairs.entries()) {
@@ -97,9 +94,7 @@ function uniqueAnchors(
   return anchors.reverse()
 }
 
-// Replacing a block costs more than inserting or deleting one, so an unchanged
-// block keeps its own copy rather than pairing with a deleted neighbour, and
-// less than both, so an edited block still keeps its surrounding whitespace.
+// Replacement costs more than insert or delete, so an unchanged block keeps its own copy, and less than both, so an edited block keeps its whitespace.
 const INDEL = 2
 
 const REPLACE = 3
@@ -145,10 +140,7 @@ function align(
                 )
       }
     }
-    // A path that leaves the band takes at least width + 1 insertions or
-    // deletions away from the diagonal and width + 1 - offset back to its end,
-    // so a path inside the band that costs no more is optimal. Widen only when
-    // needed, charging every attempt to the same work budget.
+    // A path leaving the band costs at least width + 1 insertions or deletions each way, so a path inside the band costing no more is optimal.
     if (
       width < Math.max(rows, columns) - 1 &&
       get(rows - 1, columns - 1) > INDEL * (2 * (width + 1) - offset)
@@ -186,10 +178,7 @@ function align(
   }
 }
 
-// Between unchanged blocks, edit distance prices every replacement alike, so
-// it cannot tell which original an edited block came from. Pair each with the
-// original it most resembles, keeping their order: typing in a block then keeps
-// its own source even when a neighbour was inserted or deleted beside it.
+// Edit distance prices every replacement alike, so pair each block with the original it most resembles, in order, so typing keeps its own source when a neighbour was inserted or deleted.
 export function pairSimilar(
   before: string[],
   after: string[],
@@ -203,11 +192,8 @@ export function pairSimilar(
   const removed = bEnd - b
   const added = aEnd - a
   if (!removed || !added || (removed === 1 && added === 1)) return
-  // Resemblance decides; among equally resembling pairings, more pairs keep
-  // more replaced blocks in place with their surrounding whitespace.
   const bonus = 1 / (Math.min(removed, added) + 1)
-  // This is a refinement with its own budget of characters compared. When it
-  // runs out, the alignment's pairing stands rather than the edit failing.
+  // A refinement with its own budget; when it runs out the alignment's pairing stands rather than the edit failing.
   if (removed * added > work.similarity) return
   const weights = new Float64Array(removed * added)
   for (let x = 0; x < removed; x++)
@@ -240,7 +226,6 @@ export function pairSimilar(
   }
 }
 
-// Characters an edit left in place at the start and end of a block.
 function similarity(left: string, right: string): number {
   const { prefix, suffix } = matchingTextEdges(left, right)
   return prefix + suffix

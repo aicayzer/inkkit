@@ -21,18 +21,12 @@ import type { Root, RootContent } from 'mdast'
 import { literalCommentSpans } from './comments'
 import { MarkdownParseRefusal } from './preserve-error'
 
-/**
- * Milkdown's parser state, except that it throws where Milkdown would drop content. Milkdown
- * catches the failure to build a node (`createNodeInParserFail`), logs it and carries on without
- * the node and everything inside it, so the document it returns can silently lack part of its
- * source.
- */
+/** Throws where Milkdown would drop content: Milkdown catches the node build failure (`createNodeInParserFail`), logs it and drops the node and its contents silently. */
 class CheckedParserState extends ParserState {
   constructor(schema: Schema) {
     super(schema)
     const closeNode = this.closeNode
     const addNode = this.addNode
-    // Marks never stop a node being built, so building it without them is the same test.
     const unbuildable = (
       type: NodeType,
       attrs?: Attrs,
@@ -62,28 +56,21 @@ class CheckedParserState extends ParserState {
   }
 }
 
-/** The document, or undefined when Milkdown cannot build all of it. */
 function build(schema: Schema, tree: MarkdownNode): ProseNode | undefined {
   // A fresh state each time: one that throws part way keeps its open nodes.
   try {
     return new CheckedParserState(schema).next(tree).toDoc()
   } catch {
-    // Also an unmatched node type (`parserMatchError`) or a document that cannot be built.
     return undefined
   }
 }
 
-/**
- * Parses Markdown as Milkdown does, but never returns a document that lacks part of its source.
- * A top-level block that cannot be built is kept as its literal source, as unsupported syntax is,
- * so the rest of the document stays editable; when that is not enough, it throws `preservation`.
- */
+/** A top-level block that cannot be built is kept as literal source; when that is not enough it throws `preservation`. */
 export function parseMarkdown(
   schema: Schema,
   remark: RemarkParser,
   markdown: string,
-  // Preservation already ran the dialect transforms. Reuse that work without
-  // bypassing the checked builder and literal fallback below.
+  // Preservation already ran the dialect transforms; reuse that work without bypassing the checked builder and literal fallback below.
   parsedTree?: Root,
 ): ProseNode {
   const tree =
@@ -111,7 +98,6 @@ export function parseMarkdown(
   throw new MarkdownParseRefusal()
 }
 
-/** Replaces Milkdown's parser with `parseMarkdown`, for every caller of `parserCtx`. */
 export const checkedParser: MilkdownPlugin = (ctx) => async () => {
   await ctx.wait(ParserReady)
   const schema = ctx.get(schemaCtx)

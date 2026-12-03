@@ -9,10 +9,7 @@ import { linkForm } from './link-form'
 import { type SourceNode } from './preserve-types'
 import { lf, form } from './preserve-shape'
 
-/**
- * Characters preservation has parsed and written. A test reads it to tell an
- * edit validated where it happened from one that read the whole document.
- */
+/** A test reads it to tell an edit validated where it happened from one that read the whole document. */
 export const preservationWork = { characters: 0 }
 
 export function parseDoc(ctx: Ctx, text: string): ProseNode {
@@ -20,8 +17,6 @@ export function parseDoc(ctx: Ctx, text: string): ProseNode {
   return ctx.get(parserCtx)(text)
 }
 
-// The tree of `text`, with each link's form in its data as the transformed
-// tree has it, so comparing two trees compares how their links were written.
 export function parseTree(ctx: Ctx, text: string): Root {
   preservationWork.characters += text.length
   const tree = ctx.get(remarkCtx).parse(text) as Root
@@ -46,15 +41,12 @@ export function write(ctx: Ctx, doc: ProseNode): string {
 }
 
 export function blockForm(ctx: Ctx, node: ProseNode): string {
-  // An empty document is empty Markdown, but an empty block inside a document
-  // is authored spacing and must remain a real block when read again.
+  // An empty block inside a document is authored spacing and must remain a real block when read again.
   if (node.type.name === 'paragraph' && node.content.size === 0) return '<br />'
   const text = form(
     write(ctx, node.type.schema.topNodeType.create(null, [node])),
   )
-  // A literal block's text is its source, so a line ending at its end is part
-  // of what it holds, though the writer drops it and it cannot be read back.
-  // Keeping it in the form shows the edit that added it.
+  // A literal block's text is its source, so a line ending at its end is part of what it holds, though the writer drops it.
   let endings = ''
   const literal = (child: ProseNode) => {
     if (child.type.name === 'literal_markdown')
@@ -68,11 +60,7 @@ export function blockForm(ctx: Ctx, node: ProseNode): string {
   return text + endings
 }
 
-/**
- * When enabled, every save that did not take the whole-document path is saved
- * through it as well, and each difference in bytes or refusal is recorded.
- * The test suite enables it, so every test also compares the two paths.
- */
+/** The test suite enables it, so every test also compares the two paths. */
 export const crossCheck = {
   enabled: false,
   compared: 0,

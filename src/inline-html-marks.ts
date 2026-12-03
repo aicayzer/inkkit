@@ -7,7 +7,6 @@ import type { Html, Nodes, Parent, PhrasingContent, Root } from 'mdast'
 import type { Handle } from 'mdast-util-to-markdown'
 import type { Processor } from 'unified'
 
-/** The mdast node types for the marks that Markdown writes as HTML tags. */
 export type HTMLMarkType = 'underline' | 'superscript' | 'subscript'
 
 interface HTMLMark extends Parent {
@@ -41,13 +40,11 @@ const typeOf: Record<string, HTMLMarkType> = {
 
 export const htmlMarkTypes: ReadonlySet<string> = new Set(Object.keys(tagOf))
 
-// The editor cannot hold the same mark twice over one character, and a
-// superscript cannot also be a subscript.
+// The editor cannot hold the same mark twice over one character, and a superscript cannot also be a subscript.
 const group = (type: HTMLMarkType) =>
   type === 'underline' ? 'underline' : 'script'
 
-// Inline content that can hold the tags as phrasing HTML. HTML elsewhere is
-// an HTML block, which is never paired.
+// HTML elsewhere is an HTML block, which is never paired.
 const phrasingParents = new Set([
   'paragraph',
   'heading',
@@ -64,8 +61,6 @@ const phrasingParents = new Set([
 const opening = /^<(u|sup|sub)>$/
 const closing = /^<\/(u|sup|sub)>$/
 
-// Whether the content holds text that is not whitespace, or a node such as an
-// image, so the mark has something to cover once spaces move out of it.
 function holdsContent(nodes: readonly PhrasingContent[]): boolean {
   return nodes.some((node) =>
     node.type === 'text' || node.type === 'inlineCode'
@@ -76,12 +71,7 @@ function holdsContent(nodes: readonly PhrasingContent[]): boolean {
   )
 }
 
-/**
- * The children with each exact `<u>`, `<sup>` and `<sub>` tag pair made a
- * mark node, or undefined when a tag in them cannot pair: a tag without its
- * partner, tags that cross, a pair with nothing inside, or one inside a mark
- * of its own group. Those keep every tag as HTML, so the block stays literal.
- */
+/** Unpairable tags (no partner, crossing, empty, or inside a mark of their group) stay HTML, so the block stays literal. */
 function paired(
   children: readonly PhrasingContent[],
   open: ReadonlySet<string>,
@@ -118,9 +108,7 @@ function paired(
     const inside = result.splice(top.at)
     inside.shift()
     if (!holdsContent(inside)) return undefined
-    // The spaces before a closing tag on its own line are not content of the
-    // mark. Without them the mark ends at the line break, as it does when the
-    // tag is not indented, and the edit is refused the same way.
+    // Spaces before a closing tag on its own line are not content; without them the mark ends at the line break, as with an unindented tag.
     const last = inside.at(-1)
     if (last?.type === 'text' && /\n[ \t]+$/.test(last.value))
       inside[inside.length - 1] = {
@@ -141,12 +129,7 @@ function paired(
   return tags ? result : [...children]
 }
 
-/**
- * Pairs the HTML tags that write underline, superscript and subscript into
- * their own nodes, as the reader builds the tree. Every reader of the
- * dialect, including preservation's, then sees the same marks, and the
- * literal check finds HTML only where a tag stays unpaired.
- */
+/** Pairing here gives every reader of the dialect, including preservation's, the same marks. */
 export function pairHTMLMarks(tree: Root): undefined {
   const visit = (node: Nodes, open: ReadonlySet<string>) => {
     if (!('children' in node)) return
@@ -205,7 +188,6 @@ const remarkHTMLMarksPlugin = $remark('inkkitHTMLMarks', () => remarkHTMLMarks)
 function markSchema(type: HTMLMarkType, name: string) {
   const tag = tagOf[type]
   return $markSchema(name, () => ({
-    // Outside the other marks, which read the same either way round.
     priority: 40,
     ...(type === 'underline' ? {} : { excludes: 'superscript subscript' }),
     parseDOM: [
@@ -252,8 +234,6 @@ export const toggleSubscriptCommand = $command(
   (ctx) => () => toggleMark(subscriptSchema.type(ctx)),
 )
 
-// Typing the closing tag formats the text since the opening one, when the
-// dialect reads the typed source as exactly that pair.
 function tagInputRule(type: HTMLMarkType, schema: typeof underlineSchema) {
   const tag = tagOf[type]
   return $inputRule((ctx) => {
@@ -261,8 +241,7 @@ function tagInputRule(type: HTMLMarkType, schema: typeof underlineSchema) {
     return new InputRule(pattern, (state, match, start, end) => {
       const markType = schema.type(ctx)
       const $from = state.selection.$from
-      // An existing mark of this group, or code, would not reopen as the
-      // tags typed.
+      // An existing mark of this group, or code, would not reopen as the tags typed.
       if (
         $from
           .marks()
@@ -285,8 +264,6 @@ function tagInputRule(type: HTMLMarkType, schema: typeof underlineSchema) {
       }
       walk(tree)
       if (!valid) return null
-      // The document holds the typed text up to the final `>`, which the
-      // rule takes in place of inserting it.
       const textStart = start + tag.length + 2
       const textEnd = textStart + match[1]!.length
       return state.tr

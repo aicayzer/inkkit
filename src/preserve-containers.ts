@@ -12,13 +12,9 @@ import {
 } from './preserve-list'
 import { type retainSource } from './preserve-retain'
 
-// How often a child may occur in an original and still place a part in it.
 const RARE = 4
 
-// Ending a list or quote in the middle splits it, and each part holds a run of
-// the original's children. The run of a candidate that a part matches best
-// stands in for the original, so the children the edit did not reach keep
-// their source.
+// Ending a list or quote in the middle splits it; the best-matching original run stands in, so children the edit did not reach keep their source.
 
 function splitPart(
   candidates: readonly SourceNode[],
@@ -39,8 +35,6 @@ function splitPart(
     return value
   }
   const wanted = after.children.map(id)
-  // The placements with the best score; more than one is a tie.
-  // `from` is where the part's first child falls in the run.
   let best: Array<{ node: SourceNode; run: SourceNode[]; from: number }> = []
   let score = 0
   for (const node of candidates) {
@@ -59,10 +53,7 @@ function splitPart(
       if (at) at.push(index)
       else positions.set(key, [index])
     })
-    // Each child found only a few times in the original suggests where the
-    // part starts in it. A part can also run past either end of the original
-    // by children it does not hold, such as an item added at its end.
-    // Children another part already kept are not this part's.
+    // A part can run past either end of the original, such as an item added at its end.
     const votes = new Map<number, number>()
     wanted.forEach((key, index) => {
       const at = positions.get(key) ?? []
@@ -81,8 +72,6 @@ function splitPart(
       ...(lead < 0 ? [] : [-lead, have.length - wanted.length + trail]),
     ])
     for (const from of offsets) {
-      // Children another part kept can end the run, as edits do; one kept
-      // inside it places the part elsewhere.
       let first = Math.max(0, from)
       let last = Math.min(have.length, from + wanted.length)
       while (first < last && taken.has(children[first]!)) first++
@@ -99,8 +88,7 @@ function splitPart(
     }
   }
   if (!best.length) return undefined
-  // Tied placements that would give the part different source leave which
-  // copy it is unknown, so it is written afresh.
+  // Tied placements giving different source leave the copy unknown, so the part is written afresh.
   const spelling = (placement: (typeof best)[number]) =>
     JSON.stringify(
       wanted.map((_, index) => {
@@ -122,7 +110,6 @@ function splitPart(
     position: { start: { offset: start }, end: { offset: end } },
   }
   if (part.type === 'blockquote') {
-    // The part opens at the quote's marker on the line of its first child.
     const opening = original.position!.start.offset!
     const column = opening - (source.lastIndexOf('\n', opening - 1) + 1)
     const marker = source.lastIndexOf('\n', start - 1) + 1 + column
@@ -139,14 +126,11 @@ function splitPart(
           ),
         ),
     )
-    // The number the part's first item was written with is where it starts.
     if (part.ordered) part.start = Number(/^\d+/.exec(source.slice(start))![0])
   }
   return part
 }
 
-// The source of a part split from an original, from the offset it starts at
-// in the source.
 export function retainSplit(
   retain: typeof retainSource,
   candidates: readonly SourceNode[],
@@ -154,7 +138,6 @@ export function retainSplit(
   source: string,
   canonical: string,
   lineEnding: string,
-  // Children of originals that other parts kept, which this part takes too.
   taken: Set<SourceNode>,
 ): { from: number; text: string } | undefined {
   const part = splitPart(candidates, after, source, taken)
@@ -166,10 +149,7 @@ export function retainSplit(
   }
 }
 
-// The source of a block that an edit lifted out of a list item or quote in
-// `blocks`, which keeps the way it was written. Only a block that reads the
-// same as exactly one of theirs is taken, since two would leave it unknown which
-// one it was.
+// Only a block that reads the same as exactly one of theirs is taken; two would leave it unknown which.
 export function liftedSource(
   blocks: readonly SourceNode[],
   after: SourceNode,
@@ -203,8 +183,6 @@ export function liftedSource(
   return regutter(source.slice(start, end), ['', gutterAt(source, start)])
 }
 
-// The items, in the order a list's children read, that sit one after the
-// other in the source and open as those children do.
 function strayRun(
   strays: readonly SourceNode[],
   wanted: readonly SourceNode[],
@@ -233,11 +211,6 @@ function strayRun(
   return []
 }
 
-// Children written afresh between authored ones, each read against the
-// original it continues: a list or quote split from an original keeps that
-// run of its children, and an item that keeps its first line is the original
-// item. An item that does not still keeps the lists and quotes split into it.
-// Undefined when no child continues an original.
 export function retainParts(
   retain: typeof retainSource,
   marker: string | undefined,
@@ -251,7 +224,6 @@ export function retainParts(
   previous?: Neighbour,
   next?: Neighbour,
   gutters?: Gutters,
-  // Whether `to` is where more of its line follows.
   open = false,
   inherited?: string,
 ): string | undefined {
@@ -260,8 +232,7 @@ export function retainParts(
     item.children?.length
       ? matchShape(item) + signature(item.children[0]!)
       : undefined
-  // The items the originals hold, those in sublists after those at the level
-  // of the edit, so an item moved a level in either direction is found.
+  // Sublist items are included so an item moved a level in either direction is found.
   const items = new Map<string, SourceNode[]>()
   for (let row = before; row.length;) {
     const deeper: SourceNode[] = []
@@ -278,8 +249,7 @@ export function retainParts(
     }
     row = deeper
   }
-  // An item moved into a list of the other kind, bullets or numbers, is
-  // written afresh, since its marker would change the width of its lines.
+  // An item moved into a list of the other kind is written afresh, since its marker would change line widths.
   const isNumbered = (item: SourceNode) =>
     /[.)]/.test(itemMarker(item, source) ?? '')
   const originals = after.map((child) => {
@@ -292,8 +262,6 @@ export function retainParts(
       : original
   })
   const ownLevel = new Set(before)
-  // Items no child continues, which an edit can have moved into one: an item
-  // sunk below its sibling, or a sibling an item took along as its sublist.
   const strays = [...items.values()]
     .flat()
     .sort(
@@ -312,19 +280,15 @@ export function retainParts(
         lineEnding,
         taken,
       )
-      // A list's range can take in the blank line its container gave it,
-      // which the part, ending at its last child, does not hold.
+      // A list's range can take in the blank line its container gave it, which the part does not hold.
       if (part)
         return (
           part.text +
           canonical.slice(child.children!.at(-1)!.position!.end.offset, end)
         )
-      // A list joined from originals keeps the items it took from them, under
-      // the marker of the first.
       const lists = before.filter(
         (node) => node.type === 'list' && node.ordered === child.ordered,
       )
-      // A list made of items from other levels keeps their source.
       if (child.type === 'list' && !lists.length) {
         const run = strayRun(strays, child.children!, source, opening)
         if (!run.length) return undefined
@@ -432,8 +396,6 @@ export function retainParts(
       )
     )
       piece = undefined
-    // An item that came from another level of an ordered list is numbered
-    // after the item before it.
     const number = /^\d+/.exec(piece ?? '')?.[0]
     if (
       piece &&

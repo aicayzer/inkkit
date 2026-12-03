@@ -25,7 +25,6 @@ import {
   literalForms,
 } from './preserve-shape'
 
-// A loaded source owns its parse trees, authored blocks and canonical-form caches.
 export class LoadedSource {
   readonly processor
   private readonly rawTree: Root
@@ -36,11 +35,9 @@ export class LoadedSource {
   readonly originalForms = new Set<string>()
   readonly blockForms: string[] = []
   private readonly forms = new WeakMap<ProseNode, string>()
-  // Canonical literal forms are resolved once for each authored block.
   private readonly nestedLiterals = new Set<string>()
   private readonly literalsRead = new WeakSet<Block>()
-  // Undefined when a definition sits inside another block, where appending
-  // the top-level ones would not reproduce the document.
+  // Undefined when a definition sits inside another block, where appending top-level ones would not reproduce the document.
   readonly definitionSources?: Array<{ label: string; text: string }>
 
   constructor(
@@ -109,8 +106,6 @@ export class LoadedSource {
               ? blockForm(ctx, parsed.firstChild!)
               : form(write(ctx, parsed)),
           )
-        // The editor shows the baseline, so its blocks are these nodes until
-        // an edit replaces them, and their forms need not be written again.
         if (own) this.forms.set(this.baseline.child(index), blockText)
         const ast = (positions.get(
           `${node.position?.start.offset}:${node.position?.end.offset}`,
@@ -151,8 +146,7 @@ export class LoadedSource {
             node.position!.start.offset! + offset,
             node.position!.end.offset! + offset,
           )
-          // Inline references depend on the footnote label, not its body.
-          // Validate the reference without reparsing that body on every key.
+          // Inline references depend on the footnote label, not its body, so a key does not reparse the body.
           const label = /^\[((?:\\[\s\S]|[^\\\]])*)\]:/.exec(raw)![1]!
           return node.type === 'footnoteDefinition'
             ? { label: definitionLabel(label), text: `[${label}]: x` }
@@ -167,10 +161,7 @@ export class LoadedSource {
     }
   }
 
-  // Paragraphs and headings separated by blank lines have no state outside
-  // their neighbours. Everything that can define or consume distant syntax
-  // stays on the full parser path. The changed run is parsed by that same
-  // parser, including its neighbours, before any old nodes are reused.
+  // Anything that can define or consume distant syntax stays on the full parser path; the changed run, with its neighbours, is parsed by that parser before old nodes are reused.
   private readEditedSource(
     source: string,
   ): { raw: Root; tree: Root; doc: ProseNode } | undefined {
@@ -294,8 +285,6 @@ export class LoadedSource {
     )
   }
 
-  // Gives each literal block inside `block` the canonical form it has in the
-  // block's own canonical Markdown, found at the same place in its tree.
   private readNestedLiterals(block: Block): void {
     if (!this.nestedLiterals.size || this.literalsRead.has(block)) return
     this.literalsRead.add(block)
@@ -327,8 +316,6 @@ export class LoadedSource {
     pair(block.ast, tree.children[0] as unknown as SourceNode)
   }
 
-  // The original blocks between those paired around a current block, which
-  // an edit could have split it from or joined into it.
   around(positions: Array<number | undefined>, index: number): Block[] {
     let low = index - 1,
       high = index + 1
@@ -341,7 +328,6 @@ export class LoadedSource {
     return this.blocks.slice(from, to! + 1)
   }
 
-  // A new list or quote split from one between the blocks paired around it.
   retainPart(
     positions: Array<number | undefined>,
     index: number,
@@ -367,8 +353,6 @@ export class LoadedSource {
     return (/^[ \t]*$/.test(indent) ? indent : '') + part.text
   }
 
-  // A block lifted out of a list item or quote, between the blocks paired
-  // around it, keeps the source it was written in.
   retainLifted(
     positions: Array<number | undefined>,
     index: number,

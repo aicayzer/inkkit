@@ -12,9 +12,7 @@ export interface SourceProvenance {
   readonly to: number
 }
 
-// Keep transient trailing Markdown breaks in the editing document and history,
-// but do not ask preservation to save a boundary CommonMark cannot reopen.
-// Unchanged subtrees retain their identity and are visited only once.
+// Transient trailing breaks stay in the editing document and history, but preservation is not asked to save a boundary CommonMark cannot reopen.
 const completedLines = new WeakMap<ProseNode, ProseNode>()
 function completedSource(node: ProseNode): ProseNode {
   const cached = completedLines.get(node)
@@ -46,11 +44,7 @@ function completedSource(node: ProseNode): ProseNode {
   return result
 }
 
-// The paragraph or heading without the spaces and tabs that end its text, and
-// the pending breaks among them. Markdown trims them, so saving them takes
-// `&#x20;`, which other apps show as text. A block whose text is only spaces
-// keeps them. So do spaces after a soft break: without them the block would
-// end in a line ending, which Markdown drops.
+// Markdown trims trailing spaces and tabs, so saving them takes `&#x20;`, which other apps show as text. A block of only spaces keeps them, and so do spaces after a soft break, or the block would end in a line ending Markdown drops.
 function withoutEndBlanks(node: ProseNode): ProseNode {
   if (node.type.name !== 'paragraph' && node.type.name !== 'heading')
     return node
@@ -69,28 +63,19 @@ function withoutEndBlanks(node: ProseNode): ProseNode {
       end -= child.nodeSize - kept
       if (!kept) continue
     }
-    // Without spaces, a pending break alone is `completedSource`'s to drop.
     return blanks ? node.copy(node.content.cut(0, end)) : node
   }
   return node
 }
 
 interface LoadedEnds {
-  /** Loaded paragraphs and headings that end in spaces, by type and text. */
   readonly spaced: Map<string, ProseNode[]>
   readonly results: WeakMap<ProseNode, ProseNode>
 }
 const loadedEnds = new WeakMap<ProseNode, LoadedEnds>()
 const endKey = (node: ProseNode) => `${node.type.name}\0${node.textContent}`
 
-/**
- * `doc` without the spaces and tabs at the end of each paragraph and heading
- * an edit reached. Typed text usually ends in a space: iOS predictive text adds
- * one after each word. A block that reads as one of `baseline`'s, as a block
- * the edit did not reach or one Undo restored does, keeps its own, so an
- * unedited document still saves its bytes. Unchanged subtrees keep their
- * identity and are visited once for each baseline.
- */
+/** Typed text usually ends in a space: iOS predictive text adds one after each word. A block that reads as one of `baseline`'s keeps its own, so an unedited document saves its bytes. */
 export function withoutTypedEndBlanks(
   doc: ProseNode,
   baseline: ProseNode,
@@ -170,12 +155,8 @@ export function editedPlainSource(previous: string, value: string): string {
   )
 }
 
-/**
- * `previous`, the document's own source, with `changes` applied. They are in the offsets of its
- * `\n` form, as the surface shows it, apart and in order. Each lands where it falls, so every line
- * ending that a change does not replace stays as it was, including the mixed endings of a document.
- * New line endings take the document's first.
- */
+/** Offsets are of the ` */
+/** ` form the surface shows; each change lands where it falls, so untouched line endings, including mixed ones, stay. New endings take the document's first. */
 export function changedSource(
   previous: string,
   changes: readonly SourceChange[],
@@ -186,7 +167,6 @@ export function changedSource(
   let cursor = 0
   let raw = 0
   let count = 0
-  // The raw offset of a normalized one, walking on from the last: offsets only increase.
   const rawAt = (normalized: number) => {
     while (raw < previous.length && count < normalized) {
       if (previous[raw] === '\r' && previous[raw + 1] === '\n') raw++

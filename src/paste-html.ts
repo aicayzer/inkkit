@@ -1,6 +1,4 @@
-// Elements the HTML paste path hands to ProseMirror's parser. Anything else
-// is kept as literal source, so a tag must be listed here or rewritten by
-// `normalizeClipboardHTML` to avoid becoming a raw-HTML block.
+// Anything not listed is kept as literal source, so a tag must be listed or rewritten by `normalizeClipboardHTML` to avoid becoming a raw-HTML block.
 const rich = new Set([
   'P',
   'H1',
@@ -43,14 +41,9 @@ const rich = new Set([
   'HEADER',
   'FOOTER',
 ])
-// Document furniture and form inputs hold no content of their own. A
-// template never keeps `head`, so it is not listed.
+// A template never keeps `head`, so it is not listed.
 const dropped = new Set(['STYLE', 'META', 'LINK', 'TITLE', 'SOURCE', 'INPUT'])
-// These keep their children and lose only the wrapper. Markdown has no
-// syntax for most of them. Underline, superscript and subscript are saved as
-// raw HTML tags, which CommonMark without raw HTML reads as text, so HTML
-// import keeps their text only. A footnote reference arrives as `sup` too,
-// once its metadata is removed, and also imports as its text.
+// Underline, superscript and subscript save as raw HTML, which CommonMark without raw HTML reads as text, so only their text is kept. A footnote reference arrives as `sup` and imports as text.
 const unwrapped = new Set([
   'U',
   'SUP',
@@ -79,14 +72,11 @@ export function isRichElement(element: Element): boolean {
   return rich.has(element.tagName)
 }
 
-/** Whether normalisation enters the element, so its content may be rewritten. */
 export function isRewrittenElement(element: Element): boolean {
   return rich.has(element.tagName) || handled.has(element.tagName)
 }
 
-// `white-space` and its longhand `white-space-collapse` keep source spaces with
-// these keywords. `pre-line` and `preserve-breaks` collapse spaces, so they are
-// collapsed here too.
+// `pre-line` and `preserve-breaks` collapse spaces, so they are collapsed here too.
 const keepingWhitespace = new Set([
   'pre',
   'pre-wrap',
@@ -95,12 +85,7 @@ const keepingWhitespace = new Set([
   'preserve-spaces',
 ])
 
-/**
- * Whether the element's own inline style makes a browser keep the whitespace
- * of its content, as copied editor code does with `white-space: pre`. The
- * declarations are parsed, so case, spacing, comments, quoted text and
- * `!important` do not matter. Style sheets are not consulted.
- */
+/** Style sheets are not consulted. */
 function keepsWhitespace(element: Element): boolean {
   return [
     ...inlineStyle(element, ['white-space', 'white-space-collapse']).values(),
@@ -109,12 +94,10 @@ function keepsWhitespace(element: Element): boolean {
   )
 }
 
-/** Whether the element's own inline style sets `display: none`. */
 export function displaysNone(element: Element): boolean {
   return inlineStyle(element, ['display']).get('display') === 'none'
 }
 
-/** The winning lowercase value of each named property in the inline style. */
 function inlineStyle(element: Element, names: string[]): Map<string, string> {
   const winning = new Map<string, { value: string; important: boolean }>()
   const style = element.getAttribute('style')
@@ -133,8 +116,6 @@ function inlineStyle(element: Element, names: string[]): Map<string, string> {
   return new Map([...winning].map(([name, { value }]) => [name, value]))
 }
 
-// Splits a style attribute at the semicolons that end declarations, ignoring
-// those inside comments, quoted strings and parentheses such as `url(...)`.
 function declarations(style: string): string[] {
   const result: string[] = []
   let current = ''
@@ -168,12 +149,7 @@ function declarations(style: string): string[] {
   return result
 }
 
-/**
- * WebKit writes a space beside an inline element to the clipboard as a
- * non-breaking space in a `span.Apple-converted-space`, to protect it from
- * the destination's whitespace collapse. Only such a span is converted back:
- * a non-breaking space anywhere else was authored.
- */
+/** WebKit writes a space beside an inline element as a non-breaking space in `span.Apple-converted-space`; only such a span is converted back, since other non-breaking spaces were authored. */
 export function restoreConvertedSpaces(root: ParentNode): void {
   for (const span of root.querySelectorAll('span.Apple-converted-space'))
     restoreConvertedSpace(span)
@@ -185,11 +161,7 @@ function restoreConvertedSpace(span: Element): void {
       (node as Text).data = (node as Text).data.replace(/\u00a0/g, ' ')
 }
 
-/**
- * Rewrites common web-page elements to ones the importer already understands.
- * Elements that will stay literal source are not entered, so their content is
- * preserved exactly.
- */
+/** Elements that stay literal source are not entered, so their content is preserved exactly. */
 export function normalizeClipboardHTML(root: Node): void {
   for (const node of [...root.childNodes]) {
     if (node.nodeType === Node.COMMENT_NODE) {
@@ -215,8 +187,7 @@ export function normalizeClipboardHTML(root: Node): void {
       element.replaceWith(...element.childNodes)
     } else if (tag === 'DT') {
       normalizeClipboardHTML(element)
-      // Markdown has no definition lists. A bold term over its definition
-      // keeps which text names the other.
+      // Markdown has no definition lists; a bold term over its definition keeps which text names the other.
       const term = element.ownerDocument.createElement('div')
       boldInto(term, [...element.childNodes])
       element.replaceWith(term)
@@ -237,8 +208,6 @@ export function normalizeClipboardHTML(root: Node): void {
   }
 }
 
-// A paragraph whose only content was a dropped element would otherwise import
-// as a blank paragraph.
 function removeEmptyParagraph(from: Element): void {
   let node: Element | null = from
   while (
@@ -277,8 +246,6 @@ const blocks = new Set([
   'HR',
 ])
 
-// Bolds the inline content of a term. Paragraphs, headings and divisions
-// inside it each become one bold paragraph; other blocks are kept as they are.
 function boldInto(target: Element, nodes: Node[]): void {
   const document = target.ownerDocument
   let run: Element | undefined
@@ -317,8 +284,7 @@ function isImage(node: Node): boolean {
   )
 }
 
-// GitHub, Notion and similar pages render a task as a checkbox leading its
-// list item, optionally inside a paragraph or label.
+// GitHub, Notion and similar pages render a task as a checkbox leading its list item.
 function leadingCheckbox(item: Element): Element | undefined {
   let node: Element = item
   for (;;) {
@@ -362,12 +328,7 @@ const inline = new Set([
 ])
 const space = /[ \t\r\n\f]+/g
 
-/**
- * Collapses source whitespace the way a browser renders it: runs become one
- * space, and none remains at the edges of a block or beside a line break.
- * `pre`, `code`, elements that stay literal source and elements whose style
- * keeps whitespace are not entered.
- */
+/** `pre`, `code`, literal source and elements whose style keeps whitespace are not entered. */
 export function collapseClipboardWhitespace(root: Node): void {
   hoistEdgeSpace(root)
   let trailing: Text | undefined
@@ -393,7 +354,6 @@ export function collapseClipboardWhitespace(root: Node): void {
     const element = node as Element
     const tag = element.tagName
     if (keepsWhitespace(element)) {
-      // Treated like `code` inside a line and like `pre` as a block.
       if (inline.has(tag) || tag === 'CODE' || tag === 'IMG') {
         trailing = undefined
         start = false
@@ -422,8 +382,7 @@ export function collapseClipboardWhitespace(root: Node): void {
   trim()
 }
 
-// Whitespace inside emphasis, links and similar wrappers cannot be written in
-// Markdown, so it moves outside them.
+// Whitespace inside emphasis, links and similar wrappers cannot be written in Markdown, so it moves outside.
 function hoistEdgeSpace(node: Node): void {
   for (const child of [...node.childNodes]) {
     if (child.nodeType !== Node.ELEMENT_NODE) continue

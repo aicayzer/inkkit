@@ -197,7 +197,6 @@ export function formattedRects(
     if (span.kind === 'embed' || span.kind === 'break') {
       const node = view.nodeDOM(span.start)
       if (node instanceof Element) {
-        // A standalone image's node is its full-width row; the card is what shows.
         const label = node.matches('.inkkit-callout')
           ? (node.querySelector(
               ':scope > .inkkit-callout-header > .inkkit-callout-title',
@@ -314,12 +313,7 @@ const splitsPair = (text: string, at: number) =>
   (text.charCodeAt(at) & 0xfc00) === 0xdc00 &&
   (text.charCodeAt(at - 1) & 0xfc00) === 0xd800
 
-/**
- * Narrows `[from, to)` to the stretch from the code point where `visible` first holds to
- * the one where it last does, so a caller tests each code point only inside it. `visible`
- * must hold for a span exactly when it holds for some part of it, which lets a bisection
- * replace a walk along the whole block. Returns undefined when nothing in the span is visible.
- */
+/** `visible` must hold for a span exactly when it holds for some part of it, which lets a bisection replace a walk along the whole block. */
 export function visibleStretch(
   text: string,
   from: number,

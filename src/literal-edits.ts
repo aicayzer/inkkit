@@ -21,9 +21,7 @@ import { literalSource } from './literals'
 
 const isLiteral = (node: ProseNode) => node.type.name === 'literal_markdown'
 
-// A literal block holds Markdown source, and a line ending at its end is not
-// something Markdown can hold there. Enter at its end therefore starts an
-// empty paragraph after it, as Enter does at the end of a paragraph.
+// A line ending at the end of a literal block is not something Markdown can hold there, so Enter starts an empty paragraph after it.
 export const literalEnter = $prose(() =>
   keymap({
     Enter: (state, dispatch) => {
@@ -39,9 +37,7 @@ export const literalEnter = $prose(() =>
   }),
 )
 
-// The literal blocks the edit from `before` to `after` changed. A literal
-// block an edit only meets, such as one before a new paragraph, is left as
-// it was loaded.
+// A literal block an edit only meets is left as loaded.
 function changedLiterals(
   before: ProseNode,
   after: ProseNode,
@@ -79,10 +75,7 @@ const definitionLabel = (label: string) =>
     ? '^' + normalizeIdentifier(label.slice(1))
     : normalizeIdentifier(label)
 
-// Reads Markdown as it reads in `doc`: after `prefix`, text before it that
-// changes how it reads, and with the definitions its labels can refer to,
-// which decide whether a reference resolves. Undefined when the text cannot
-// be read that way.
+// Undefined when the text cannot be read that way.
 function reader(ctx: Ctx, doc: ProseNode, prefix: string): Reader {
   const parse = ctx.get(parserCtx)
   const definitions: Array<{ label: string; text: string }> = []
@@ -93,7 +86,6 @@ function reader(ctx: Ctx, doc: ProseNode, prefix: string): Reader {
         text: serialize(ctx, doc.type.create(null, [node])).trim(),
       })
     else if (node.type.name === 'footnote_definition')
-      // Only its label decides how a reference to it reads.
       definitions.push({
         label: definitionLabel(`^${node.attrs.label}`),
         text: `[^${node.attrs.label}]: x`,
@@ -139,10 +131,7 @@ function reader(ctx: Ctx, doc: ProseNode, prefix: string): Reader {
   }
 }
 
-// Where the caret goes in `blocks` that replace a literal block, given the
-// literal text before and after it. Formatting can change the text, so the
-// caret is placed by the blocks and visible text the source before it reads
-// as. A caret on a line that is now blank goes to the start of the next block.
+// A caret on a line that is now blank goes to the start of the next block.
 function caretOffset(
   blocks: Fragment,
   head: string,
@@ -162,8 +151,7 @@ function caretOffset(
   for (let at = 0; at < index; at++) pos += blocks.child(at).nodeSize
   const block = blocks.child(index)
   if (!block.isTextblock) return undefined
-  // Reading drops the line ending and spaces that end the text before the
-  // caret, which the block still holds.
+  // Reading drops the line ending and spaces ending the text before the caret, which the block still holds.
   let remaining = fresh
     ? 0
     : typed.child(index).textContent.length +
@@ -179,21 +167,16 @@ function caretOffset(
   return pos + 1 + offset
 }
 
-// The blocks an edited literal block's text reads as, when that is no longer
-// the literal block itself: the text that made it literal was removed, or a
-// blank line now separates it into blocks. Undefined when it still reads as
-// one literal block, or when the blocks would not hold all of its text.
+// Undefined when it still reads as one literal block, or the blocks would not hold all its text.
 function reread(node: ProseNode, read: Reader): Fragment | undefined {
   const text = literalSource(node)
-  // A paragraph's text does not open with spaces or line endings, or end with
-  // line endings, so blocks read from such text would lose them.
+  // A paragraph's text does not open with spaces or line endings, so blocks read from such text would lose them.
   if (!text.trim() || /^\s/.test(text) || /[\r\n]$/.test(text)) return undefined
   const blocks = read(text)
   if (!blocks?.childCount) return undefined
   if (blocks.childCount === 1 && isLiteral(blocks.firstChild!)) return undefined
   let content = blocks.content
-  // Spaces at the end of a paragraph are text the person typed, such as the
-  // space before the next word.
+  // Spaces at the end of a paragraph are text the person typed, such as the space before the next word.
   const trailing = /[ \t]+$/.exec(text)?.[0]
   if (trailing) {
     const last = blocks.lastChild!
@@ -208,17 +191,10 @@ function reread(node: ProseNode, read: Reader): Fragment | undefined {
   return content
 }
 
-/**
- * Marks the transaction that reads literal blocks again. Set to `'skip'` on an
- * edit to apply it without that, when the edit with it would be refused.
- */
+/** Set to `'skip'` to apply an edit without this, when the edit with it would be refused. */
 export const literalRereadKey = new PluginKey('literalReread')
 
-// Reads an edited literal block again when its text no longer needs to be
-// literal, and replaces it with the blocks it reads as, in the same undo step
-// as the edit. Each block is read where it is in the note. Saving then keeps
-// the authored text of every other block, and what cannot be reopened as the
-// document is still refused.
+// Replaced in the same undo step as the edit, each block read where it is in the note.
 export const literalReread = $prose(
   (ctx) =>
     new Plugin({
@@ -239,8 +215,7 @@ export const literalReread = $prose(
           first != null &&
           isLiteral(first) &&
           /^(?:---|\+\+\+)[ \t]*\r?\n/.test(first.textContent)
-        // Text on the lines right after front matter, which is literal only
-        // because it follows it, is read after it.
+        // Text right after front matter is literal only because it follows it, so it is read after it.
         const second = before.doc.maybeChild(1)
         const tail =
           frontMatter &&
@@ -255,8 +230,7 @@ export const literalReread = $prose(
           (left, right) => right.pos - left.pos,
         )
         for (const { node, pos } of literals) {
-          // Front matter is read from the start of the file, and stays as
-          // written while a person edits it, its delimiters included.
+          // Front matter is read from the start of the file and stays as written while edited, delimiters included.
           if (pos === 0 && frontMatter) continue
           const $pos = after.doc.resolve(pos)
           const index = $pos.index()

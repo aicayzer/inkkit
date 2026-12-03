@@ -29,8 +29,7 @@ import { imageBlockSchema } from './image-blocks'
 import { defaultLabels } from './labels'
 import { cssUrl, iconUrl } from './icon-url'
 
-/** A width rides in the alt text, as `![a picture|400](images/….png)`. Other Markdown readers
- *  show the picture and keep the number without requiring a private extension. */
+/** A width rides in the alt text, as `![a picture|400](images/….png)`, which other readers show without a private extension. */
 export function splitAlt(alt: string): { alt: string; width: number | null } {
   const match = /^([\s\S]*)\|(\d{1,5})$/.exec(alt)
   if (!match) return { alt, width: null }
@@ -45,7 +44,6 @@ const minimumWidth = 48
 
 class ImageView implements NodeView {
   dom: HTMLElement
-  /** The card or picture, which a standalone image's block row holds. */
   private element: HTMLElement
   private image?: HTMLImageElement
   private handle?: HTMLElement
@@ -58,9 +56,7 @@ class ImageView implements NodeView {
   private resolution?: FileResolution
   private previewFailed = false
   private suspended = false
-  /** True while the card is itself the Open control (`activation: 'card'`). */
   private cardKeys = false
-  /** Present when the host sets `files`, which then shows every image. */
   private readonly runtime?: FileViewRuntime
 
   constructor(
@@ -149,7 +145,6 @@ class ImageView implements NodeView {
         this.resolution?.invalidate()
         return
       }
-      // A card whose preview failed has nothing to keep, and a new answer may load.
       if (this.previewFailed) this.resolution?.retry()
       else this.resolution?.refresh()
       return
@@ -216,7 +211,6 @@ class ImageView implements NodeView {
     return button
   }
 
-  /** An icon button for the card's corner. It has no text, so its name is its label. */
   private iconButton(
     name: string,
     icon: SVGElement | HTMLElement,
@@ -235,7 +229,6 @@ class ImageView implements NodeView {
     return button
   }
 
-  /** The card's actions, in the order a reader meets them: the host's, then Open. */
   private cornerActions(
     label: string,
     open: boolean,
@@ -299,9 +292,7 @@ class ImageView implements NodeView {
     this.runtime?.error?.(coded(error, 'file-unavailable'))
   }
 
-  /** Hands the request to the host's hook, which replaces the web view's own menu. A file card
-   *  uses `FileAdapter.contextMenu`; any other image selects itself and uses
-   *  `ImageAdapter.contextMenu`. */
+  /** A file card uses `FileAdapter.contextMenu`; any other image uses `ImageAdapter.contextMenu`. */
   private contextMenu = (event: MouseEvent): void => {
     const { host, runtime, adapter } = this
     if (
@@ -351,7 +342,6 @@ class ImageView implements NodeView {
       this.activate()
   }
 
-  /** Makes the whole card the one control that opens the file, in place of the arrow button. */
   private activateCard(label: string): void {
     const { element } = this
     element.setAttribute('role', 'button')
@@ -391,7 +381,6 @@ class ImageView implements NodeView {
       !!this.runtime?.adapter.open && !activation,
       actions,
     )
-    // The corner follows the name so that it ends the first row, before a status on its own line.
     if (corner) footer.append(corner)
     if (status) {
       const description = document.createElement('span')
@@ -409,9 +398,6 @@ class ImageView implements NodeView {
     this.element.append(footer)
   }
 
-  /** One quiet line for a file that is not shown yet: a symbol, the label and, when the host gave
-   *  the button a text and something for it to call, that button. The line itself is not a
-   *  control. */
   private placeholder(
     label: string,
     presentation: Extract<FilePresentation, { kind: 'file' }>,
@@ -513,8 +499,7 @@ class ImageView implements NodeView {
           true,
         )
       } else if (presentation.kind === 'image') {
-        // A picture that loads is drawn bare. Its name is the hover help and the group's
-        // accessible name; Open stays on `FileAdapter.contextMenu`.
+        // A loaded picture is drawn bare; Open stays on `FileAdapter.contextMenu`.
         this.element.title = label
         this.renderImage(presentation.url, label, width)
       } else if (
@@ -537,8 +522,7 @@ class ImageView implements NodeView {
         const pdf = document.createElement('iframe')
         pdf.title = label
         pdf.setAttribute('sandbox', '')
-        // WebKit's sandboxed PDF viewer cannot return keyboard focus to its parent.
-        // The Open control provides the keyboard path to the document.
+        // WebKit's sandboxed PDF viewer cannot return keyboard focus to its parent, so the Open control is the keyboard path.
         pdf.tabIndex = -1
         pdf.referrerPolicy = 'no-referrer'
         if (width != null) pdf.style.width = `${width}px`
@@ -586,8 +570,7 @@ class ImageView implements NodeView {
   private restoreHandleFocus(): void {
     if (!this.restoreResizeFocus || !this.handle) return
     this.restoreResizeFocus = false
-    // A file adapter may resolve the changed width asynchronously. Do not steal focus
-    // if the person has moved elsewhere while the loading card was visible.
+    // A file adapter may resolve the changed width asynchronously; do not steal focus if the person moved elsewhere meanwhile.
     if (this.canResize() && document.activeElement === document.body)
       this.handle.focus({ preventScroll: true })
   }
@@ -606,7 +589,6 @@ class ImageView implements NodeView {
     const preview = document.createElement('span')
     preview.className = 'inkkit-image-preview'
     preview.append(image)
-    // The grip sits on the whole card, so it centres on the picture and its name together.
     const handle = document.createElement('span')
     handle.className = 'inkkit-image-handle'
     handle.tabIndex = 0
@@ -774,8 +756,6 @@ function openArrow(): SVGElement {
   return icon
 }
 
-/** Decoration for a placeholder line, drawn in the label's secondary colour and hidden from assistive
- *  technology. */
 function fileSymbol(name: 'image' | 'file'): SVGElement {
   const icon = document.createElementNS(svg, 'svg')
   icon.setAttribute('viewBox', '0 0 16 16')

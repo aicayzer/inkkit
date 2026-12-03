@@ -1,17 +1,13 @@
 import { linkSelector } from './link-target'
 
 interface HintHost {
-  /** What to draw under this link, or undefined for no hint. */
   text(link: Element): string | undefined
 }
 
-/** How long the pointer rests on a link before the hint shows. */
 const delay = 600
 const gap = 6
 
-/** A hint drawn under a link that the pointer rests on, outside the document so that its text
- *  never reaches the document, a copy or an edit. It shows nothing for touch, hides on any press,
- *  key, scroll or when the pointer leaves, and sits in the root so that the host's tokens style it. */
+/** Drawn outside the document so its text never reaches the document, a copy or an edit; it sits in the root so the host's tokens style it. */
 export class LinkHint {
   private link?: Element
   private point = { x: 0, y: 0 }
@@ -71,7 +67,6 @@ export class LinkHint {
 
   private show(link: Element): void {
     this.timer = undefined
-    // Mod held already shows the link as ready to open, and the pointer shows the hand.
     if (
       this.link !== link ||
       this.root.classList.contains('inkkit-link-modifier')
@@ -85,7 +80,6 @@ export class LinkHint {
     tip.textContent = text
     this.root.append(tip)
     this.tip = tip
-    // The line the pointer is on, for a link that wraps.
     const rects = [...link.getClientRects()]
     const rect =
       rects.find(

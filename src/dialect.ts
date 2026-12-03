@@ -128,13 +128,9 @@ import { gfmStrikethrough } from 'micromark-extension-gfm-strikethrough'
 import { gfmTaskListItem } from 'micromark-extension-gfm-task-list-item'
 import type { Processor } from 'unified'
 
-// The literal form stops at these, so an address ending in one would come back shorter than it went out.
 const endsInPunctuation = /[.,;:!?*_~]$/
-// What may sit against a bare address without the reader running the two together.
 // GFM reads an address after a space or any punctuation but `/`.
 const beforeURL = /(^|[\s\p{P}\p{S}])$/u
-// Text GFM leaves off the end of an address and the writer does not escape:
-// what follows an address up to a space must be only these.
 const trailing = /^["'.,;:!?)\]]*$/
 
 function balanced(url: string): boolean {
@@ -147,11 +143,7 @@ function balanced(url: string): boolean {
   return open === 0
 }
 
-// Formatting a bare address can sit inside. Its delimiters are punctuation,
-// which may come before an address, and those of emphasis and strikethrough
-// are also characters an address does not end with, so what follows them
-// decides whether the address runs on. An address always ends at the `<` of
-// an HTML tag, so nothing beyond one can run into it.
+// An address ends before `*`, `_`, `~` and the `<` of a tag, so these can wrap a bare address.
 const wrappers = new Set([
   'emphasis',
   'strong',
@@ -162,8 +154,6 @@ const wrappers = new Set([
 const transparent = new Set(['emphasis', 'strong', 'delete'])
 const blocks = new Set(['paragraph', 'heading', 'tableCell'])
 
-/** A bare address is written bare only where reading it back gives the same link: nothing may run into it at
- *  either end. `ancestors` runs from the root to the link's parent. */
 function writesBare(node: Link, index: number, ancestors: Parents[]): boolean {
   const [child, ...rest] = node.children
   if (
@@ -176,8 +166,6 @@ function writesBare(node: Link, index: number, ancestors: Parents[]): boolean {
     !balanced(child.value)
   )
     return false
-  // Spaces at either end of a block are written as character references,
-  // which a bare address would run into or follow without a space.
   const edge = (parent: Parents, text: PhrasingContent, at: 0 | -1) =>
     blocks.has(parent.type) &&
     text.type === 'text' &&
@@ -185,8 +173,7 @@ function writesBare(node: Link, index: number, ancestors: Parents[]): boolean {
     parent.children.at(at) === text
   const follows = (parent: Parents, text: PhrasingContent): boolean => {
     if (text.type !== 'text') return false
-    // A soft line break is a text node of its own, so read on through the
-    // text nodes that follow.
+    // A soft line break is a text node of its own.
     const siblings = parent.children as PhrasingContent[]
     let value = '',
       at = siblings.indexOf(text)
@@ -197,10 +184,7 @@ function writesBare(node: Link, index: number, ancestors: Parents[]): boolean {
     const last = blocks.has(parent.type) && at === siblings.length
     const run = /^\S*/.exec(value)![0]
     const rest = value.slice(run.length)
-    // Spaces at the end of a block, and a space or tab directly before a line
-    // ending, become character references even after punctuation. The reader
-    // would then include that punctuation and the reference in a bare
-    // address. An email address stops at the reference, so it stays bare.
+    // Edge spaces become character references, which a bare web address would absorb; an email address stops at the reference.
     if (
       !node.url.startsWith('mailto:') &&
       ((last && /^[ \t]+$/.test(rest)) || /^[ \t][\r\n]/.test(rest))
@@ -234,14 +218,10 @@ function writesBare(node: Link, index: number, ancestors: Parents[]): boolean {
   return side(-1) && side(1)
 }
 
-// Literal links that can be written bare, found once per document because
-// what runs into an address can sit outside the formatting around it.
 let bareLinks = new WeakSet<Link>()
 
 type Wrapper = PhrasingContent & { children: PhrasingContent[] }
 
-// The formatting a bare address can sit inside, since it ends before `*`,
-// `_`, `~` and the `<` of a tag but would run into other delimiters.
 const outsideLiteral: ReadonlySet<string> = new Set([
   'emphasis',
   'strong',
@@ -249,9 +229,6 @@ const outsideLiteral: ReadonlySet<string> = new Set([
   ...htmlMarkTypes,
 ])
 
-// The formatting a link wraps as its only child, from the outside in. A
-// collapsed or shortcut reference is left alone, since its label names its
-// definition.
 function linkFormatting(node: PhrasingContent): Wrapper[] {
   const chain: Wrapper[] = []
   if (
@@ -281,18 +258,13 @@ function sameFormatting(left: PhrasingContent, right: PhrasingContent) {
   return JSON.stringify(leftRest) === JSON.stringify(rightRest)
 }
 
-// The writer opens a link outside the formatting in it, so formatting that
-// runs on past a link would close and reopen at the link's end, as in
-// `[**a**](u)**b**`. Formatting that a link shares with the text beside it is
-// written once around both instead, as `**[a](u)b**`, and the link keeps the
-// rest of its formatting.
+// The writer opens a link outside its formatting, so shared formatting is written once around both: `**[a](u)b**`, not `[**a**](u)**b**`.
 function shareFormatting(children: PhrasingContent[]): void {
   for (let index = 0; index < children.length; index++) {
     const child = children[index]!
     const previous = children[index - 1]
     const next = children[index + 1]
-    // Booleans, since the count of nodes replaced below is computed from them: with no node on
-    // one side, `undefined` would make it NaN, remove nothing and write the content twice.
+    // Booleans, not `undefined`: the replaced-node count below would be NaN and write the content twice.
     let before = false
     let after = false
     const shared = linkFormatting(child).find((formatting) => {
@@ -324,18 +296,11 @@ function shareFormatting(children: PhrasingContent[]): void {
     } as PhrasingContent
     const from = before ? index - 1 : index
     children.splice(from, 1 + Number(before) + Number(after), merged)
-    // The merged formatting can meet another link that shares it.
     index = from - 1
   }
 }
 
-// Spaces at the edges of formatting or a link are written outside it, since
-// the writer would turn them into character references. Milkdown's serializer
-// moves them out as it builds the tree, before formatting a link shares with
-// the text beside it is written once around both, so formatting that runs on
-// past a link after a space would close and reopen there. `edgeSpacesKept`
-// keeps them in place until then, and this moves them out afterwards, from
-// the innermost formatting outwards, as Milkdown does.
+// Milkdown moves edge spaces out of formatting early; `edgeSpacesKept` holds them until `shareFormatting` has run, so this moves them out afterwards.
 function settleFormatting(current: Parents): void {
   for (const child of current.children)
     if ('children' in child) settleFormatting(child)
@@ -345,7 +310,6 @@ function settleFormatting(current: Parents): void {
     if (!(child as { isMark?: boolean }).isMark || !('children' in child))
       return [child]
     const inner = child.children as PhrasingContent[]
-    // Empty text keeps Milkdown from moving the spaces beside it.
     const edge = (at: number, step: 1 | -1) => {
       let found = inner[at]
       while (found?.type === 'text' && found.value === '')
@@ -377,9 +341,6 @@ function settleFormatting(current: Parents): void {
 const root: (typeof defaultHandlers)['root'] = (node, parent, state, info) => {
   bareLinks = new WeakSet()
   settleFormatting(node)
-  // Moving spaces out of formatting can leave empty text, and formatting
-  // with nothing in it, written as bare delimiters that would join their
-  // neighbours.
   const empty = (child: PhrasingContent): boolean =>
     (child.type === 'text' && child.value === '') ||
     (wrappers.has(child.type) &&
@@ -414,16 +375,11 @@ const root: (typeof defaultHandlers)['root'] = (node, parent, state, info) => {
   )
 }
 
-// Links written with brackets although written bare or in angle brackets
-// elsewhere, because formatting around them could not close.
 let bracketLinks = new WeakSet<Link>()
 
 const spaceOrPunctuation = /^[\s\p{P}\p{S}]$/u
 
-// Formatting written around a link in angle brackets opens before `<` and
-// closes after `>`, which Markdown allows only beside a space or punctuation.
-// Where a letter sits there instead, the formatting goes inside a link
-// written with brackets.
+// Markdown allows formatting beside `<` or `>` only next to a space or punctuation, so a letter there forces a bracketed link.
 function keepFormattingClosed(current: Parents, block: boolean): void {
   const children = current.children as PhrasingContent[]
   children.forEach((child, index) => {
@@ -440,7 +396,6 @@ function keepFormattingClosed(current: Parents, block: boolean): void {
     if (chain.length && inner.type === 'link' && formOf(inner)) {
       const link = inner
       if (!bareLinks.has(link)) {
-        // Beyond the block is a line end; other nodes end in punctuation.
         const outside = block ? ' ' : '.'
         const previous = children[index - 1]
         const next = children[index + 1]
@@ -479,10 +434,7 @@ const formOf = (node: Link): LinkForm =>
   (node.data as { inkkitLinkForm?: LinkForm } | undefined)?.inkkitLinkForm ??
   null
 
-// Formatting around a whole address is written outside it, as `*https://…*`,
-// so that the address stays bare or in angle brackets. A bare address ends
-// before `*`, `_`, `~` and the `<` of a tag, but would run into other
-// delimiters such as `==`.
+// A bare address would run into delimiters such as `==`, so formatting goes outside it.
 function formattedOutside(node: Link): PhrasingContent | undefined {
   const literal = formOf(node) === 'literal'
   const wrappers: Array<PhrasingContent & { children: PhrasingContent[] }> = []
@@ -508,19 +460,15 @@ function formattedOutside(node: Link): PhrasingContent | undefined {
 type Written = 'bare' | 'angle' | 'brackets'
 
 function written(node: Link, inTable = false): Written {
-  // A table pipe must be escaped. Bare and angle addresses read that escape
-  // as part of the URL; explicit link labels and destinations decode it.
+  // A table pipe must be escaped; bare and angle addresses read the escape as part of the URL.
   if (inTable && node.url.includes('|')) return 'brackets'
   if (bracketLinks.has(node)) return 'brackets'
   const form = formOf(node)
   if (form === 'literal' && bareLinks.has(node)) return 'bare'
-  // A link written with brackets keeps them, even when its label is its address.
   return form ? 'angle' : 'brackets'
 }
 
-// mdast-util-to-markdown writes a link whose label is its address in angle
-// brackets unless `resourceLink` is set; an address that cannot be one, such
-// as `www.` text, still gets brackets.
+// mdast-util-to-markdown writes a link whose label is its address in angle brackets unless `resourceLink` is set.
 function withResourceLink<T>(
   state: { options: { resourceLink?: boolean | null } },
   resourceLink: boolean,
@@ -570,9 +518,7 @@ function remarkDialect(this: Processor) {
   add('toMarkdownExtensions', gfmAutolinkLiteralToMarkdown())
   add('toMarkdownExtensions', gfmTableToMarkdown())
   add('toMarkdownExtensions', {
-    // Without these, a bare destination that starts with `<` reads back as a
-    // bracketed one, and an entity in a definition, which is not phrasing,
-    // reads back as the character it stands for.
+    // A bare destination starting with `<` reads back as bracketed, and an entity in a definition reads back as its character.
     unsafe: [
       { character: '<', inConstruct: 'destinationRaw' },
       {
@@ -601,9 +547,7 @@ function remarkDialect(this: Processor) {
           info,
           state.stack,
         )
-        // GFM trims spaces and tabs at the edges of a cell on reopening, so
-        // only the start of its first node and the end of its last need
-        // encoding. Inside a mark or link, delimiters stand before the pipe.
+        // GFM trims cell-edge spaces and tabs on reopening, so only the cell's first and last nodes need encoding.
         if (
           !state.stack.includes('tableCell') ||
           (parent?.type !== 'paragraph' && parent?.type !== 'tableCell')
@@ -622,11 +566,9 @@ function remarkDialect(this: Processor) {
       },
       thematicBreak(node, parent, state) {
         const value = defaultHandlers.thematicBreak(node, parent, state)
-        // A list's bullet must differ from its rule; dashes can also attach
-        // to preceding task text or a callout marker as a setext underline.
+        // A bullet must differ from its rule; dashes can also act as a setext underline.
         if (parent && parent.type !== 'root') return value.replaceAll('-', '_')
-        // A document opening with `---` reads back as front matter when
-        // another `---` line follows.
+        // A leading `---` reads back as front matter when another follows.
         return parent?.type === 'root' &&
           parent.children.length > 1 &&
           parent.children[0] === node
@@ -641,9 +583,7 @@ function remarkDialect(this: Processor) {
   return padShortRows
 }
 
-// GFM reads a row with fewer cells than its header as ending in empty cells.
-// The editor holds them from the start; otherwise table editing adds them
-// after the first edit, and again after every Undo.
+// GFM reads a short row as ending in empty cells; holding them now stops table editing adding them after the first edit and every Undo.
 function padShortRows(node: Nodes): void {
   if (node.type === 'table') {
     const width = node.children[0]?.children.length ?? 0
@@ -656,8 +596,7 @@ function padShortRows(node: Nodes): void {
 
 const remarkDialectPlugin = $remark('remarkDialect', () => remarkDialect)
 
-// Split only line endings: decoded character references beside a soft break
-// are document text, so the preset must not trim their spaces or tabs.
+// Split only line endings: the preset must not trim spaces or tabs beside decoded character references.
 const preservingSoftBreaks = $remark(
   'preservingSoftBreaks',
   () => () => (tree) => {
@@ -683,11 +622,7 @@ const preservingSoftBreaks = $remark(
   },
 )
 
-// Reference links retain their authored form instead of expanding to inline links. The preset's
-// heading ID plugin follows every heading edit with a second transaction that only rewrites the
-// ID attribute, so one edit would count as two revisions; the heading schema's own ID fallback
-// still names headings in the DOM, and saved Markdown never carries the attribute. InkKit's own
-// rule makes code blocks from typed fences.
+// The preset's heading ID plugin adds a second transaction per heading edit, which would count as two revisions.
 const commonmarkWithLiteralReferences = commonmark.filter(
   (plugin) =>
     !remarkInlineLinkPlugin.includes(plugin) &&
@@ -699,8 +634,6 @@ const commonmarkWithLiteralReferences = commonmark.filter(
     plugin !== createCodeBlockInputRule,
 )
 
-// Inline HTML in formatted text shows its source and is never rendered. Its
-// text counts as the document's, so find, selection and copy read it.
 const inlineSource = htmlSchema.extendSchema((previous) => (ctx) => {
   const schema = previous(ctx)
   return {
@@ -718,11 +651,7 @@ const inlineSource = htmlSchema.extendSchema((previous) => (ctx) => {
   }
 })
 
-// No line break takes inline code, which cannot hold one. This replaces the
-// preset's plugin, which also cleared the marks of breaks inside newly
-// formatted text and, doing so, reset their attributes, turning a soft break
-// into a hard one, at positions read from the first step against the final
-// document.
+// The preset's plugin also reset break attributes, turning a soft break into a hard one.
 const breaksWithoutMarks = $prose(
   (ctx) =>
     new Plugin({
@@ -738,31 +667,18 @@ const breaksWithoutMarks = $prose(
           node?.type === type
         const soft = (node: ProseNode | null | undefined) =>
           isBreak(node) && node!.attrs.isInline && !node!.attrs.isHTML
-        // A break that ends its line in the source. An HTML break can share
-        // its line with the text after it.
         const endsLine = (node: ProseNode | null | undefined) =>
           isBreak(node) && !node!.attrs.isHTML
-        // Where the break at `at` in the new document stood before the edit.
         const origin = (at: number) => {
           for (let index = transactions.length - 1; index >= 0; index--)
             at = transactions[index]!.mapping.invert().map(at, 1)
           return at
         }
-        // The old node at a mapped position, or undefined when the edit
-        // replaced the content around it and the position no longer lies in
-        // the old document.
         const oldNode = (at: number) =>
           at >= 0 && at < oldState.doc.content.size
             ? oldState.doc.nodeAt(at)
             : undefined
-        // A line ending exposed by deleting the text of its line goes with
-        // that text, in the same history event. No line ending can start a
-        // Markdown paragraph as written: trailing spaces and a <br> on its own
-        // line read differently there. A soft ending also cannot end a
-        // paragraph, and two endings with nothing between them read
-        // differently unless both are backslashes; a hard ending at the end is
-        // a pending break and stays. Newly inserted breaks belong to the edit,
-        // and a break that already stood there was not exposed.
+        // A line ending exposed by deleting its line's text goes with that text. No line ending can start a paragraph, a soft one cannot end it, and two read differently unless both are backslashes.
         newState.doc.nodesBetween(start, Math.max(start, end), (node, pos) => {
           if (!node.isTextblock || !node.firstChild) return
           const removed: [number, number][] = []
@@ -785,9 +701,6 @@ const breaksWithoutMarks = $prose(
             }
           }
           if (leading) removed.push([pos + 1, pos + 1 + leading])
-          // From the end, a break with no text after it before the paragraph
-          // ends or the next kept break. Its line's text was deleted when that
-          // text still follows it in the document before the edit.
           let offset = node.content.size
           let open = true
           for (let index = node.childCount - 1; index >= first; index--) {
@@ -809,9 +722,6 @@ const breaksWithoutMarks = $prose(
               ])
             else open = true
           }
-          // Two line endings left side by side, at least one of them hard,
-          // after the text between them was deleted: the second ended the
-          // emptied line. Two soft endings are handled above.
           let at = 0
           for (let index = 0; index < node.childCount; index++) {
             const child = node.child(index)
@@ -858,12 +768,10 @@ const remarkFileSourcesPlugin = $remark(
   () => remarkFileSources,
 )
 
-// An image with no authored text is written as InkKit writes it alone.
 const imageWriter: MilkdownPlugin = (ctx) => async () => {
   await ctx.wait(SerializerReady)
   const schema = ctx.get(schemaCtx)
   setImageWriter(schema, (node) => {
-    // Reference raw is the image token; enclosing marks belong to the document.
     node = node.mark([])
     const block = node.isBlock
       ? node
@@ -874,16 +782,13 @@ const imageWriter: MilkdownPlugin = (ctx) => async () => {
   })
 }
 
-// The preset drops the final empty paragraph, which makes trailing spacers shrink on each reload.
-// `align` belongs to RTF documents. Markdown has no syntax for it: nothing that reads Markdown or
-// HTML sets it, and the writer ignores it, so a Markdown paragraph always has the default.
+// The preset drops the final empty paragraph, so trailing spacers would shrink on each reload.
 const preserveSpacerParagraphs = paragraphSchema.extendSchema(
   (base) => (ctx) => {
     const schema = base(ctx)
     return {
       ...schema,
       attrs: { ...schema.attrs, align: { default: null } },
-      // The preset's rule reads no attributes, so pasted alignment never reaches Markdown.
       parseDOM: [{ tag: 'p' }],
       toDOM: (node) => {
         const [tag, attrs, hole] = schema.toDOM!(node) as [
@@ -931,8 +836,7 @@ const preserveSpacerParagraphs = paragraphSchema.extendSchema(
   },
 )
 
-// The preset drops a terminal heading break, including an explicit HTML
-// break that can reopen. Keep the content and each break's own source form.
+// The preset drops a terminal heading break, including an HTML one that can reopen.
 const headingsWithBreaks = headingSchema.extendSchema((base) => (ctx) => {
   const schema = base(ctx)
   return {
@@ -941,7 +845,6 @@ const headingsWithBreaks = headingSchema.extendSchema((base) => (ctx) => {
     parseMarkdown: {
       ...schema.parseMarkdown,
       runner(state, node, type) {
-        // ATX headings occupy one source line; setext headings include an underline.
         const position = node.position
         state.openNode(type, {
           level: node.depth,
@@ -967,9 +870,7 @@ const headingsWithBreaks = headingSchema.extendSchema((base) => (ctx) => {
   }
 })
 
-// Milkdown moves spaces out of formatting only from text at its edge, so empty
-// text beside formatted text that starts or ends with a space keeps them in
-// place for `settleFormatting`.
+// Milkdown moves spaces out of formatting only from text at its edge.
 const edgeSpacesKept = $node('text', () => ({
   ...textSchema.schema,
   toMarkdown: {
@@ -977,7 +878,6 @@ const edgeSpacesKept = $node('text', () => ({
     runner(state, node) {
       const text = node.text ?? ''
       const kept = node.marks.length > 0
-      // Milkdown leaves out a node's value when it is empty.
       const empty = () =>
         state.addNode('text', undefined, undefined, { value: '' })
       if (kept && text.startsWith(' ')) empty()
@@ -987,8 +887,7 @@ const edgeSpacesKept = $node('text', () => ({
   },
 }))
 
-// Soft Markdown breaks still serialize as a single newline. Display the actual
-// line boundary rather than a space, so changing editor mode never joins lines.
+// Display the line boundary, not a space, so changing mode never joins lines.
 const visibleSoftbreaks = hardbreakSchema.extendSchema((base) => (ctx) => {
   const schema = base(ctx)
   return {
@@ -1094,9 +993,7 @@ type CellToMarkdown = ReturnType<
   ReturnType<Parameters<typeof tableCellSchema.extendSchema>[0]>
 >['toMarkdown']
 
-// The preset drops a cell's final break, and a paragraph writes an empty one as
-// the spacer `<br />`; either reads back differently, so a cell writes its
-// paragraph's content directly.
+// The preset drops a cell's final break and a paragraph writes an empty one as `<br />`; both read back differently.
 function cellToMarkdown(base: CellToMarkdown): CellToMarkdown {
   return {
     ...base,
@@ -1108,8 +1005,7 @@ function cellToMarkdown(base: CellToMarkdown): CellToMarkdown {
   }
 }
 
-// Each break is its own undo step. Never replace an earlier break with a
-// paragraph, as the preset does on the second press (even away from its end).
+// Each break is its own undo step; the preset replaces an earlier break with a paragraph on the second press.
 const breakKeymap = $prose(() =>
   keymap({
     'Shift-Enter': (state, dispatch, view) => {
@@ -1129,7 +1025,6 @@ const breakKeymap = $prose(() =>
             )
             .scrollIntoView(),
         )
-        // Keep subsequent typing out of this break's history event too.
         if (view)
           dispatch(closeHistory(view.state.tr).setMeta('addToHistory', false))
       }
@@ -1138,9 +1033,7 @@ const breakKeymap = $prose(() =>
   }),
 )
 
-// A list item that opens with a block, such as a code fence, is held with the
-// empty first paragraph the schema requires. Written out, that paragraph would
-// be a spacer `<br />` line; without it the item reads back the same.
+// Written out, the empty first paragraph a block-first item requires would be a spacer `<br />` line.
 const listItems = extendListItemSchemaForTask.extendSchema(
   (previous) => (ctx) => {
     const schema = previous(ctx)
@@ -1150,14 +1043,12 @@ const listItems = extendListItemSchemaForTask.extendSchema(
         ...schema.toMarkdown,
         runner(state, node) {
           const [first, second] = [node.firstChild, node.maybeChild(1)]
-          // A task item's checkbox is written on its first line.
           if (
             node.attrs.checked == null &&
             first?.type.name === 'paragraph' &&
             first.content.size === 0 &&
             second &&
             second.type.name !== 'paragraph' &&
-            // An image block reads back as a paragraph in that position.
             second.type.name !== imageBlockName
           )
             node = node.copy(node.content.cut(first.nodeSize))
@@ -1168,8 +1059,7 @@ const listItems = extendListItemSchemaForTask.extendSchema(
   },
 )
 
-// Replaces the preset's table schema, so a node view for tables keys on this
-// one's node; the preset's own id is never set.
+// Replaces the preset's table schema so a table node view keys on this node.
 export const tableNode = tableSchema.extendSchema((previous) => (ctx) => ({
   ...previous(ctx),
   content: 'table_header_row table_row*',
@@ -1306,7 +1196,6 @@ export function createDialect(
 
 export const dialect = createDialect(false)
 
-// One output form, so a document written back unchanged is byte-stable.
 export const stringifyOptions: StringifyOptions = {
   bullet: '-',
   emphasis: '*',
@@ -1316,7 +1205,6 @@ export const stringifyOptions: StringifyOptions = {
   rule: '-',
 }
 
-// Milkdown preserves authored spacer paragraphs with standalone Markdown HTML breaks.
 export function serialize(
   ctx: Ctx,
   doc: ProseNode = ctx.get(editorViewCtx).state.doc,

@@ -9,34 +9,15 @@ import {
 import type { EditorView } from '@milkdown/kit/prose/view'
 import { $prose } from '@milkdown/kit/utils'
 
-// Inline code does not continue past the end of its span, so that text typed
-// after a span stays outside it. A code mark that was asked for at a caret
-// would then apply to one character only, since ProseMirror clears stored
-// marks when text goes in. This keeps the stored mark while the person types,
-// corrects with Backspace or Delete, or composes text, as bold does, until the
-// command is toggled, the caret moves, or Enter starts a new block, since a
-// code span never crosses blocks.
-//
-// While an input method composes text, the marks are held aside, since
-// storing them then would stop the composition and draw the text twice.
-// Text the method adds to the composition takes no mark either, so when the
-// composition ends the code is put on the composed text and stored again.
-// ProseMirror reads the last of the composed text in a microtask after
-// `compositionend`, and only if the browser had not reported it already, so no
-// transaction is certain to follow. The marks are finished in a microtask
-// queued behind that read instead. No key or paste is handled between them.
+// A code mark asked for at a caret would apply to one character, since ProseMirror clears stored marks on input, so the stored mark is kept until toggled, the caret moves or Enter. While an input method composes, marks are held aside: storing them would stop the composition and draw the text twice. ProseMirror reads the last composed text in a microtask after `compositionend`, only if the browser had not reported it, so no transaction is certain to follow; the marks are finished in a microtask queued behind that read.
 interface Held {
   marks: readonly Mark[]
-  // The composition, which is the one that ProseMirror numbered `id`, and the
-  // text it composed, from where it started to where it ended.
   id: unknown
   from: number
   to: number
 }
 const held = new PluginKey<Held | null>('storedInlineCode')
 
-// Puts the code on the composed text and stores the marks for what is typed
-// next. Nothing, where the caret is not at the end of the composed text.
 function finish(
   state: EditorState,
   pending: Held,
@@ -61,13 +42,9 @@ export const storedInlineCode = $prose((ctx) => {
       apply(tr, value, old) {
         const id: unknown = tr.getMeta('composition')
         if (id === undefined) {
-          // Any edit, caret move or change of marks ends the hold, after the
-          // appended transaction below has had its look at the edit.
           const changed = tr.docChanged || tr.selectionSet || tr.storedMarksSet
           return changed ? null : value
         }
-        // The first transaction of a composition starts the hold, and the
-        // later ones follow the text it composes.
         const marks = old.storedMarks
         const start =
           value?.id === id
@@ -76,7 +53,6 @@ export const storedInlineCode = $prose((ctx) => {
               ? { marks, id, from: old.selection.from, to: 0 }
               : null
         if (!start) return null
-        // Where the composed text ends: past what this transaction added.
         let to = value?.id === id ? tr.mapping.map(start.to, 1) : start.from
         tr.mapping.maps.forEach((map, index) =>
           map.forEach((_from, _to, _start, end) => {
@@ -127,7 +103,6 @@ export const storedInlineCode = $prose((ctx) => {
         return newState.storedMarks && code.isInSet(newState.storedMarks)
           ? newState.tr.setStoredMarks(code.removeFromSet(newState.storedMarks))
           : null
-      // What is left before the caret after typing or a correction.
       const before = $from.nodeBefore
       if (
         newState.storedMarks ||

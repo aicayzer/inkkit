@@ -58,7 +58,6 @@ function contentShape(value: unknown): string {
   return JSON.stringify(clean(value))
 }
 
-/** Replaces each line break, with the whitespace around it, by one space. */
 export function singleLine(value: string): string {
   return value.replace(/[ \t]*[\r\n][ \t\r\n]*/g, ' ')
 }
@@ -67,12 +66,7 @@ function nullableSingleLine(value: string | null): string | null {
   return value == null ? value : singleLine(value)
 }
 
-/**
- * A label is written as its authored text, so one that did not come from
- * Markdown could close its brackets early or span lines. Line breaks become
- * one space and an unescaped bracket is escaped. An authored label has no
- * unescaped bracket, and source preservation keeps an unedited one as written.
- */
+/** A label that did not come from Markdown could close its brackets early or span lines, so line breaks become a space and an unescaped bracket is escaped. */
 function writableLabel(label: unknown): string {
   const flat = singleLine(String(label))
   let written = ''
@@ -117,7 +111,6 @@ const authoredLinkReference: Handle & { peek?: Handle } = (
     (unchanged || normaliseLabel(display) === normaliseLabel(node.identifier))
   )
     return `[${unchanged ? writableLabel(node.label) : display}]${node.referenceType === 'collapsed' ? '[]' : ''}`
-  // Raw entity and escape spelling participates in reference matching.
   return (
     full.slice(0, -labelPlaceholder.length - 2) +
     `[${writableLabel(node.label ?? node.identifier)}]`
@@ -211,8 +204,6 @@ export const remarkReferencesPlugin = $remark(
   () => remarkReferences,
 )
 
-// How a link in HTML was written: as InkKit recorded it, or, for a link from
-// elsewhere whose text is its web or email address, as that bare address.
 function pastedForm(element: HTMLElement, href: string): LinkForm {
   const form = element.getAttribute('data-inkkit-link-form')
   if (form === 'literal' || form === 'angle') return form
@@ -227,10 +218,8 @@ const referenceLinks = linkSchema.extendSchema((base) => (ctx) => {
   const schema = base(ctx)
   return {
     ...schema,
-    // Text typed at a link's end stays outside it; `replacementMarks` in
-    // text-input.ts keeps text that replaces a link's text in the link.
+    // `replacementMarks` in text-input.ts keeps text that replaces a link's text in the link.
     inclusive: false,
-    // Label formatting belongs inside a reference, where its source determines the identifier.
     priority: 40,
     attrs: {
       ...schema.attrs,
@@ -238,7 +227,6 @@ const referenceLinks = linkSchema.extendSchema((base) => (ctx) => {
       identifier: { default: null },
       referenceType: { default: null },
       referenceContent: { default: null },
-      // How the link was written, from link-form.ts.
       form: { default: null },
     },
     parseDOM: [
@@ -247,8 +235,7 @@ const referenceLinks = linkSchema.extendSchema((base) => (ctx) => {
         getAttrs(dom) {
           const element = dom as HTMLElement
           const href = element.getAttribute('href') ?? ''
-          // Imported HTML keeps the text of a link it cannot trust. Markdown
-          // source does not pass through here, so authored addresses stay.
+          // Imported HTML keeps the text of a link it cannot trust; Markdown source does not pass through here.
           if (!isSafeLinkTarget(href)) return false
           return {
             href,
@@ -270,9 +257,7 @@ const referenceLinks = linkSchema.extendSchema((base) => (ctx) => {
         Record<string, unknown>,
       ]
       const attrs = { ...dom[1] }
-      // Milkdown's own list leaves out the schemes a host added and allows `ftp:`. The address
-      // follows the list in link-safety.ts and the host's `linkSchemes` instead, so Mod-click
-      // opens nothing else.
+      // Milkdown's own list omits host-added schemes and allows `ftp:`; the address follows link-safety.ts and `linkSchemes` instead, so Mod-click opens nothing else.
       const href = String(mark.attrs.href ?? '')
       if (!isSafeLinkTarget(href, editorLinkSchemes(ctx))) attrs.href = ''
       else if (!attrs.href) attrs.href = href.trim()
@@ -344,13 +329,11 @@ const associationAttrs = {
   identifier: { default: '' },
 }
 
-/** Whether an element reads as `text`, with whitespace collapsed as shown. */
 export function showsText(dom: HTMLElement, text: string): boolean {
   const shown = (value: string) => value.replace(/\s+/g, ' ').trim()
   return shown(dom.textContent ?? '') === shown(text)
 }
 
-/** A reference definition as its element shows it. */
 export function definitionText(
   label: unknown,
   url: unknown,
@@ -375,8 +358,6 @@ const referenceDefinition = $node('reference_definition', () => ({
         const url = dom.getAttribute('data-inkkit-url') ?? ''
         const label = dom.getAttribute('data-inkkit-label') ?? ''
         const title = dom.getAttribute('data-inkkit-title')
-        // A definition is kept only as the text it shows; otherwise the
-        // element imports as that text.
         if (
           !isSafeLinkTarget(url) ||
           !showsText(dom, definitionText(label, url, title))
@@ -387,7 +368,6 @@ const referenceDefinition = $node('reference_definition', () => ({
           identifier:
             dom.getAttribute('data-inkkit-reference-definition') ?? '',
           url,
-          // Saved on one line, as the writer would save it.
           title: nullableSingleLine(title),
         }
       },
@@ -418,8 +398,7 @@ const referenceDefinition = $node('reference_definition', () => ({
   toMarkdown: {
     match: (node) => node.type.name === 'reference_definition',
     runner: (state, node) => {
-      // A line break in a definition title is written as it is, and a blank
-      // line would end the definition.
+      // A blank line would end a definition, so a title's line break is written as it is.
       const title = node.attrs.title
       state.addNode('definition', undefined, undefined, {
         ...node.attrs,
@@ -438,7 +417,6 @@ const footnoteReference = $node('footnote_reference', (ctx) => ({
   parseDOM: [
     {
       tag: 'sup[data-inkkit-footnote-reference]',
-      // A reference is kept only as the label it shows.
       getAttrs: (dom) => {
         const label = dom.getAttribute('data-inkkit-label') ?? ''
         return showsText(dom, label)
@@ -490,8 +468,7 @@ export const footnoteDefinition = $node('footnote_definition', (ctx) => ({
   parseDOM: [
     {
       tag: '[data-inkkit-footnote-definition]',
-      // A definition keeps its label only when it starts by showing it, as
-      // InkKit's clipboard HTML writes it; that label is not content.
+      // A definition keeps its label only when it starts by showing it, as InkKit's clipboard HTML writes it.
       getAttrs: (dom) => {
         const label = dom.getAttribute('data-inkkit-label') ?? ''
         const first = dom.firstChild

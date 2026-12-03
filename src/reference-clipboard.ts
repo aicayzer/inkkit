@@ -156,7 +156,6 @@ function isCode(node: Node): boolean {
   )
 }
 
-// Rename only the incoming document. Definitions belong to the insertion's undo transaction.
 export function avoidReferenceCollisions(
   incoming: Node,
   destination: Node,
@@ -198,8 +197,7 @@ export function avoidReferenceCollisions(
       const text = node.text!.replace(
         rawReferences,
         (raw, display: string, reference: string | undefined) => {
-          // Outside a literal block, brackets read as text and are written
-          // escaped, so renaming them would only change what they say.
+          // Outside a literal block, brackets read as text and are written escaped, so renaming them would only change what they say.
           if (!literal && !display.startsWith('^')) return raw
           const footnote = display.startsWith('^')
             ? display.slice(1)
