@@ -5,11 +5,9 @@ import AppKit
 import UIKit
 #endif
 
-/// Converts an attributed string read from RTF into a ``RichTextDocument``.
 enum RTFReader {
     typealias Doc = RichTextDocument
 
-    /// One paragraph of the attributed string, with the structure its paragraph style gives it.
     private struct Record {
         var paragraph: Doc.Paragraph
         var lists: [NSTextList]
@@ -38,17 +36,13 @@ enum RTFReader {
         let records = paragraphs(of: attributed, unsupported: &unsupported)
         guard unsupported.isEmpty else { throw .unsupported(unsupported) }
         var document = Doc(blocks: blocks(from: records))
-        // The record restores exact addresses only when it describes the links read. Without
-        // one, an address that starts with an encoded backslash is Word's link to a bookmark or
-        // heading (`HYPERLINK \l "name"`), which the system reader percent-encodes whole. It
-        // points nowhere, so the text stays and the link goes.
+        // Bookmark links are removed only when no record restored the addresses.
         if let addresses = LinkAddresses.addresses(in: data, for: LinkAddresses.hrefs(of: document)) {
             document = LinkAddresses.restore(document, addresses: addresses)
         } else {
             document = LinkAddresses.removingBookmarkLinks(document)
         }
-        // The reader builds canonical content, so this only guards against a reader bug
-        // producing a document the editor would refuse.
+        // The reader builds canonical content; this only guards against a reader bug the editor would refuse.
         return try document.canonicalized()
     }
 
@@ -171,8 +165,7 @@ enum RTFReader {
             if traits.italic { marks.append(.italic) }
             if traits.monospace { marks.append(.code) }
         }
-        // Word and HTML underline every hyperlink as link styling, so a link run never takes
-        // the underline mark.
+        // Word and HTML underline every hyperlink, so a link run takes no underline mark.
         if attributes[.link] == nil, let underline = (attributes[.underlineStyle] as? NSNumber)?.intValue, underline != 0 {
             marks.append(.underline)
         }
@@ -223,10 +216,6 @@ enum RTFReader {
         return blocks
     }
 
-    /// Builds the list at `depth` from paragraphs that all share `lists[depth]`.
-    ///
-    /// Paragraphs at this depth become items; deeper paragraphs become nested lists in the
-    /// preceding item. A nested list with no preceding item gets an item with an empty paragraph.
     private static func list(
         from records: ArraySlice<Record>, depth: Int, itemsSeen: inout [ObjectIdentifier: Int]
     ) -> Doc.List {
@@ -253,7 +242,7 @@ enum RTFReader {
         let seen = itemsSeen[key, default: 0]
         itemsSeen[key] = seen + items.count
         guard textList.isOrdered else { return Doc.List(ordered: false, items: items) }
-        // A list that resumes after other paragraphs keeps counting from where it stopped.
+        // A list that resumes after other paragraphs keeps counting.
         let start = textList.startingItemNumber + seen
         return Doc.List(ordered: true, start: start == 1 ? nil : start, items: items)
     }
@@ -272,7 +261,6 @@ enum RTFReader {
         for row in 0..<rowCount {
             var rowCells: [Doc.Cell] = []
             for column in 0..<columnCount {
-                // Several paragraphs in one cell join with line breaks.
                 let paragraphs = cells[row]?[column] ?? []
                 var content: [Doc.Inline] = []
                 for (index, paragraph) in paragraphs.enumerated() {

@@ -1,7 +1,6 @@
 import { InkKitEditor } from '@withmarfa/inkkit/core'
 import '@withmarfa/inkkit/style.css'
 
-// DOM ranges set up selection; public facade snapshots verify retained state.
 const text = 'Selection sentinel with Unicode café.\r\n\r\nUnedited tail.\r\n'
 let changedEvents = 0
 const errors: string[] = []

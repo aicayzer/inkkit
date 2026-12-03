@@ -3,9 +3,7 @@ import { spawn } from 'node:child_process'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
-// Measures opening and typing in long highlighted code blocks in the
-// playground of a checkout, in Chromium and WebKit. Run it in two checkouts to
-// compare them.
+// Measures opening and typing in long highlighted code blocks in the playground.
 const root = resolve(process.argv[2] ?? '.')
 const port = Number(process.env.INKKIT_PLAYGROUND_PORT ?? 4178)
 const sizes = (process.env.MEASURE_SIZES ?? '4999,20000').split(',').map(Number)
@@ -24,7 +22,6 @@ const fence = (language, code) => '```' + language + '\n' + code + '\n```\n'
 const cases = []
 for (const [name, make] of Object.entries(blocks))
   for (const size of sizes)
-    // The caret opens at the end of the note, so typing lands in the block.
     cases.push({
       name,
       size,

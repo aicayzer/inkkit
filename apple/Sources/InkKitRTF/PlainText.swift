@@ -1,13 +1,9 @@
 import Foundation
 
 extension RichTextDocument {
-    /// Makes a document of plain paragraphs from text, for a host's switch from TXT to RTF.
+    /// Makes a document of plain paragraphs from text; each line ending (CRLF, CR, LF, U+2029, U+0085, form feed) ends a paragraph.
     ///
-    /// CRLF, CR and LF each end a line, and each line becomes a paragraph. A final line ending
-    /// does not add an empty paragraph, so `"a\n"` and `"a"` give the same document, and empty
-    /// text gives a document with no blocks. U+2029, U+0085 and form feed also end a paragraph.
-    /// U+2028 and vertical tab become line breaks. U+0000 and U+FFFC, which RTF cannot hold as
-    /// text, become U+FFFD so that no character disappears.
+    /// A final line ending adds no empty paragraph. U+2028 and vertical tab become line breaks, and U+0000 and U+FFFC become U+FFFD.
     public init(plainText: String) {
         var blocks: [Block] = []
         var builder = InlineBuilder()
@@ -53,11 +49,7 @@ extension RichTextDocument {
         self.init(blocks: blocks)
     }
 
-    /// The document as plain text, for a host's switch from RTF to TXT.
-    ///
-    /// Paragraphs and table rows end with `\n` between them (no final newline). A line break is
-    /// `\n`. List items start with `• ` or their number and `. `, indented by two spaces for
-    /// each level of nesting, and table cells are joined by tabs. Marks and alignment are dropped.
+    /// The document as plain text: lines joined by `\n`, list items marked `• ` or `1. ` and indented by level, table cells joined by tabs. Marks and alignment are dropped.
     public var plainText: String {
         var lines: [String] = []
         for block in blocks {

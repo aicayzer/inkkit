@@ -5,14 +5,11 @@ import AppKit
 #endif
 @testable import InkKitRTF
 
-/// Documents that must come back unchanged from `document → RTF → document`.
 enum RoundTripCases {
     static let simpleMarks: [Doc.Mark] = [
         .bold, .italic, .underline, .strikethrough, .superscript, .subscript, .code, .link(href: "https://example.com/a?b=1"),
     ]
 
-    /// Every combination of the marks that can share a run: each subset of bold, italic,
-    /// underline, strikethrough, code and link, with no baseline mark, superscript or subscript.
     static var everyCombination: Doc {
         let free: [Doc.Mark] = [.bold, .italic, .underline, .strikethrough, .code, .link(href: "https://example.com/")]
         var blocks: [Doc.Block] = []

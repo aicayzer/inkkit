@@ -4,26 +4,17 @@ extension RichTextDocument {
     /// The deepest list nesting RTF can hold (`\ilvl` 0 to 8).
     public static let maximumListDepth = 9
 
-    /// The most columns, and cells, a table may have. The reader refuses a larger table, because
-    /// every row has as many cells as the widest and a short file could otherwise make millions of
-    /// empty cells, so the writer refuses it too rather than save a file that cannot be reopened.
-    /// The editor holds the same limits.
+    /// The most columns, and cells, a table may have; the writer refuses a larger table, as the reader does.
     public static let maximumTableColumns = 1_000
     public static let maximumTableCells = 100_000
 
-    /// The largest first number of an ordered list that the writer and reader keep: RTF's
-    /// `\\levelstartat` is a 32-bit number, and a larger start reads back as 1.
+    /// The largest first number of an ordered list; RTF's `\levelstartat` is 32-bit.
     public static let maximumListStart = 2_147_483_647
 
-    /// Characters that text runs never hold, because they would change the structure
-    /// (`\n`, `\r`, U+000B, U+000C, U+0085, U+2028, U+2029), stand for an attachment (U+FFFC)
-    /// or end the text when RTF is written (U+0000).
     static let forbiddenScalars: Set<Unicode.Scalar> = [
         "\u{0}", "\n", "\r", "\u{0B}", "\u{0C}", "\u{85}", "\u{2028}", "\u{2029}", "\u{FFFC}",
     ]
 
-    /// Why `href` cannot be a link's address, or nil. An address is not empty, holds no control
-    /// character and follows the rule for text; anything else is kept as given.
     static func linkProblem(_ href: String) -> String? {
         if href.isEmpty { return "a link needs an address" }
         if href.unicodeScalars.contains(where: { $0.properties.generalCategory == .control }) {
@@ -36,26 +27,9 @@ extension RichTextDocument {
         return nil
     }
 
-    /// Checks the document, then returns its canonical form.
+    /// Checks the document and returns its canonical form: marks sorted, equal adjacent runs merged, text in NFC, `underline` dropped from link runs and a list `start` of 1 omitted.
     ///
-    /// The canonical form sorts marks, merges adjacent text runs with equal marks, normalizes
-    /// text to Unicode NFC, drops `underline` from a run that has a link, and omits an ordered
-    /// list's `start` of 1.
-    ///
-    /// A link is always drawn underlined, so an underline on a link run is link styling rather
-    /// than a mark: RTF from Word and HTML underlines every hyperlink. NFC keeps JSON stable
-    /// across RTF, whose writer composes decomposed characters such as `e` + U+0301.
-    ///
-    /// A document is invalid when its version is not 1, a text run is empty or holds a forbidden
-    /// character, a mark repeats, a run has two links, both superscript and subscript, or a link
-    /// whose address is empty or holds a control character, an unordered list has a start or an
-    /// ordered list starts below 1 or above ``maximumListStart``,
-    /// a list or list item is empty, a list item does not start with a paragraph or holds a
-    /// table, lists nest deeper than ``maximumListDepth``, or a table has no rows, rows of
-    /// different lengths, more than ``maximumTableColumns`` columns or more than
-    /// ``maximumTableCells`` cells.
-    ///
-    /// - Throws: ``RTFConversionError/invalidDocument(_:)`` naming the first problem.
+    /// - Throws: ``RTFConversionError/invalidDocument(_:)`` naming the first problem, such as a version other than 1, an empty run, a forbidden character or a list or table beyond the limits above.
     public func canonicalized() throws(RTFConversionError) -> RichTextDocument {
         guard version == Self.currentVersion else {
             throw .invalidDocument("version \(version) is not supported; the version must be 1")
@@ -126,7 +100,6 @@ extension RichTextDocument {
             guard list.ordered else {
                 throw .invalidDocument("\(path).start: only an ordered list has a start")
             }
-            // RTF's \levelstartat cannot hold 0 or a negative number: the writer stores 1.
             guard value >= 1 else {
                 throw .invalidDocument("\(path).start: the start must be at least 1")
             }
@@ -178,8 +151,7 @@ extension RichTextDocument {
                 builder.append(text, marks: try canonical(marks, at: "\(runPath).marks"))
             }
         }
-        // Normalize after merging, because joining two NFC strings can leave a sequence that
-        // composes further.
+        // Normalize after merging: joining two NFC strings can compose further.
         return builder.content.map { inline in
             guard case .text(let text, let marks) = inline else { return inline }
             return .text(text.precomposedStringWithCanonicalMapping, marks: marks)
@@ -194,8 +166,6 @@ extension RichTextDocument {
                 throw .invalidDocument("\(path): the \(mark.typeName) mark appears more than once")
             }
             if case .link(let href) = mark {
-                // Any other address is kept as given, as the editor keeps it; the writer stores
-                // one that isn't a URL as text.
                 if let problem = linkProblem(href) {
                     throw .invalidDocument("\(path): \(problem)")
                 }
@@ -211,7 +181,6 @@ extension RichTextDocument {
     }
 }
 
-/// Collects inline content in canonical form: adjacent text runs with equal marks merge.
 struct InlineBuilder {
     private(set) var content: [RichTextDocument.Inline] = []
 

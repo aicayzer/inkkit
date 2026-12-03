@@ -5,11 +5,9 @@ import AppKit
 import UIKit
 #endif
 
-/// Builds an attributed string like TextEdit's default document and writes it as RTF.
 enum RTFWriter {
     typealias Doc = RichTextDocument
 
-    /// The indent of each list level, in points, as TextEdit uses.
     private static let listIndent: CGFloat = 36
     private static let orderedFormat = NSTextList.MarkerFormat("{decimal}.")
 
@@ -58,7 +56,6 @@ enum RTFWriter {
             return style
         }
 
-        /// Appends one paragraph, ending it with `\n`. Every character in it carries `style`.
         private mutating func append(_ content: [Doc.Inline], style: NSParagraphStyle, prefix: String = "") {
             let plain: [NSAttributedString.Key: Any] = [
                 .font: fonts.font(bold: false, italic: false, code: false),
@@ -89,7 +86,6 @@ enum RTFWriter {
                 case .bold, .italic, .code:
                     break
                 case .underline:
-                    // Canonical form removes underline from link runs, so links get none.
                     attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
                 case .strikethrough:
                     attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue
@@ -98,8 +94,6 @@ enum RTFWriter {
                 case .subscript:
                     attributes[.inkkitSuperscript] = -1
                 case .link(let href):
-                    // A URL when one keeps the address exactly, and otherwise the text. The
-                    // system still percent-encodes the field, so the writer also records it.
                     attributes[.link] = LinkAddresses.linkValue(href)
                 }
             }
@@ -124,15 +118,12 @@ enum RTFWriter {
                             NSTextTab(textAlignment: .left, location: RTFWriter.listIndent * (depth - 1) + RTFWriter.listIndent / 2),
                             NSTextTab(textAlignment: .left, location: RTFWriter.listIndent * depth),
                         ]
-                        // The RTF writer turns a leading "\t<marker>\t" into the paragraph's
-                        // \listtext. Without it, the writer would take the same text from the
-                        // item itself, and an item that starts with it would lose it.
+                        // The system writer turns a leading "\t<marker>\t" into `\listtext`; without the prefix it would take that text from an item that starts with it.
                         let marker = "\t" + textList.marker(forItemNumber: start + index) + "\t"
                         append(paragraph.content, style: style, prefix: marker)
                     case .list(let nested):
                         append(nested, parents: chain)
                     case .table:
-                        // Validation refuses a table inside a list item.
                         break
                     }
                 }

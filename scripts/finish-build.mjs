@@ -14,8 +14,7 @@ await mkdir('dist/themes', { recursive: true })
 for (const theme of ['standard', 'calm', 'essential'])
   await copyFile(`src/themes/${theme}.css`, `dist/themes/${theme}.css`)
 
-// TypeScript resolves source imports with bundler semantics; native ESM
-// consumers need the extension, and a folder import needs its index file.
+// Native ESM needs the extension, and a folder import its index file.
 const relative = /^\.\.?\//
 const declarations = new Map()
 async function collect(directory) {
@@ -28,7 +27,6 @@ async function collect(directory) {
 }
 await collect('dist')
 
-// The emitted file a relative specifier names, from the declaration `from`.
 function resolveDeclaration(from, specifier) {
   const target = posix.join(posix.dirname(from), specifier)
   if (specifier.endsWith('.js')) return target.replace(/\.js$/, '.d.ts')
@@ -50,8 +48,7 @@ for (const [name, source] of declarations)
     ),
   )
 
-// The JavaScript is bundled, so only the declarations the public entries
-// reach ship, and they may not name a package hosts do not install.
+// Only declarations the public entries reach ship, and they may not name a package hosts do not install.
 const reached = new Set()
 const pending = ['dist/index.d.ts', 'dist/core.d.ts']
 while (pending.length) {

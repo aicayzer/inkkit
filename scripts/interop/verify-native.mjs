@@ -2262,7 +2262,6 @@ const commentSource =
       assert('snapshot.text', 'A😀B é 中文.\r\nSecond line\r\n'),
     ],
   }
-  // A document that ends in an image holds a gap cursor, drawn as a caret one line tall.
   scenarios['native-layout-gap-cursor'] = {
     source: 'Intro line\n\n![Example](asset:example)\n',
     operations: [
@@ -3119,7 +3118,6 @@ const commentSource =
     ],
   }
 }
-// Continuation typing and tight-list paste use the same packed facade as hosts.
 for (const [index, marker] of [
   '# ',
   '- ',
@@ -3193,7 +3191,6 @@ for (const [index, markdown] of [
     ],
   }
 }
-// Edits inside quotes and lists keep the source and gutter they were written in.
 scenarios['container-paste-line-break'] = {
   source: '> a\r\n> - x\r\n\r\n  * one\r\n  * two\r\n',
   operations: [

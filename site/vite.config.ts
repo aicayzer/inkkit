@@ -12,9 +12,7 @@ export default defineConfig({
     posthogKeyEnv: 'POSTHOG_PROJECT_KEY_SITES',
   }),
   server: { port: 3100 },
-  // InkKit's oldest supported engines. A lower target makes Lightning CSS
-  // rewrite `light-dark()` into variables that InkKit's `color-scheme` never
-  // sets, which empties every themed color.
+  // A lower target makes Lightning CSS rewrite `light-dark()` into variables InkKit's `color-scheme` never sets.
   build: { cssTarget: ['chrome123', 'safari17.5', 'firefox125'] },
   plugins: [
     mdx(),
@@ -29,8 +27,7 @@ export default defineConfig({
       ],
       prerender: {
         enabled: true,
-        // `/version.json` must answer from the Worker, never a frozen file, and
-        // the search API answers its query.
+        // `/version.json` must answer from the Worker, never a frozen file, and the search API answers its query.
         filter: prerenderFilter({ files: ['version.json'], trees: ['/api'] }),
       },
     }),

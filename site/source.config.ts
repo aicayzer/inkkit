@@ -8,8 +8,7 @@ import {
 import { z } from 'zod'
 import { codeThemes } from './src/lib/code-themes'
 
-// `Hero` and `Showcase` are visuals, so the Markdown copy leaves them out.
-// `Reasons` only arranges its list, so the copy keeps the list.
+// `Reasons` only arranges its list, so the Markdown copy keeps the list; other visuals are left out.
 const llms = llmsOptions({ wrappers: ['Reasons'] })
 
 export const docs = defineDocs({
@@ -27,7 +26,6 @@ export const docs = defineDocs({
 export default defineConfig({
   mdxOptions: {
     rehypePlugins: (plugins) => [...plugins, rehypeTableLabels],
-    // Code in the docs takes the editor's own quiet colors, not GitHub's.
     rehypeCodeOptions: { ...codeOptions(), themes: codeThemes },
   },
 })

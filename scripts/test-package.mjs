@@ -27,9 +27,7 @@ export const sha256 = (bytes) =>
 // These runtime strings survive host minification. Neither belongs in core.
 const diagramMarkers = ['pele-lifelines', 'SAFE_FOR_TEMPLATES']
 
-// Every current host embeds WebKit; Chromium covers the web.
-// Pull requests set INKKIT_PACKAGE_ENGINES=chromium, because WebKit's system
-// packages need an apt mirror that stalls; main and releases run both.
+// Every current host embeds WebKit; Chromium covers the web. Pull requests set INKKIT_PACKAGE_ENGINES=chromium because WebKit's apt packages stall.
 const available = { chromium, webkit }
 const requested = (process.env.INKKIT_PACKAGE_ENGINES ?? 'chromium,webkit')
   .split(',')
@@ -39,8 +37,6 @@ const engines = Object.fromEntries(
   Object.entries(available).filter(([name]) => requested.includes(name)),
 )
 
-// Untidy Markdown that InkKit keeps byte for byte: a setext heading, `+` list
-// markers, an aligned table, Unicode and a missing final newline.
 const roundTripText =
   'Consumer\n===\n\n+ one\n+ two\n\n| a | b |\n|---|:-:|\n| 1 | 2 |\n\nCafé ☕ *emph* __strong__ end'
 
@@ -71,9 +67,7 @@ export async function checkConsumer(packageSpec, version) {
   }
 }
 
-// Node and webpack resolve relative ES module imports only with their
-// extension, as the package is "type": "module". A declaration may not name a
-// package a host does not install.
+// Node and webpack resolve relative imports only with their extension.
 async function checkDeclarationImports(dist) {
   for (const entry of await readdir(dist, {
     recursive: true,
@@ -103,9 +97,6 @@ async function checkDeclarationImports(dist) {
   }
 }
 
-// Opens the bundled page from a file URL, as a web view host does, and runs
-// the editor: a package that throws on mount, ships an empty stylesheet or
-// reaches the network fails here.
 async function runConsumer(file, engineName, entry) {
   const browser = await engines[engineName].launch()
   try {

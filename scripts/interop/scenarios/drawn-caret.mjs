@@ -1,5 +1,4 @@
-// The drawn caret under a loose line height, placed by the facade and moved by trusted AppKit
-// keys. At a soft wrap, the line WebKit's own caret chose is read back and compared.
+// The drawn caret under a loose line height; at a soft wrap, WebKit's own caret line is read back and compared.
 const paragraph =
   'It recently came to my attention that a site of mine did not have the right stuff in place for agents. Can you look at my companies-house.uk website and ensure that it does have the right stuff in place? Also, can you make the other address redirect to it?'
 const loose = {
@@ -31,14 +30,12 @@ export const scenarios = {
         assert('wrapped', 'caretColor', 'rgba(0, 0, 0, 0)'),
         assert('wrapped', 'wrappedLine', true),
         assert('wrapped', 'onText', true),
-        // Command-Right: the end of this line, where WebKit keeps the upper line.
         key(124, '', { metaKey: true }),
         { op: 'caretGeometry', engineLine: true, name: 'lineEnd' },
         assert('lineEnd', 'wrap', true),
         assert('lineEnd', 'onText', true),
         assert('lineEnd', 'onUpperLine', true),
         assert('lineEnd', 'engineOnUpperLine', true),
-        // Command-Left, then Down: the start of the next line, on the lower line.
         {
           op: 'selectTextRange',
           text: 'companies-house',
@@ -53,7 +50,6 @@ export const scenarios = {
         assert('down', 'onText', true),
         assert('down', 'onUpperLine', false),
         assert('down', 'engineOnUpperLine', false),
-        // A range selection hands the caret back to WebKit.
         key(124, '', { shiftKey: true }),
         { op: 'caretGeometry', name: 'range' },
         assert('range', 'drawn', false),

@@ -7,12 +7,9 @@ import AppKit
 import UIKit
 #endif
 
-/// The scan decides which groups the system reader skips by reading the source, and the reader
-/// has no such rule written down. These tests run the real reader on the words the scan relies on,
-/// so a word the reader treats differently, here or in a later system, fails them.
+// These run the real reader on the words the scan relies on, so a system change fails them.
 @Suite("Destinations the reader skips")
 struct ReaderDestinationTests {
-    /// The text the reader shows for a whole document, or nil when it refuses it.
     private static func readerText(_ rtf: String) -> String? {
         try? NSAttributedString(
             data: Data(rtf.utf8), options: [.documentType: NSAttributedString.DocumentType.rtf],
@@ -20,12 +17,10 @@ struct ReaderDestinationTests {
         ).string
     }
 
-    /// Whether the reader shows the marker text of a group written as `{<group>}` between two letters.
     private static func readerShows(_ group: String) -> Bool {
         readerText(#"{\rtf1\ansi A{"# + group + #"}B}"#)?.contains("QQ") ?? false
     }
 
-    /// What the conversion reports for the same document, or nil when it converts.
     private static func refusal(_ group: String) -> Set<RTFConversionError.UnsupportedContent>? {
         do {
             _ = try RTFConverter.document(fromRTF: Data((#"{\rtf1\ansi A{"# + group + #"}B}"#).utf8))

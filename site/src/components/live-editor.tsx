@@ -46,7 +46,6 @@ function useMediaQuery(query: string) {
   return matches
 }
 
-/** Resolves once `element` is within about a screen of the viewport. */
 function nearScreen(element: Element): Promise<void> {
   if (typeof IntersectionObserver === 'undefined') return Promise.resolve()
   return new Promise((resolve) => {
@@ -76,24 +75,16 @@ function useSiteIsDark() {
   return dark
 }
 
-/** A text's lines as the Markdown pane numbers them: a final newline adds no line. */
 function linesOf(text: string): string[] {
   return (text.endsWith('\n') ? text.slice(0, -1) : text).split('\n')
 }
 
-/** What one edit did to the saved lines, counted from the same diff that lights them. */
 type Change = {
-  /** The lines of the new text that differ, by index. */
   lines: number[]
-  /** How many lines of the old text they replace. */
   replaced: number
   unchanged: number
 }
 
-/**
- * The lines of `next` that differ from `previous`: everything between the
- * longest shared start and the longest shared end.
- */
 function diff(previous: string, next: string): Change | undefined {
   if (previous === next) return undefined
   const a = linesOf(previous)
@@ -114,7 +105,6 @@ function diff(previous: string, next: string): Change | undefined {
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
-/** "2 lines rewritten, 14 unchanged", or added or removed when that is all an edit did. */
 function describe(change: Change) {
   const written = change.lines.length
   const what =
@@ -126,10 +116,6 @@ function describe(change: Change) {
   return `${what}, ${change.unchanged} unchanged`
 }
 
-/**
- * A theme in miniature: its own background, a line of text in its text color
- * and a shorter one in its accent.
- */
 function ThemeSwatch({ theme, dark }: { theme: Theme; dark: boolean }) {
   return (
     <span
@@ -156,9 +142,7 @@ function ThemeSwatch({ theme, dark }: { theme: Theme; dark: boolean }) {
 type Option<T extends string> = {
   value: T
   label: string
-  /** Drawn before the label. */
   lead?: ReactNode
-  /** A small count after the label, such as edits not yet seen. */
   badge?: number
 }
 
@@ -167,7 +151,6 @@ export function Segmented<T extends string>(props: {
   value: T
   options: readonly Option<T>[]
   onChange: (value: T) => void
-  /** Narrower options on a phone, where the switch shares a row. */
   dense?: boolean
   className?: string
 }) {
@@ -211,18 +194,12 @@ export function Segmented<T extends string>(props: {
   )
 }
 
-/**
- * A compact menu for narrow screens, where a row of options would not fit: the
- * platform's own menu, under a face that can show a swatch and hide its text.
- */
 function Picker<T extends string>(props: {
   label: string
   value: T
   options: readonly Option<T>[]
   onChange: (value: T) => void
-  /** Classes for the face's text, such as hiding it on a phone. */
   textClassName?: string
-  /** Classes for the chevron, such as hiding it where a swatch alone is the face. */
   chevronClassName?: string
   className?: string
 }) {
@@ -294,7 +271,6 @@ function CopyButton({ text }: { text: string }) {
   )
 }
 
-/** What the last edit did, or how to make one. */
 function Status({ change }: { change: Change | undefined }) {
   return (
     <span
@@ -320,10 +296,6 @@ function Status({ change }: { change: Change | undefined }) {
   )
 }
 
-/**
- * The Markdown your app would save. The lines the last edit rewrote light up
- * for a moment and keep a mark in the gutter until the next edit.
- */
 function MarkdownView({
   text,
   stamps,
@@ -359,11 +331,6 @@ function MarkdownView({
   )
 }
 
-/**
- * A live InkKit editor beside the Markdown it saves. `full` adds the sample
- * picker, the theme and Reset, and fills the window's height. Without it, the
- * editor is a fixed-height window whose panes fade out at the bottom.
- */
 export function LiveEditor({ full = false }: { full?: boolean }) {
   const root = useRef<HTMLDivElement>(null)
   const editor = useRef<InkKitEditor>(null)
@@ -378,12 +345,10 @@ export function LiveEditor({ full = false }: { full?: boolean }) {
   const [markdown, setMarkdown] = useState(samples[0]!.text)
   const [stamps, setStamps] = useState<ReadonlyMap<number, number>>(new Map())
   const [change, setChange] = useState<Change>()
-  // Lines changed since the reader last saw the Markdown, for the switch's badge.
   const [unseen, setUnseen] = useState(0)
   const dark = useSiteIsDark()
 
-  // What the reader last saw in the Markdown pane. On a phone only one pane
-  // shows, so the lines an edit rewrote light up when the Markdown pane opens.
+  // On a phone only one pane shows, so the rewritten lines light up when the Markdown pane opens.
   const seen = useRef('')
   const markdownVisible = useRef(false)
 
@@ -422,7 +387,6 @@ export function LiveEditor({ full = false }: { full?: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sideBySide, pane])
 
-  // The sample the reader chose, which the editor loads once it has mounted.
   const chosen = useRef<Sample>(samples[0]!)
 
   function load(next: Sample) {
@@ -446,8 +410,7 @@ export function LiveEditor({ full = false }: { full?: boolean }) {
     let cancelled = false
     let mounted: InkKitEditor | undefined
     const start = async () => {
-      // The landing page's editor loads only as it nears the screen, so a
-      // phone reading the top of the page doesn't fetch it.
+      // The landing page editor loads near the screen, so a phone at the top of the page does not fetch it.
       if (!full && root.current) await nearScreen(root.current)
       if (cancelled) return
       const { InkKitEditor } = await import('@withmarfa/inkkit')

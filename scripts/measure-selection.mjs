@@ -38,7 +38,7 @@ try {
     try {
       ready = (await fetch(url)).ok
     } catch {
-      /* Vite is starting. */
+      // Vite is starting.
     }
     if (ready) break
     if (server.exitCode !== null) throw Error(`Vite exited: ${server.exitCode}`)

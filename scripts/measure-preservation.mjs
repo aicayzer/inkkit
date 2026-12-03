@@ -306,10 +306,7 @@ for (const [name, root, port] of [
       results.push({ name, kind: 'replace-all', blocks, changed, ...outcome })
       console.log(JSON.stringify(results.at(-1)))
     }
-    // Source-mode typing: the textarea is the typing surface, so a keystroke
-    // is an input event on it. Time runs from `beforeinput` to the synchronous
-    // `changed` callback, and again to the next animation frame, which covers
-    // the layout work that follows the handler.
+    // Time runs from `beforeinput` to the `changed` callback, and to the next animation frame.
     for (const [blocks, kind] of [
       [1000, 'plain'],
       [4000, 'plain'],
@@ -368,8 +365,7 @@ for (const [name, root, port] of [
               window.sourceFrameTimes.push(performance.now() - began),
             )
           })
-          // The same text in a bare textarea: what the browser itself spends on a
-          // keystroke, which no editor logic can remove.
+          // A bare textarea shows what the browser itself spends on a keystroke.
           const bare = document.createElement('textarea')
           bare.style.cssText = 'width:800px;height:600px'
           bare.value = text
@@ -410,15 +406,12 @@ for (const [name, root, port] of [
           .querySelector('#probe textarea')
           .value.includes('xxxxxxxxxx'),
         saved: window.measuredEditor.snapshot().text.includes('xxxxxxxxxx'),
-        // The first edit that is not typing after the typing.
         paste: (() => {
           window.inputStart = 0
           const start = performance.now()
           window.measuredEditor.pasteAsPlainText('pasted')
           return performance.now() - start
         })(),
-        // Leaving source mode takes the typed source into the formatted
-        // document, once, where each keystroke paid before.
         leave: (() => {
           const start = performance.now()
           window.measuredEditor.setEditingMode('formatted')
@@ -440,9 +433,7 @@ for (const [name, root, port] of [
       })
       console.log(JSON.stringify(results.at(-1)))
     }
-    // Buffered native typing reaches the source editor through insertText
-    // rather than through the textarea, so the caret must be revealed by the
-    // editor itself.
+    // Buffered native typing arrives through insertText, so the editor must reveal the caret.
     for (const blocks of [1000, 4000]) {
       const outcome = await page.evaluate(
         async ({ root, blocks }) => {

@@ -1,6 +1,4 @@
-// Writes the API reference from the built type definitions, so it says what the package says.
-// It fails when an export, or a member of a type a host implements or calls, has no doc comment,
-// when a hand-written page leaves out a code from a closed list, and when a token or label is in no group.
+// Writes the API reference from the built type definitions; with `--check` it fails on an undocumented export or member, a missing code, or an ungrouped token or label.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { API, SymbolFlags } from 'typescript/unstable/sync'
@@ -10,7 +8,6 @@ const site = resolve(import.meta.dirname, '..')
 const root = resolve(site, '..')
 const out = resolve(site, 'generated/reference')
 
-// The types whose every member a host reads, calls or implements.
 const fullyDocumented = new Set([
   'InkKitEditor',
   'EditorOptions',
@@ -28,7 +25,6 @@ const isPrivate = (member) =>
   ) ||
   member.name?.kind === SyntaxKind.PrivateIdentifier
 
-/** The doc comment before a node, as plain Markdown, or undefined. */
 function docOf(node) {
   const match = node.getFullText().match(/^\s*\/\*\*([\s\S]*?)\*\//)
   if (!match) return undefined
@@ -40,7 +36,6 @@ function docOf(node) {
     .replace(/\n(?!\n)/g, ' ')
 }
 
-/** A node's own text with its leading comment and the `export` and `declare` keywords removed. */
 function codeOf(node) {
   return node
     .getText()
@@ -58,7 +53,6 @@ function dedent(text) {
   return [lines[0], ...lines.slice(1).map((line) => line.slice(cut))].join('\n')
 }
 
-/** A class or interface as published, without its private members. */
 function declarationText(node) {
   if (!node.members) return codeOf(node)
   const full = node.getSourceFile().text
@@ -93,7 +87,6 @@ function load() {
           ? project.checker.getAliasedSymbol(symbol)
           : symbol
       const node = target.declarations[0].resolve(project)
-      // Overloads share one entry: the first doc comment, and every signature.
       const members = []
       for (const member of node.members ?? []) {
         if (isPrivate(member)) continue
@@ -147,8 +140,6 @@ function problems(entries) {
 
 const fence = (code) => `\`\`\`ts\n${code}\n\`\`\``
 
-// The editor's members, grouped by what a host does with them, each group in reading order.
-// A member in no group, or a name here the editor doesn't have, fails `--check`.
 const editorGroups = [
   {
     title: 'Lifecycle',
@@ -271,12 +262,7 @@ const editorGroups = [
   },
 ]
 
-/**
- * A member's signature as a code block, one line or several, so every member
- * reads the same. The declaration's trailing semicolon is left out.
- */
 function signature(code) {
-  // Overloads share one entry: each declaration starts a line with its name.
   const declarations = code
     .split(/\n(?=(?:static |get |set )?[A-Za-z_$][\w$]*[<(])/)
     .map((part) =>
@@ -289,7 +275,6 @@ function signature(code) {
   return fence(declarations.map(wrapParameters).join('\n'))
 }
 
-// A long declaration puts each parameter on its own line, so the block needs no sideways scroll.
 function wrapParameters(declaration) {
   if (declaration.length <= 72) return declaration
   let depth = 0
@@ -361,8 +346,6 @@ function typesPage(entries) {
   }
   return parts.join('\n\n') + '\n'
 }
-// Each token and label lands in the first group whose pattern matches its name. One that matches
-// none goes under "Other" and fails `--check`, so a new name is placed rather than lost.
 const tokenGroups = [
   {
     title: 'Colors',
@@ -486,13 +469,9 @@ const labelGroups = [
 
 const cell = (text) => text.replace(/\|/g, '\\|')
 
-/** One table row from its cells. */
 const tableRow = (cells) => `| ${cells.join(' | ')} |`
 
-/**
- * Rows sorted into their groups, each group as a heading, a line and a table.
- * A column after the second that is empty in every row of a group is left out of that table.
- */
+// A row lands in the first group whose pattern matches its name, so the order of groups matters.
 function groupedPage(kind, groups, rows, header) {
   const sorted = groups.map((group) => ({ ...group, rows: [] }))
   const other = { title: 'Other', about: '', rows: [] }
@@ -530,7 +509,6 @@ function groupedPage(kind, groups, rows, header) {
   )
 }
 
-/** Each label with its default, and its doc comment from `EditorLabels` where it has one. */
 function labelsPage(entries) {
   const docs = new Map(
     entries
@@ -541,7 +519,6 @@ function labelsPage(entries) {
   const body = source.match(/defaultLabels[^{]*\{([\s\S]*?)\n\}/)[1]
   const rows = [...body.matchAll(/^\s+(\w+):\s*([\s\S]*?),?$/gm)].map(
     ([, name, value]) => {
-      // A plain string reads as text; an expression, such as one that depends on the platform, as code.
       const literal = value.match(/^'([^']*)'$/)?.[1]
       const shown =
         literal === undefined
@@ -560,7 +537,6 @@ function labelsPage(entries) {
   return groupedPage('Label', labelGroups, rows, ['Label', 'Default', 'Notes'])
 }
 
-/** `var(--inkkit-x, fallback)` as `var(--inkkit-x)`: the page lists that token's own default. */
 function shortenTokenRefs(value) {
   let out = ''
   let i = 0
@@ -581,7 +557,6 @@ function shortenTokenRefs(value) {
   return out.replace(/\(\s+/g, '(').replace(/\s+\)/g, ')')
 }
 
-/** Each `--inkkit-*` token the stylesheet reads, with the fallback it uses where it first reads it. */
 function stylingPage() {
   const css = readFileSync(resolve(root, 'src/style.css'), 'utf8')
   const tokens = new Map()
@@ -603,7 +578,6 @@ function stylingPage() {
     }
     tokens.set(name, fallback)
   }
-  // A fallback to a private `--_inkkit-*` value shows that value, which is what a host sees.
   const privateValue = (name) =>
     css
       .match(new RegExp(`${name}:\\s*([^;]+);`))?.[1]

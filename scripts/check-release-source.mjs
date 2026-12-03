@@ -3,11 +3,9 @@ import { appendFileSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-// A version is x.y.z with an optional prerelease suffix such as -alpha.1.
 export const releaseVersion = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
 
-// npm refuses a prerelease without a dist-tag, and a maintenance release must
-// not move latest back from the newer versions on main.
+// npm refuses a prerelease without a dist-tag; a maintenance release must not move latest back.
 export function distTag(source, version) {
   if (version.includes('-')) return 'next'
   return source === 'main' ? 'latest' : 'maintenance'
@@ -22,8 +20,7 @@ export function checkReleaseSource(ref, version, cwd = process.cwd()) {
       stdio: ['ignore', 'pipe', 'pipe'],
     }).trim()
   const commit = git('rev-parse', '--verify', `${ref}^{commit}`)
-  // The maintenance branch wins even when main already contains its tip, so a
-  // maintenance release never moves latest back.
+  // The maintenance branch wins even when main already contains its tip.
   const maintenance = `refs/remotes/origin/release/${version}`
   if (releaseVersion.test(version)) {
     try {

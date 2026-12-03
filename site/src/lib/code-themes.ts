@@ -1,9 +1,4 @@
-/**
- * The colors InkKit's editor gives code (`src/style.css` and the Standard
- * theme): One Light and One Dark hues without the blues, at AA contrast. The
- * site's code blocks use them too, so code reads the same in the docs as in
- * the editor beside them. Names, types and operators stay in the text color.
- */
+/** InkKit's editor code colors (`src/style.css`, Standard theme), shared so docs code reads like the editor. */
 type Palette = {
   text: string
   background: string
@@ -37,8 +32,7 @@ const dark: Palette = {
   attr: '#e37981',
 }
 
-// TextMate scopes for each of InkKit's highlight classes, in the order the
-// editor's stylesheet lists them. A later rule wins over an earlier one.
+// TextMate scopes for InkKit's highlight classes, in the stylesheet's order; a later rule wins.
 function theme(name: string, type: 'light' | 'dark', c: Palette) {
   return {
     name,

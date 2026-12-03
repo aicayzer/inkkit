@@ -19,7 +19,6 @@ const links: HeaderLink[] = [
   { label: 'npm', href: npmUrl, icon: <NpmIcon /> },
 ]
 
-/** InkKit's mark, drawn for the light or dark appearance. */
 function Mark() {
   return (
     <>

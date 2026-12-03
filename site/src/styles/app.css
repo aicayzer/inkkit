@@ -2,14 +2,11 @@
 
 @source '../../content';
 
-/* The live editor fills its pane and scrolls inside it, its text in line
-   with the pane's label. */
 .inkkit-live {
   --inkkit-padding-inline: 1.25rem;
   --inkkit-padding-top: 0.25rem;
   --inkkit-padding-bottom: 2.5rem;
-  /* The pane is the editor, so the caret shows focus; a ring would only
-     outline the pane. */
+  /* The pane is the editor, so the caret shows focus; a ring would only outline the pane. */
   --inkkit-surface-focus-width: 0;
 }
 @media (min-width: 640px) {
@@ -17,7 +14,6 @@
     --inkkit-padding-inline: 1.75rem;
   }
 }
-/* Below 1024px the editor has no label row above it. */
 @media (max-width: 1023px) {
   .inkkit-live {
     --inkkit-padding-top: 1.25rem;
@@ -28,10 +24,7 @@
   overflow-y: auto;
 }
 
-/* The landing page's editor is a window onto a longer document: both panes
-   fade at the bottom rather than cut a line in half. The mask sits on each
-   scroller, so it stays put as the text scrolls, and the extra padding lets
-   the last line scroll clear of it. */
+/* Both panes fade at the bottom; the mask sits on each scroller so it stays put as text scrolls, and padding lets the last line clear it. */
 .inkkit-window {
   --inkkit-window-fade: 4.5rem;
 }
@@ -50,8 +43,6 @@
   padding-bottom: var(--inkkit-window-fade);
 }
 
-/* The lines the last edit rewrote light up, then keep a mark in the gutter
-   until the next edit. */
 .inkkit-markdown-line[data-changed] {
   box-shadow: inset 2px 0 0 var(--color-fd-foreground);
   animation: inkkit-line-changed 2.6s ease-out;
@@ -79,8 +70,6 @@
   }
 }
 
-/* A default on the Styling and Labels pages is set as plain muted
-   monospace, so it reads apart from the token or key in code beside it. */
 :is([data-page='/reference/styling'], [data-page='/reference/labels'])
   td:nth-child(2)
   > code:only-child {

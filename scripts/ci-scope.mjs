@@ -5,14 +5,11 @@ import { pathToFileURL } from 'node:url'
 export function scope(paths, { versionOnly = false } = {}) {
   const prose = (path) =>
     /^(README|AGENTS|CLAUDE)\.md$/.test(path) || /^docs\/.*\.md$/.test(path)
-  // The documentation site: its pages, components, scripts and Worker.
   const site = (path) => path.startsWith('site/')
   const routing = (path) =>
     ['scripts/ci-scope.mjs', 'scripts/ci-scope.test.mjs'].includes(path)
-  // A release pull request changes only the version; the tag runs every lane.
   const version = (path) => versionOnly && path === 'package.json'
-  // The Swift package reads the shared RTF fixtures; the workflow edits that
-  // define its job must also run it.
+  // The Swift package reads the shared RTF fixtures, and so does the workflow that defines its job.
   const swift = (path) =>
     path === 'Package.swift' ||
     path === '.github/workflows/ci.yml' ||
@@ -20,17 +17,14 @@ export function scope(paths, { versionOnly = false } = {}) {
     path.startsWith('test/formats/rtf/fixtures/')
   const swiftOnly = (path) =>
     path === 'Package.swift' || path.startsWith('apple/')
-  // Files the browser suites cannot read: they serve the playground and src
-  // through vite.browser.config.mjs, not the packed build. Any other path runs
-  // them, so a new file errs towards running.
+  // The browser suites read the playground and src through vite.browser.config.mjs, so any other path runs them.
   const notBrowser = (path) =>
     prose(path) ||
     site(path) ||
     routing(path) ||
     version(path) ||
     swiftOnly(path) ||
-    // Unit test files and the rich-text formats' tests and fixtures. Shared
-    // case lists and helpers elsewhere in test/ are also read by browser specs.
+    // Shared case lists and helpers elsewhere in test/ are also read by browser specs.
     /^test\/[^/]+\.test\.ts$/.test(path) ||
     path.startsWith('test/formats/') ||
     (path.startsWith('scripts/') &&
@@ -50,7 +44,6 @@ export function scope(paths, { versionOnly = false } = {}) {
       'NOTICE',
       'LICENSE',
     ].includes(path)
-  // The playground specs run in their own lane.
   const playground = (path) =>
     path.startsWith('playground/') ||
     path === 'src/style.css' ||
@@ -70,8 +63,7 @@ export function scope(paths, { versionOnly = false } = {}) {
   return {
     editor: paths.length === 0 || paths.some(editor),
     browser: paths.length === 0 || paths.some((path) => !notBrowser(path)),
-    // The site builds from the package, and its reference from the package's
-    // declarations, so an editor change builds it too.
+    // The site builds from the package and its declarations, so an editor change builds it too.
     site:
       paths.length === 0 || paths.some((path) => site(path) || editor(path)),
     swift: paths.length === 0 || paths.some(swift),
@@ -79,7 +71,6 @@ export function scope(paths, { versionOnly = false } = {}) {
   }
 }
 
-// Whether the only lines a pull request changes in package.json are its version.
 export function onlyVersionChanged(diff) {
   const changed = diff
     .split('\n')
@@ -104,7 +95,7 @@ if (
     swift: true,
     playground: true,
   }
-  // Tags, manual/reusable release runs and missing history retain every gate.
+  // Tags, manual and reusable release runs, and missing history keep every lane.
   if (EVENT === 'pull_request' && BASE && !/^0+$/.test(BASE) && HEAD) {
     const git = (...args) => execFileSync('git', args, { encoding: 'utf8' })
     const paths = git(

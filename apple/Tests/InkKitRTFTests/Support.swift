@@ -4,16 +4,14 @@ import Testing
 
 typealias Doc = RichTextDocument
 
-/// The fixtures shared with the TypeScript tests, in `test/formats/rtf/fixtures/`.
 enum Fixtures {
     static let directory = URL(fileURLWithPath: #filePath)
-        .deletingLastPathComponent() // InkKitRTFTests
-        .deletingLastPathComponent() // Tests
-        .deletingLastPathComponent() // apple
-        .deletingLastPathComponent() // repository root
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
         .appending(path: "test/formats/rtf/fixtures")
 
-    /// Fixtures that read to a golden `<name>.json`.
     static let readable = [
         "textedit-marks", "textedit-lists", "textedit-table", "textedit-layout",
         "textutil-html", "web-copy", "word-style", "tm-image-rtf",
@@ -27,21 +25,18 @@ enum Fixtures {
         try Data(contentsOf: url(name))
     }
 
-    /// Golden files are rewritten only when `INKKIT_RTF_UPDATE_GOLDEN=1` is set.
     static var updatingGolden: Bool {
         ProcessInfo.processInfo.environment["INKKIT_RTF_UPDATE_GOLDEN"] == "1"
     }
 }
 
-/// The pretty, sorted JSON used for golden files, with a final newline.
 func goldenJSON(_ document: Doc) throws -> Data {
     var data = try document.jsonData(prettyPrinted: true)
     data.append(0x0A)
     return data
 }
 
-/// Writes the document as RTF, reads it back and expects the canonical document, compared both
-/// as values and as JSON bytes (Swift string equality ignores Unicode normalization).
+// Compares as values and as JSON bytes: Swift string equality ignores Unicode normalization.
 @discardableResult
 func expectRoundTrip(_ document: Doc, sourceLocation: SourceLocation = #_sourceLocation) throws -> Data {
     let canonical = try document.canonicalized()
@@ -56,7 +51,6 @@ func rtfText(_ data: Data) -> String {
     String(decoding: data, as: UTF8.self)
 }
 
-/// Reads RTF source given as a string.
 func read(_ rtf: String) throws(RTFConversionError) -> Doc {
     try RTFConverter.document(fromRTF: Data(rtf.utf8))
 }
@@ -103,7 +97,6 @@ func doc(_ blocks: Doc.Block...) -> Doc {
     Doc(blocks: blocks)
 }
 
-/// A named document, so parameterized tests show which case failed.
 struct NamedDocument: Sendable, CustomTestStringConvertible {
     var name: String
     var document: Doc
