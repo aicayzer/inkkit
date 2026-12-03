@@ -34,43 +34,24 @@ import { displayCtx } from './display'
 import { editorLabels } from './labels'
 import type { EditorLabels } from './types'
 
-/**
- * Folds are presentation: plugin state holds the folded top-level headings with the range each one
- * hides, and decorations hide what each one covers, so the document, its attributes and its
- * history never change. The positions follow edits through the transaction mapping.
- *
- * Folded text is never changed unseen. Whenever the selection reaches into a section's hidden
- * range without covering the whole section, heading included, the section opens in the same
- * update, so every input path acts on text the person can see. A selection that covers the whole
- * section, such as select-all, leaves it folded, so deleting everything still works.
- */
+/** Fold state is plugin state and decorations, so the document never changes. A selection reaching into a section's hidden range without covering the whole section, heading included, opens it in the same update. */
 interface Section {
-  /** The heading's position. */
   pos: number
-  /** Where the hidden range starts: the end of the heading. */
   from: number
-  /** Where the section ends, which is where the hidden range ends. */
   end: number
 }
 
-/** A section that opened and that the browser has not painted since. */
 interface Unseen extends Section {
-  /** The `Folds.epoch` at which it opened. */
   stamp: number
 }
 
 interface Folds {
   enabled: boolean
-  /** Folded sections, in ascending order of heading position. */
   sections: readonly Section[]
-  /**
-   * Sections that opened and have not been shown yet. The person has not seen their text, so no
-   * edit may change it until a paint has passed.
-   */
+  /** Sections that opened and have not been painted: no edit may change their text until a paint has passed. */
   unseen: readonly Unseen[]
-  /** Counts the sections that opened, so a paint clears only the ones that preceded it. */
   epoch: number
-  /** While its depth is above zero, a selection does not open sections. Shared by every state. */
+  /** While above zero, a selection does not open sections. Shared by every state. */
   hold: { depth: number }
   decorations: DecorationSet
 }
@@ -80,15 +61,12 @@ interface FoldMeta {
   toggle?: number
   unfold?: readonly number[]
   clear?: boolean
-  /** Sections that opened up to this epoch have been painted. */
   shown?: number
-  /** Opens the sections the selection reaches, which a hold had postponed. */
   settle?: boolean
 }
 
 const foldKey = new PluginKey<Folds>('inkkitHeadingFold')
 
-/** The end of the section of each top-level heading, in one pass over the document. */
 function sectionEnds(doc: ProseNode): Map<number, number> {
   const ends = new Map<number, number>()
   const open: { pos: number; level: number }[] = []
@@ -122,11 +100,6 @@ function sectionAt(
     : undefined
 }
 
-/**
- * Whether the selection must open the section: it is in the hidden range, or reaches into it
- * without covering the whole section. A selection that covers the section, heading included, is
- * the person acting on it on purpose and leaves it folded.
- */
 function opens(selection: Selection, { pos, from, end }: Section): boolean {
   if (selection instanceof AllSelection) return false
   if (selection instanceof NodeSelection)
@@ -137,7 +110,6 @@ function opens(selection: Selection, { pos, from, end }: Section): boolean {
   return selection.from <= end && selection.to >= from
 }
 
-/** Folded headings follow the document through a transaction, a moved heading by its node. */
 function mapFolded(
   sections: readonly Section[],
   tr: Transaction,
@@ -162,18 +134,12 @@ function mapFolded(
       }
     }
     if (!node) continue
-    // A level change replaces the heading's boundary tokens, which maps as a deletion.
     if (result.deleted && !node.content.eq(heading.content)) continue
     kept.add(result.pos)
   }
   return [...kept].sort((a, b) => a - b)
 }
 
-/**
- * Whether every step edits inside one top-level block and leaves that block's type, markup and the
- * number of top-level blocks alone. Then no section changes shape and positions follow by
- * mapping, so an ordinary edit costs no more than the mapping.
- */
 function keepsSections(tr: Transaction): boolean {
   for (let index = 0; index < tr.steps.length; index++) {
     const before = tr.docs[index]!
@@ -202,12 +168,6 @@ function keepsSections(tr: Transaction): boolean {
   return true
 }
 
-/**
- * The decorations in one pass: each top-level heading carries its fold state, and its arrival,
- * removal or change is what makes ProseMirror ask the heading's view whether it still fits. Each
- * block a fold hides carries a class that hides it in the stylesheet, so no other rule decides
- * its visibility.
- */
 function buildDecorations(
   doc: ProseNode,
   sections: readonly Section[],
@@ -257,10 +217,6 @@ function isFolded(state: EditorState, pos: number): boolean {
 
 type Labels = () => Readonly<EditorLabels>
 
-/**
- * The words a reader sees in the heading. A comment is left out while it is hidden, as the
- * heading's own name leaves it out.
- */
 function visibleText(node: ProseNode, comments: boolean): string {
   let text = ''
   node.descendants((child) => {
@@ -275,12 +231,6 @@ function visibleText(node: ProseNode, comments: boolean): string {
   return text.replace(/\s+/g, ' ').trim()
 }
 
-/**
- * A top-level heading in a wrapper beside its fold control. The heading is the content, so its
- * accessible name is its own text; the control is an uneditable sibling, named from the heading's
- * visible text. Another heading, and every heading while the option is off, is the plain element
- * the schema describes.
- */
 class HeadingView implements NodeView {
   readonly dom: HTMLElement
   readonly contentDOM: HTMLElement
@@ -327,7 +277,6 @@ class HeadingView implements NodeView {
     this.sync()
   }
 
-  /** Whether the heading is the kind the preference calls for: wrapped when it folds. */
   private fits(): boolean {
     const at = this.getPos()
     return (
@@ -349,7 +298,6 @@ class HeadingView implements NodeView {
     return true
   }
 
-  /** The control's name and state, which follow the heading's text and its fold. */
   sync(): void {
     const { button } = this
     if (!button) return
@@ -367,7 +315,6 @@ class HeadingView implements NodeView {
       button.setAttribute('aria-expanded', expanded)
   }
 
-  /** The browser edits the heading's text, never the control beside it. */
   ignoreMutation(mutation: ViewMutationRecord): boolean {
     return (
       this.wrapped &&
@@ -385,7 +332,6 @@ class HeadingView implements NodeView {
   }
 }
 
-/** Folds or unfolds the top-level heading at `pos`. Folding moves a selection in the section to the heading. */
 export function toggleHeadingFold(view: EditorView, pos: number): void {
   const state = foldKey.getState(view.state)
   const heading = headingAt(view.state.doc, pos)
@@ -401,12 +347,10 @@ export function toggleHeadingFold(view: EditorView, pos: number): void {
   view.dispatch(tr)
 }
 
-/** Turns folding on or off in the transaction. Turning it off unfolds everything. */
 export function setHeadingFolding(tr: Transaction, enabled: boolean): void {
   tr.setMeta(foldKey, { enabled } satisfies FoldMeta)
 }
 
-/** Unfolds every section. A switch of editing mode clears the folds this way. */
 export function clearHeadingFolds(view: EditorView): void {
   if (!foldKey.getState(view.state)?.sections.length) return
   view.dispatch(
@@ -416,19 +360,12 @@ export function clearHeadingFolds(view: EditorView): void {
   )
 }
 
-/** What the fold guard decided about an edit: the sections to open, and whether it was refused. */
 export interface FoldRefusal {
-  /** Opens the folded sections the edit reached. Undefined when none was folded. */
   open?: Transaction
-  /** The positions of the sections the edit reached, folded or not yet shown. */
   sections: readonly number[]
 }
 
-/**
- * What a step changes, as ranges in the document before it, and whether the change is formatting.
- * A mark step and an attribute step leave their step map empty, so their own positions say what
- * they reach.
- */
+/** What a step changes, as ranges before it. A mark or attribute step has an empty step map, so its own positions say what it reaches. */
 function stepRanges(
   step: Step,
   before: ProseNode,
@@ -449,11 +386,6 @@ function stepRanges(
   return ranges
 }
 
-/**
- * The sections whose hidden range a transaction's steps change. An edit that covers a section,
- * heading included, deletes it on purpose when it is folded, so it only counts with `coverIsReach`,
- * as for a section the person has not seen.
- */
 function reachedSections(
   sections: readonly Section[],
   tr: Transaction,
@@ -466,15 +398,14 @@ function reachedSections(
   for (const section of sections) {
     if (section.end <= section.from) continue
     let { pos: head, from, end: to } = section
-    // The hidden range is followed through the steps, so a later step is read against the
-    // document the earlier ones made.
+    // Later steps are read against the document the earlier ones made.
     for (let index = 0; index < tr.steps.length; index++) {
       const map = tr.mapping.maps[index]!
       let touches = false
       let covers = false
       for (const [start, end, formatting] of ranges[index]!) {
         if (start >= to || end <= from) continue
-        // A deletion that covers a folded section is on purpose. Formatting hidden text never is.
+        // A deletion that covers a folded section is on purpose; formatting hidden text never is.
         if (!formatting && start <= head && end >= to && !coverIsReach)
           covers = true
         else touches = true
@@ -493,21 +424,7 @@ function reachedSections(
   return reached
 }
 
-/**
- * Whether an edit would change text the person has not been shown, and what then happens: the
- * edit is refused. Two kinds of text qualify. A fold hides text from a collapsed caret, such as
- * a deletion across the section's boundary; the returned transaction opens the sections it
- * reached. And a section that a selection or key opened has not been seen until the browser has
- * painted it, so the same input that opened it cannot also change it, such as a double click on
- * a heading's end followed by Backspace in the same task. That section stays open and the input
- * is consumed. A selection that reaches hidden text has already opened the section (see
- * `Section`), so these are the checks that remain. They read the transaction, so they hold for
- * every input path, such as a key the browser acts on itself, a cut, a paste, a drop or a
- * composition. A folded section that an edit's own steps cover, heading included, is deleted or
- * replaced on purpose and goes through, as the range the edit names decides, not the selection
- * at the time it applies. Formatting, which a mark or attribute step does without changing the
- * text, is never on purpose, so it is refused whether the section covers it or not. Undefined when the edit may be applied.
- */
+/** Refuses an edit that would change text not yet shown: text a fold hides, or a section opened but not painted (a double click then Backspace in one task). A folded section the edit's own steps cover passes; formatting never does. Undefined when the edit may apply. */
 export function refuseFoldedEdit(
   state: EditorState,
   tr: Transaction,
@@ -534,7 +451,6 @@ export function refuseFoldedEdit(
   }
 }
 
-/** Opens the folded sections at these heading positions, as an edit that reached them does. */
 export function openHeadingFolds(
   view: EditorView,
   positions: readonly number[],
@@ -549,11 +465,7 @@ export function openHeadingFolds(
   )
 }
 
-/**
- * Runs a facade call that moves the selection through places on its way to the place it ends on,
- * such as a search that selects a match and then another. Only the selection it ends with opens a
- * fold.
- */
+/** Runs a facade call that moves the selection through places on its way; only its final selection opens a fold. */
 export function holdFoldOpening<T>(view: EditorView, run: () => T): T {
   const folds = foldKey.getState(view.state)
   if (!folds?.enabled) return run()
@@ -575,7 +487,6 @@ export function holdFoldOpening<T>(view: EditorView, run: () => T): T {
   }
 }
 
-/** The folded headings' positions, for tests. */
 export function foldedHeadings(state: EditorState): readonly number[] {
   return (foldKey.getState(state)?.sections ?? []).map(({ pos }) => pos)
 }
@@ -628,8 +539,6 @@ export const headingFold = $prose((ctx) => {
           (meta?.enabled != null && enabled !== previous.enabled)
         )
           unseen = []
-        // An ordinary edit inside one block moves positions and nothing else. Any other change
-        // reads the document once for every section.
         const mapped = tr.docChanged && keepsSections(tr)
         let ends: Map<number, number> | undefined
         if (tr.docChanged && sections.length) {
@@ -646,8 +555,7 @@ export const headingFold = $prose((ctx) => {
             )
           }
         }
-        // The unseen text is a range of the document, not a heading's section, so it follows the
-        // steps and outlives a change to the heading that opened it.
+        // The unseen text is a document range, so it outlives a change to the heading that opened it.
         if (tr.docChanged && unseen.length)
           unseen = unseen.flatMap((section) => {
             const from = tr.mapping.map(section.from, 1)
@@ -664,7 +572,6 @@ export const headingFold = $prose((ctx) => {
               : []
           })
         if (tr.docChanged && !mapped) rebuild = true
-        // A section that opens has not been seen until the browser paints it.
         const opened: Section[] = []
         if (meta?.unfold) {
           const kept = sections.filter(
@@ -692,8 +599,7 @@ export const headingFold = $prose((ctx) => {
               sectionAt(tr.doc, meta.toggle, (ends ??= sectionEnds(tr.doc)))!,
             ].sort((a, b) => a.pos - b.pos)
         }
-        // The selection reaching into a folded section opens it, so every input acts on text
-        // the person can see. A facade call that is still moving the selection waits.
+        // A facade call still moving the selection waits.
         if (sections.length && (!previous.hold.depth || meta?.settle)) {
           const kept = sections.filter(
             (section) => !opens(state.selection, section),
@@ -757,9 +663,7 @@ export const headingFold = $prose((ctx) => {
           event.metaKey
         )
           return false
-        // A plain deletion beside a section opens it first. A key that edits the text across the
-        // boundary is caught by `refuseFoldedEdit`; this one also covers the block that ends the
-        // section, which Backspace turns into a paragraph that the section would then hide.
+        // Backspace also reaches the block that ends the section, which it turns into a paragraph the section would then hide.
         const backward = event.key === 'Backspace'
         const edge = backward ? selection.$from : selection.$to
         if (
@@ -788,10 +692,7 @@ export const headingFold = $prose((ctx) => {
     },
     view(view) {
       let cancel: (() => void) | undefined
-      // The text a section opened is shown once a frame has been painted with it. A frame callback
-      // runs before its own paint, so it only starts the wait: a task queued from it runs after
-      // that paint. A hidden page, or an editor that is not rendered, paints nothing, so the
-      // text stays protected and the wait starts again when the page or the editor is shown.
+      // A frame callback runs before its own paint, so it only starts the wait: a task queued from it runs after that paint. A hidden page paints nothing, so the text stays protected and the wait restarts when shown.
       const visible = () =>
         document.visibilityState !== 'hidden' &&
         view.dom.isConnected &&
@@ -810,7 +711,6 @@ export const headingFold = $prose((ctx) => {
         const start = () => {
           stop()
           if (!visible()) {
-            // A hidden page tells us when it shows. An editor that is not rendered is asked again.
             if (document.visibilityState !== 'hidden')
               timer = window.setTimeout(start, 250)
             return
@@ -848,7 +748,6 @@ export const headingFold = $prose((ctx) => {
       }
       return {
         update(updated, previous) {
-          // A comment that shows is part of the heading's text, and a hidden one is not.
           if (commentsVisible(updated.state) !== commentsVisible(previous))
             for (const heading of live) heading.sync()
           if (foldKey.getState(updated.state)?.unseen.length) schedule()

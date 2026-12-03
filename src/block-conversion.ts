@@ -17,20 +17,9 @@ import { codeBlockSchema } from '@milkdown/kit/preset/commonmark'
 import { $ctx, $inputRule, $shortcut } from '@milkdown/kit/utils'
 import { mac } from './modifier'
 
-// ProseMirror changes a block's type by removing whatever the new type cannot
-// hold, so a paragraph turned into code loses its comments, footnote
-// references, line breaks, images and formatting, and code turned into a
-// paragraph loses its line breaks. Here a code block holds the Markdown source
-// of the paragraph or heading it came from, and code becomes a paragraph or
-// heading whose text is the code's characters, line by line.
+// ProseMirror changes a block's type by dropping what the new type cannot hold, so a code block holds the Markdown source of the block it came from, and code becomes text line by line.
 
-/**
- * Finds the authored Markdown of the textblocks at `positions`, in document
- * order: for each, the source text its inline content was read from, which
- * on a continuation line still starts with any marker of the quote or list
- * around it. A block left out uses InkKit's own form of its content. The
- * editor provides one that reads the document's preserved source.
- */
+/** Finds the authored Markdown of the textblocks at `positions`; a block left out uses InkKit's own form. The editor reads the preserved source. */
 export type AuthoredSources = (
   doc: ProseNode,
   positions: readonly number[],
@@ -41,7 +30,6 @@ export const authoredSourcesCtx = $ctx<
   'inkkitAuthoredSources'
 >(null, 'inkkitAuthoredSources')
 
-/** The block types a conversion changes. Comment and literal blocks also hold code, but keep their own syntax. */
 const isCode = (type: NodeType) => type.name === 'code_block'
 const isText = (type: NodeType) =>
   type.name === 'paragraph' || type.name === 'heading'
@@ -49,7 +37,6 @@ const convertible = (type: NodeType) => isCode(type) || isText(type)
 const keepsSyntax = (type: NodeType) =>
   type.name === 'comment_block' || type.name === 'literal_markdown'
 
-/** The Markdown of a textblock's inline content, as InkKit writes it. */
 function writtenInlineSource(ctx: Ctx, node: ProseNode): string {
   if (!node.content.size) return ''
   const { schema } = node.type
@@ -59,7 +46,6 @@ function writtenInlineSource(ctx: Ctx, node: ProseNode): string {
   return ctx.get(serializerCtx)(doc).replace(/\n$/, '')
 }
 
-/** Whether `text` is the Markdown of exactly `node`'s inline content: it reads back as one paragraph holding the same content. */
 function isInlineSource(ctx: Ctx, node: ProseNode, text: string): boolean {
   try {
     const doc = ctx.get(parserCtx)(text)
@@ -73,10 +59,6 @@ function isInlineSource(ctx: Ctx, node: ProseNode, text: string): boolean {
   }
 }
 
-/**
- * Removes from each continuation line the markers that the quotes, callouts
- * and list items around the block at `pos` add to it.
- */
 function withoutContainers(doc: ProseNode, pos: number, text: string): string {
   const $pos = doc.resolve(pos)
   let prefix = ''
@@ -95,7 +77,6 @@ function withoutContainers(doc: ProseNode, pos: number, text: string): string {
     .join('\n')
 }
 
-/** The Markdown source of the inline content of each textblock at `positions`. */
 function inlineSources(
   ctx: Ctx,
   doc: ProseNode,
@@ -126,7 +107,6 @@ function inlineSources(
   return sources
 }
 
-/** Replaces only the part of the textblock at `pos` that differs from `content`, so a caret elsewhere in it stays put. */
 function replaceContent(tr: Transaction, pos: number, content: Fragment) {
   const current = tr.doc.nodeAt(pos)!.content
   const start = current.findDiffStart(content)
@@ -140,7 +120,6 @@ function replaceContent(tr: Transaction, pos: number, content: Fragment) {
   tr.replaceWith(pos + 1 + start, pos + 1 + a, content.cut(start, b))
 }
 
-/** Changes the textblock at `pos` to `type`, keeping everything it holds; `source` is its inline source when it becomes code. */
 function convert(
   tr: Transaction,
   pos: number,
@@ -160,7 +139,6 @@ function convert(
     tr.setNodeMarkup(pos, type, attrs)
   } else if (isCode(node.type) && !isCode(type)) {
     tr.setNodeMarkup(pos, type, attrs)
-    // A soft line break, so each line of code is a line of the paragraph.
     const breaks: Array<[number, number]> = []
     node.forEach((child, offset) => {
       for (const line of child.text?.matchAll(/\r\n?|\n/g) ?? [])
@@ -185,12 +163,6 @@ function changeable(doc: ProseNode, pos: number, type: NodeType): boolean {
   return $pos.parent.canReplaceWith(index, index + 1, type)
 }
 
-/**
- * Changes the textblocks between `from` and `to` to `type`, keeping what they
- * hold: a code block holds the Markdown source of a paragraph or heading, and a
- * paragraph or heading made from code holds the code's characters and lines.
- * Returns whether any block could change.
- */
 export function convertTextblocks(
   ctx: Ctx,
   tr: Transaction,
@@ -228,7 +200,6 @@ export function convertTextblocks(
   return targets.length > 0
 }
 
-/** A command that changes the selected textblocks to `type`; see {@link convertTextblocks}. */
 export function setTextblockType(
   ctx: Ctx,
   type: NodeType,
@@ -254,10 +225,6 @@ export function setTextblockType(
   }
 }
 
-/**
- * Replaces the preset's rule, so typing a fence at the start of a paragraph
- * keeps the rest of it as code source.
- */
 export const codeBlockInputRule = $inputRule(
   (ctx) =>
     new InputRule(
@@ -280,7 +247,6 @@ export const codeBlockInputRule = $inputRule(
     ),
 )
 
-/** The textblock edge the caret is at, when it is the start (`-1`) or end (`1`) of one. */
 function caretAtEdge(
   selection: TextSelection | undefined,
   dir: -1 | 1,
@@ -291,11 +257,7 @@ function caretAtEdge(
   return $cursor.parentOffset === offset ? $cursor : undefined
 }
 
-/**
- * Backspace and Delete join two textblocks by removing whatever the first
- * cannot hold. Where code and a paragraph or heading meet, the second is
- * first converted to the type of the first, so the join keeps all of it.
- */
+/** Backspace and Delete join blocks by dropping what the first cannot hold: at a code and paragraph boundary the second is first converted to the first's type. */
 function joinKeepingSource(ctx: Ctx, dir: -1 | 1): Command {
   return (state, dispatch) => {
     const selection =
@@ -309,8 +271,7 @@ function joinKeepingSource(ctx: Ctx, dir: -1 | 1): Command {
     const pair = [neighbour.type, $edge.parent.type]
     if (
       !neighbour.isTextblock ||
-      // An empty block is deleted rather than joined, and Backspace first
-      // takes back a fence the person has just typed.
+      // An empty block is deleted rather than joined; Backspace first takes back a just-typed fence.
       !neighbour.content.size ||
       !$edge.parent.content.size ||
       (dir < 0 && undoInputRule(state)) ||
@@ -318,19 +279,16 @@ function joinKeepingSource(ctx: Ctx, dir: -1 | 1): Command {
       (dir < 0 && $edge.parent.type.name === 'heading')
     )
       return false
-    // A comment or literal block written beside another kind of block keeps
-    // its syntax: joining would move text into it or out of its delimiters.
+    // A comment or literal block keeps its syntax: joining would move text across its delimiters.
     if (neighbour.type !== $edge.parent.type && pair.some(keepsSyntax))
       return true
     if (!pair.some(isCode) || !pair.some(isText)) return false
     const before = dir < 0 ? neighbour : $edge.parent
-    // The boundary between the two blocks, and the second block's position.
     const cut = dir < 0 ? $edge.before() : $edge.after()
     if (!dispatch) return true
     const tr = state.tr
     convertTextblocks(ctx, tr, cut + 1, cut + 1, before.type, before.attrs)
     tr.join(cut)
-    // The caret goes where the two blocks met.
     tr.setSelection(TextSelection.create(tr.doc, cut - 1))
     dispatch(tr.scrollIntoView())
     return true
@@ -345,7 +303,6 @@ export const joinKeepingSourceKeymap = $shortcut((ctx) => {
         { key, onRun: () => joinKeepingSource(ctx, dir), priority: 60 },
       ]),
     )
-  // The keys ProseMirror's base keymap binds to joining backward and forward.
   return {
     ...keys(
       [

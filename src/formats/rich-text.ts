@@ -17,8 +17,7 @@ import type { FormatHandler, FormatSource } from './types'
 function source(ctx: Ctx, text: string): FormatSource {
   const { schema } = ctx.get(editorViewCtx).state
   const document = richTextFromText(text)
-  // A document of one empty paragraph and an empty one look the same in the editor; each saves
-  // as it loaded.
+  // A document of one empty paragraph and an empty one look the same in the editor; each saves as it loaded.
   const emptyAsNone = document.blocks.length === 0
   return {
     baseline: richTextToProse(schema, document),
@@ -26,9 +25,7 @@ function source(ctx: Ctx, text: string): FormatSource {
   }
 }
 
-/** Rich text, which the host converts to and from RTF. The editor holds the canonical JSON as the
- *  document's text. It reaches no Markdown parsing or preservation;
- *  `test/formats/boundary.test.ts` checks its imports. */
+/** The editor holds the canonical JSON as the document's text. `test/formats/boundary.test.ts` checks that it imports no Markdown parsing or preservation. */
 export const richTextFormat: FormatHandler = {
   format: 'rtf',
   promise: 'structure',
@@ -71,7 +68,6 @@ export const richTextFormat: FormatHandler = {
       ? new Slice(state.doc.content, 0, 0)
       : state.selection.content()
     const content = slice.content
-    // Markdown that shows the copied content, so text such as `**literal**` stays text.
     const markdown = output.richTextMarkdown(slice)
     const { html } = clipboardContent(
       content,

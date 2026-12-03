@@ -7,7 +7,6 @@ import type {
   TextRange,
 } from './types'
 
-/** The part of the editor a session drives. */
 export interface FindHost {
   textSnapshot(expectedGeneration?: number): ReadableTextSnapshot
   searchMatches(text: string, expectedGeneration?: number): readonly TextRange[]
@@ -28,8 +27,6 @@ export interface FindHost {
   ): void
 }
 
-/** The codes of failures that mean the editor cannot answer now, or ever again after `destroy`,
- *  not that the session is wrong. */
 const transient: readonly string[] = [
   'destroyed',
   'not-ready',
@@ -38,7 +35,6 @@ const transient: readonly string[] = [
   'operation-pending',
 ]
 
-/** The editor refreshes each open session after every edit, selection change, load and mode change. */
 export class EditorFindSession implements FindSession {
   private text = ''
   private reported = ''
@@ -54,7 +50,6 @@ export class EditorFindSession implements FindSession {
     private readonly host: FindHost,
     private readonly onChange: (state: FindState) => void,
     private readonly detach: (session: EditorFindSession) => void,
-    /** Runs a selection that passes through other places on its way, so only where it ends counts. */
     private readonly settling: <T>(run: () => T) => T = (run) => run(),
   ) {}
 
@@ -150,8 +145,6 @@ export class EditorFindSession implements FindSession {
     }
   }
 
-  /** Reports the state if it changed. The editor calls this after each of its own updates; nothing
-   *  it cannot answer now is reported. */
   refresh(expectedGeneration?: number): void {
     if (this.closed || this.busy) return
     let state: FindState
@@ -173,14 +166,11 @@ export class EditorFindSession implements FindSession {
     this.onChange(state)
   }
 
-  /** Forgets the query after a new document loads. */
   reset(): void {
     this.text = ''
     this.cached = undefined
   }
 
-  /** Highlights the query again where the editor dropped its highlights, such as after a reload or
-   *  a mode change, and leaves the selection where it was. */
   reapply(): void {
     if (this.closed) return
     this.cached = undefined
@@ -203,7 +193,6 @@ export class EditorFindSession implements FindSession {
       throw new InkKitError('destroyed', 'The find session was closed')
   }
 
-  /** Runs a command without reporting the editor's intermediate states, then reports the result. */
   private command<T>(expectedGeneration: number | undefined, run: () => T): T {
     this.busy = true
     let failed = true
@@ -254,8 +243,7 @@ export class EditorFindSession implements FindSession {
       index =
         (index + (direction === 'next' ? 1 : -1) + matches.length) %
         matches.length
-    // The highlights change with the query, and set the selection to the next match on the way.
-    // Stepping only moves the selection.
+    // A query change sets the selection to the next match; stepping only moves it.
     const match = matches[index]
     this.settling(() => {
       if (changedQuery || !query) this.host.find(query, expectedGeneration)
@@ -265,7 +253,6 @@ export class EditorFindSession implements FindSession {
     return !!match
   }
 
-  /** Runs an edit and, if it fails, puts the query, highlights and selection back. */
   private restoring<T>(
     expectedGeneration: number | undefined,
     run: () => T,
@@ -316,8 +303,7 @@ export class EditorFindSession implements FindSession {
   }
 }
 
-/** The direction of a `find` call. A web view bridge sends `null` for a missing value; any value
- *  other than the two names would otherwise step as `next` without a word. */
+/** A web view bridge sends `null` for a missing value; any other value would otherwise step as `next` silently. */
 function findDirection(options: unknown): 'next' | 'previous' | undefined {
   const direction = optionalRecord(options, 'options')?.direction
   return isOmitted(direction)

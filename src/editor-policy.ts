@@ -108,7 +108,6 @@ interface HistoryInput {
   run(command: 'undo' | 'redo'): void
 }
 
-// Native Undo and touch gestures must use the same history path as public calls.
 export function createHistoryInputPlugin(runtime: HistoryInput) {
   return $prose(
     () =>

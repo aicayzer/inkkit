@@ -1,12 +1,6 @@
 import type { EditorView } from '@milkdown/kit/prose/view'
 
-/*
- * WebKit paints a selection, including a custom highlight, from the bottom of the previous line's
- * text to the bottom of this line's text, so under a loose line height the highlight sits above
- * the text on every wrapped line (https://bugs.webkit.org/show_bug.cgi?id=287429). This layer draws
- * the selection itself instead: one bar per visual line, as tall as that line, centred on its text,
- * behind the text. The approach follows CodeMirror's drawn selection.
- */
+/* WebKit paints a selection a full line tall under a loose line height, as it does the caret (see `drawn-caret.ts`), so this layer draws one text-centred bar per visual line, as CodeMirror's drawn selection does. */
 
 const hostClass = 'inkkit-overlay-host'
 const layerClass = 'inkkit-selection-layer'
@@ -18,15 +12,12 @@ interface Bar {
   bottom: number
 }
 
-/** A rectangle, in the viewport, of selected text on one visual line. */
 interface Piece extends Bar {
   block: Element
-  /** The text's own extent, which groups pieces into lines before they grow to the line box. */
   textTop: number
   textBottom: number
 }
 
-/** Every text node a range covers, clipped to the range. */
 export function* textPieces(range: Range): Generator<Range> {
   const root = range.commonAncestorContainer
   const doc = root.ownerDocument ?? (root as Document)
@@ -34,9 +25,7 @@ export function* textPieces(range: Range): Generator<Range> {
     yield range
     return
   }
-  // Start where the range starts. A walk from the root would pass every earlier text node for
-  // each range, so a selection split into many ranges, as one is by each block that holds a
-  // control, would cost the document's size for each of them.
+  // A walk from the root would pass every earlier text node for each range, and a selection can split into many ranges.
   const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT)
   const start = range.startContainer
   walker.currentNode = start
@@ -64,7 +53,6 @@ export function* textPieces(range: Range): Generator<Range> {
   }
 }
 
-/** Groups pieces by visual line within a block and gives each line one height. */
 function bars(pieces: Piece[]): Bar[] {
   const lines: {
     block: Element
@@ -102,7 +90,6 @@ function bars(pieces: Piece[]): Bar[] {
     line.pieces.sort((a, b) => a.left - b.left)
     let current: Bar | undefined
     for (const piece of line.pieces) {
-      // Adjacent pieces, such as text either side of a mark, join into one bar.
       if (current && piece.left <= current.right + 1)
         current.right = Math.max(current.right, piece.right)
       else {
@@ -119,7 +106,6 @@ function bars(pieces: Piece[]): Bar[] {
   return out
 }
 
-/** Draws one view's selection, and redraws it as the view scrolls or resizes. */
 export class SelectionLayer {
   private readonly layer: HTMLElement
   private ranges: Range[] = []
@@ -153,10 +139,7 @@ export class SelectionLayer {
     })
   }
 
-  /**
-   * Draws the ranges. Text inside an element with an opaque background would hide a bar
-   * drawn behind it, so those pieces are returned for the caller to paint another way.
-   */
+  /** Text inside an element with an opaque background would hide a bar behind it, so those pieces are returned for the caller to paint another way. */
   draw(ranges: Range[]): Range[] {
     this.ranges = ranges
     return this.render()
@@ -172,7 +155,6 @@ export class SelectionLayer {
     const win = this.doc.defaultView
     if (!host || !win || this.view.isDestroyed) return []
     const origin = host.getBoundingClientRect()
-    // Only the part of the page that shows, with a margin, so a long selection stays cheap.
     const margin = win.innerHeight
     const visibleTop = -margin
     const visibleBottom = win.innerHeight + margin
@@ -201,8 +183,7 @@ export class SelectionLayer {
       for (const piece of textPieces(range)) {
         const parent = piece.startContainer.parentElement
         if (!parent) continue
-        // Controls and other decorations are not document text. A node view can nest editable
-        // content inside an uneditable wrapper, so the nearest setting decides.
+        // A node view can nest editable content inside an uneditable wrapper, so the nearest setting decides.
         if (parent.closest('.ProseMirror-widget')) continue
         if (
           parent
@@ -224,7 +205,6 @@ export class SelectionLayer {
         const lineHeight = Number.parseFloat(style(parent).lineHeight)
         for (const rect of piece.getClientRects()) {
           if (!rect.width) continue
-          // Centre the bar on the text across the whole line box, as tall as the line.
           const spare =
             Number.isFinite(lineHeight) && lineHeight > rect.height
               ? (lineHeight - rect.height) / 2

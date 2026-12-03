@@ -24,11 +24,7 @@ import {
 } from './rich-text-model'
 import { proseBlock } from './rich-text-prose'
 
-// Pasted HTML becomes what an RTF document can hold: paragraphs, lists, tables, line breaks and
-// the eight marks. Headings become bold paragraphs, as RTF writes them; code blocks become
-// paragraphs in code; quotes and other containers give up their paragraphs; images, rules and
-// anything else that shows no text are left out. The HTML is read with `DOMParser`, whose
-// document runs no script and loads nothing, and only text and the recognised structure leave it.
+// Pasted HTML is read with `DOMParser`, which runs no script and loads nothing; only text and recognised structure leave it.
 
 const skipped = new Set([
   'SCRIPT',
@@ -97,7 +93,6 @@ type Marks = readonly RichTextMark[]
 
 function withMark(marks: Marks, mark: RichTextMark): Marks {
   if (marks.some((held) => held.type === mark.type)) return marks
-  // A run cannot be both; the inner one wins.
   const other =
     mark.type === 'superscript'
       ? 'subscript'
@@ -111,7 +106,6 @@ function withoutMark(marks: Marks, type: RichTextMark['type']): Marks {
   return marks.filter((mark) => mark.type !== type)
 }
 
-/** The marks an element adds to its text, from its tag and its inline style. */
 function elementMarks(
   element: Element,
   marks: Marks,
@@ -137,7 +131,6 @@ function elementMarks(
     marks = withMark(marks, { type: 'code' })
   if (tag === 'A') {
     const href = element.getAttribute('href')?.trim()
-    // An address that is unsafe or empty keeps its text without the link.
     if (href && isSafeLinkTarget(href, schemes) && !linkProblem(href))
       marks = withMark(withoutMark(marks, 'link'), { type: 'link', href })
   }
@@ -176,12 +169,11 @@ function alignment(
     : undefined
 }
 
-/** Reads blocks from a DOM, the way a person reads the page. */
 class Reader {
   readonly blocks: RichTextBlock[] = []
   private inline?: InlineBuilder
   private align?: 'center' | 'right' | 'justify'
-  // Whitespace that collapsed at the end of the paragraph so far, written only if text follows.
+  // Whitespace collapsed at the end of the paragraph is written only if text follows.
   private space?: Marks
 
   constructor(
@@ -189,7 +181,6 @@ class Reader {
     private readonly depth: number,
   ) {}
 
-  /** Ends the open paragraph, if any. */
   flush(): void {
     if (!this.inline) return
     const content = this.inline.finish()
@@ -220,8 +211,6 @@ class Reader {
     }
     const collapsed = value.replace(/[ \t\n\r\f]+/g, ' ')
     if (!collapsed) return
-    // Whitespace alone, such as the indentation between tags, starts no paragraph; it is a space
-    // only between text.
     if (collapsed === ' ') {
       if (this.inline?.content.length) this.space ??= marks
       return
@@ -250,7 +239,6 @@ class Reader {
     this.open().break()
   }
 
-  /** Starts a paragraph that takes `element`'s alignment. */
   paragraph(element: Element): void {
     this.flush()
     this.align = alignment(element)
@@ -286,8 +274,7 @@ class Reader {
       const rows = tableRows(element, marks, this.schemes, table)
       if (!rows.length) return
       if (table) this.push({ type: 'table', rows })
-      // A list item cannot hold a table, and a cell that spans rows would shift the cells below
-      // it: each row is a paragraph of tab-separated cells.
+      // A list item cannot hold a table, and a spanning cell would shift the cells below it: each row is a tab-separated paragraph.
       else
         for (const row of rows) {
           this.paragraph(element)
@@ -306,7 +293,6 @@ class Reader {
     if (/^H[1-6]$/.test(tag)) inner = withMark(inner, { type: 'bold' })
     const block = blockTags.has(tag)
     if (block) this.paragraph(element)
-    // A paragraph or heading is a line even when it is empty, unlike a container such as `div`.
     if (tag === 'P' || /^H[1-6]$/.test(tag)) this.open()
     const preformatted =
       pre ||
@@ -331,7 +317,6 @@ class Reader {
         items.push({ blocks: this.item(child as Element, inner) })
         continue
       }
-      // Text or a nested list outside an item belongs to the previous item, or starts one.
       const reader = new Reader(this.schemes, this.depth + 1)
       reader.read(child, inner, false)
       reader.flush()
@@ -366,8 +351,6 @@ class Reader {
   }
 }
 
-/** A list item's blocks as RTF holds them: one paragraph, then lists. Further paragraphs join the
- *  first as lines. Lists keep every level here; the paste lifts those deeper than RTF holds. */
 function itemBlocks(
   blocks: readonly RichTextBlock[],
   depth: number,
@@ -396,7 +379,6 @@ function itemBlocks(
       if (!lines) align = block.align
       line(block.content)
     } else {
-      // Text after a nested list starts a line of the item's paragraph too.
       flatten(block)
     }
   }
@@ -409,7 +391,6 @@ function itemBlocks(
   ]
 }
 
-/** Whether a cell of `table` itself, not of a table inside it, spans more than one row. */
 function spansRows(table: Element): boolean {
   return [...table.querySelectorAll('td[rowspan], th[rowspan]')].some(
     (cell) =>
@@ -426,13 +407,11 @@ function tableRows(
 ): { content: RichTextInline[] }[][] {
   const rows: { content: RichTextInline[] }[][] = []
   for (const row of table.querySelectorAll('tr')) {
-    // Only this table's rows; a nested table's rows read as its cell's text.
     if (row.closest('table') !== table) continue
     const cells: { content: RichTextInline[] }[] = []
     for (const cell of row.children) {
       if (cell.tagName !== 'TD' && cell.tagName !== 'TH') continue
       const reader = new Reader(schemes, 1)
-      // A header cell is drawn bold, but its text carries no mark of its own.
       const inner = elementMarks(cell, marks, schemes)
       for (const child of cell.childNodes) reader.read(child, inner, false)
       reader.flush()
@@ -453,7 +432,6 @@ function tableRows(
       }
       reader.blocks.forEach(add)
       const content = builder.finish()
-      // A merged cell keeps its text in its first place; the places it covered are empty.
       const span = Math.max(
         1,
         Math.min(100, Number(cell.getAttribute('colspan') ?? 1) || 1),
@@ -463,13 +441,11 @@ function tableRows(
     }
     if (cells.length) rows.push(cells)
   }
-  // A table's rows are padded to the same width; rows read as lines keep their own.
   const width = even ? Math.max(0, ...rows.map((row) => row.length)) : 0
   for (const row of rows) while (row.length < width) row.push({ content: [] })
   return rows
 }
 
-/** Blocks for pasted HTML. */
 export function htmlBlocks(
   html: string,
   schemes: ReadonlySet<string>,
@@ -481,11 +457,6 @@ export function htmlBlocks(
   return reader.blocks
 }
 
-// ---------------------------------------------------------------------------
-// The slice a paste inserts
-
-/** Every block's text as lines of one paragraph, for a place that holds only one, such as a
- *  table cell. */
 function asLines(blocks: readonly RichTextBlock[]): RichTextBlock[] {
   const builder = new InlineBuilder()
   let lines = 0
@@ -516,8 +487,6 @@ function asLines(blocks: readonly RichTextBlock[]): RichTextBlock[] {
 
 type ListBlock = RichTextBlock & { type: 'list' }
 
-/** `list`, at `depth` lists deep, with every level beyond the deepest RTF holds lifted to the
- *  deepest: the items of a list that would be too deep become items of its parent list. */
 function liftDeepLevels(list: ListBlock, depth: number): ListBlock {
   const flat = (deep: ListBlock): RichTextListItem[] =>
     deep.items.flatMap((item) => [
@@ -539,11 +508,6 @@ function liftDeepLevels(list: ListBlock, depth: number): ListBlock {
   }
 }
 
-/**
- * A paste of several blocks into a list item, which holds one paragraph: each paragraph becomes
- * an item beside the one at the caret, at its level. The first joins the item at the caret, the
- * text after the caret moves to the last, and a pasted list nests in the item before it.
- */
 function listItemsSlice(
   schema: EditorState['schema'],
   blocks: readonly RichTextBlock[],
@@ -560,7 +524,6 @@ function listItemsSlice(
       items.at(-1)!.blocks.push(block)
     } else for (const line of asLines([block])) items.push({ blocks: [line] })
   }
-  // The text after the caret needs a paragraph to join.
   if (!items.length || items.at(-1)!.blocks.length > 1)
     items.push({ blocks: [empty] })
   const ordered = list.type.name === 'ordered_list'
@@ -576,15 +539,9 @@ function listItemsSlice(
       item.blocks.map((block) => proseBlock(schema, block, marks)),
     ),
   )
-  // Items at both ends open their paragraphs, which join the text around the selection.
   return new Slice(Fragment.fromArray(nodes), 2, 2)
 }
 
-/**
- * The slice that `input` pastes into an RTF document at the selection. Explicit Markdown pastes as
- * its text, unparsed; HTML keeps what RTF can hold; plain text gives a paragraph for each line.
- * Plain text takes the marks of the text it replaces, as typing would.
- */
 export function richTextPaste(
   input: ClipboardInput,
   state: EditorState,
@@ -616,13 +573,10 @@ export function richTextPaste(
     }
   }
   if (cell) blocks = asLines(blocks)
-  // Pasted lists keep their levels as far as RTF goes.
   else
     blocks = blocks.map((block) =>
       block.type === 'list' ? liftDeepLevels(block, lists + 1) : block,
     )
-  // Plain text takes the marks typing would: those stored for the next typed text, or else the
-  // marks around it, but not a link, which ends where its text ends.
   const marks = plain
     ? (state.storedMarks ??
       ($from.marksAcross($to) ?? $from.marks()).filter(
@@ -637,7 +591,6 @@ export function richTextPaste(
     return listItemsSlice(schema, blocks, list, lists, marks)
   const nodes = blocks.map((block) => proseBlock(schema, block, marks))
   if (!nodes.length) return Slice.empty
-  // Paragraphs at either end join the text around the selection.
   const openStart = nodes[0]!.type.name === 'paragraph' ? 1 : 0
   const openEnd = nodes.at(-1)!.type.name === 'paragraph' ? 1 : 0
   return new Slice(Fragment.fromArray(nodes), openStart, openEnd)

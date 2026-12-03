@@ -56,8 +56,6 @@ function headingLevel(command: FormatCommand): number | undefined {
   return match ? Number(match[1]) : undefined
 }
 
-/** What an RTF document cannot hold: headings, code blocks, quotes, tasks and highlight. Every
- *  other command is available as in Markdown, and alignment only here. */
 const unavailableInRichText: readonly FormatCommand[] = [
   'heading1',
   'heading2',
@@ -86,8 +84,6 @@ function isAlignCommand(command: FormatCommand): command is AlignCommand {
   return command in alignments
 }
 
-/** Calls `found` for each paragraph the selection touches that can take an alignment, which
- *  those in table cells cannot, until it returns false. */
 function eachAlignable(
   state: EditorState,
   found: (node: ProseNode, pos: number) => boolean,
@@ -110,7 +106,6 @@ function canAlign(state: EditorState): boolean {
   return any
 }
 
-/** The alignment of the paragraph that holds the start of the selection. */
 export function caretAlignment(
   state: EditorState,
 ): 'left' | 'center' | 'right' | 'justify' {
@@ -130,7 +125,6 @@ export function formatAvailability(
   const rich = handler.richText
   if (!rich) return available
   for (const command of unavailableInRichText) available[command] = false
-  // A link's run never keeps underline in RTF, so underline does nothing on link text.
   if (available.underline && rich.inLink(state)) available.underline = false
   const align = formatted && canAlign(state)
   available.alignLeft = available.alignCenter = align
@@ -198,7 +192,6 @@ function markdownAvailability(
   }
 }
 
-/** Sets the alignment of the paragraphs the selection touches. */
 function align(editor: CommandEditor, command: AlignCommand): void {
   const view = editor.ctx.get(editorViewCtx)
   const value = alignments[command]
@@ -233,8 +226,7 @@ function canQuote(editor: CommandEditor, state: EditorState): boolean {
   return !!findWrapping(range, type)
 }
 
-// Removing a mark at a caret only clears the stored mark, so the whole marked
-// run is selected for the command and the caret put back after it.
+// Removing a mark at a caret only clears the stored mark, so the whole run is selected for the command.
 function withMarkRunSelected(
   editor: CommandEditor,
   mark: MarkType,
@@ -267,8 +259,7 @@ function withMarkRunSelected(
   return true
 }
 
-// Milkdown's inline code command ignores a caret; a stored mark makes the
-// next typed text code, the way bold and italic behave.
+// Milkdown's inline code command ignores a caret; a stored mark makes the next text code, as bold and italic do.
 function toggleInlineCode(editor: CommandEditor): void {
   const view = editor.ctx.get(editorViewCtx)
   const type = inlineCodeSchema.type(editor.ctx)
@@ -277,7 +268,6 @@ function toggleInlineCode(editor: CommandEditor): void {
   }
   const { selection, storedMarks } = view.state
   if (!selection.empty) return run()
-  // A pending stored mark is only that; the span next to the caret is left alone.
   if (storedMarks) {
     const tr = type.isInSet(storedMarks)
       ? view.state.tr.removeStoredMark(type)
@@ -300,7 +290,6 @@ function list(
   const wanted = kind === 'bulletList' ? 'bullet_list' : 'ordered_list'
   const depth = innermostListDepth($from)
   if (depth == null && itemPerBlock) {
-    // An RTF list item holds one paragraph, so each selected paragraph becomes an item.
     const ordered = wanted === 'ordered_list'
     wrapInList(
       state.schema.nodes[wanted]!,
@@ -335,8 +324,7 @@ function list(
     liftItem(state, view.dispatch)
     return
   }
-  // The items carry the list kind too, and a bullet list whose items say
-  // ordered is turned back into one by the preset.
+  // A bullet list whose items say ordered is turned back into one by the preset.
   const pos = $from.before(depth)
   const ordered = wanted === 'ordered_list'
   const attrs = ordered
@@ -360,7 +348,6 @@ function quote(editor: CommandEditor): void {
   let range = $from.blockRange($to)
   let wrapping = range && findWrapping(range, type)
   if (!wrapping) {
-    // A list item cannot hold a quote, so the whole list is quoted instead.
     const depth = outermostListDepth($from)
     if (depth == null) return
     const doc = view.state.doc
@@ -385,7 +372,6 @@ function unquote(editor: CommandEditor): void {
   view.dispatch(liftQuote(view.state, range, target))
 }
 
-/** Changes the selected textblocks' type, keeping everything they hold. */
 function textblockType(
   editor: CommandEditor,
   type: 'paragraph' | 'heading' | 'codeBlock',

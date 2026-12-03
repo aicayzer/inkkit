@@ -35,16 +35,12 @@ interface ClipboardRuntime {
   capture(): SessionCapture
   assertCut(captured: SessionCapture): void
   canWrite(): boolean
-  /** Whether the editor refuses this edit because it would change text no one has seen. It has
-   *  then opened the section and reported the failure. */
   refusesHiddenText(tr: Transaction): boolean
   write(content: ClipboardOutput): void | Promise<void>
   linkSchemes(): ReadonlySet<string>
   report(error: unknown): void
 }
 
-/** Refuses a cut whose copy lost an image or a diagram, so the person keeps what the clipboard
- *  could not hold. */
 function refuseUnportableCut(content: ClipboardOutput): void {
   if (content.images.some((image) => image.error))
     throw new InkKitError(
@@ -80,7 +76,6 @@ function noClipboardHandler(): InkKitError {
   )
 }
 
-/** DOM copy/cut ownership and private source provenance for this editor. */
 export class EditorClipboard {
   private root?: HTMLElement
   constructor(private readonly runtime: ClipboardRuntime) {}
@@ -258,7 +253,7 @@ export class EditorClipboard {
       return
     }
     const view = this.runtime.ctx().get(editorViewCtx)
-    // A cut that the editor will refuse writes nothing, so the clipboard keeps what it held.
+    // A cut the editor will refuse writes nothing, so the clipboard keeps what it held.
     if (
       event.type === 'cut' &&
       this.runtime.writable() &&
@@ -270,8 +265,6 @@ export class EditorClipboard {
     }
     const rich = this.runtime.handler().richText
     if (rich) {
-      // An RTF document holds no images, comments or Markdown source: the copy is its text and
-      // semantic HTML.
       if (!event.clipboardData || view.state.selection.empty) return
       event.preventDefault()
       event.stopPropagation()

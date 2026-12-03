@@ -34,7 +34,6 @@ interface TextScope {
 
 let editorSequence = 0
 
-/** Readable text identity, projection and selection within one editor. */
 export class EditorText {
   private readonly textIdentity = ++editorSequence
   private textScope?: TextScope

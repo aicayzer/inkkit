@@ -40,7 +40,6 @@ interface LiteralMatch {
   version: SessionCapture
 }
 
-/** Search state retains raw matches when textarea offsets normalize CRLF. */
 export class EditorSearch {
   private plainSearch = ''
   private literalMatch?: LiteralMatch
@@ -72,7 +71,6 @@ export class EditorSearch {
       raw === undefined
         ? formattedMatches(this.runtime.view().state, text)
         : literalMatches(raw, text)
-    // Match endpoints are ordered, so each source character or projection span is visited once.
     let rawPosition = 0,
       normalizedPosition = 0,
       spanIndex = 0

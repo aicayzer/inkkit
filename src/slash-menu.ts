@@ -204,7 +204,6 @@ export function slashSession(
   return session
 }
 
-/** The same conversion and parser used by formatting and Markdown import, committed once. */
 export function slashTransaction(
   ctx: Ctx,
   base: EditorState,
@@ -212,14 +211,12 @@ export function slashTransaction(
   kind = 'Note',
 ): Transaction {
   const { $from } = base.selection
-  // Empty output removes the trigger without converting its original block.
   if (typeof command !== 'string' && command.markdown === '')
     return closeHistory(
       base.tr.replaceWith($from.before(), $from.after(), $from.parent),
     )
   if ($from.parent.content.size) {
-    // An empty line after Shift+Return becomes a separate block. Keep the
-    // preceding text and retain the original break in the undo baseline.
+    // An empty line after Shift+Return becomes a separate block; the original break stays in the undo baseline.
     const split = base.tr.delete($from.pos - 1, $from.pos).split($from.pos - 1)
     split.setSelection(Selection.near(split.doc.resolve($from.pos + 1)))
     const commandEdit = slashTransaction(ctx, base.apply(split), command, kind)
@@ -289,8 +286,7 @@ export function slashTransaction(
       ),
     )
   }
-  // replaceRange fits a block at the current container boundary using the same
-  // schema constraints as paste. It never leaves an invalid list item behind.
+  // replaceRange fits a block at the container boundary as paste does, so it never leaves an invalid list item.
   const firstInItem =
     $from.node(-1).type.name === 'list_item' &&
     $from.index(-1) === 0 &&

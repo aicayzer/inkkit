@@ -8,7 +8,6 @@ interface OutputRuntime extends FormatOutput {
   assertCaptured(captured: SessionCapture, aborted?: boolean): void
 }
 
-/** Portable output and cancellation, without committing pending source history. */
 export class EditorOutput {
   private readonly exportControllers = new Set<AbortController>()
   constructor(private readonly runtime: OutputRuntime) {}
@@ -18,8 +17,6 @@ export class EditorOutput {
     this.exportControllers.clear()
   }
 
-  /** Runs asynchronous output work for the document `captured` describes, and throws
-   *  `stale-document` when the document, its revision or the editing mode changed meanwhile. */
   private async exportContent<T>(
     captured: SessionCapture,
     operation: (signal: AbortSignal) => Promise<T>,
@@ -68,7 +65,6 @@ export class EditorOutput {
     })
   }
 
-  /** Rejects rather than throws, as an asynchronous member does. */
   clipboard(
     snapshot: SavedText,
     captured: SessionCapture,

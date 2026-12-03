@@ -113,7 +113,7 @@ interface MilkdownRuntime {
   openLink?(href: string): void
 }
 
-/** Assemble plugins in their input and transaction precedence order. The facade owns mutation guards. */
+/** Plugins are listed in their input and transaction precedence order. */
 export async function createMilkdownEditor(
   root: HTMLElement,
   options: EditorOptions,
@@ -149,14 +149,12 @@ export async function createMilkdownEditor(
           plugins: [...(next.plugins ?? []), runtime.plugins.indent],
         }
       })
-      // The preset binds Tab, Shift-Tab, Mod-[ and Mod-] to list indentation. The keymap's
-      // `indent` and `outdent` bind it instead.
+      // The preset's list indentation keys are bound by the keymap's `indent` and `outdent` instead.
       ctx.update(listItemKeymap.key, (keys) => ({
         ...keys,
         SinkListItem: { shortcuts: [] },
         LiftListItem: { shortcuts: [] },
       }))
-      // Formatting keys are the app's to set, through setKeymap; the presets' own go.
       const unbind = <K extends string>(
         keymap: $UserKeymap<string, K>,
         keep: K[] = [],
@@ -295,8 +293,6 @@ export async function createMilkdownEditor(
 
 type RuleHandler = Exclude<ConstructorParameters<typeof InputRule>[1], string>
 
-/** Markdown input rules, such as `# ` for a heading, do nothing in a format that is not Markdown.
- *  Rules that are not Markdown syntax, such as smart punctuation, keep applying. */
 function markdownInputRules(ctx: Ctx): void {
   for (const rule of ctx.get(inputRulesCtx)) {
     if (formatNeutralRules.has(rule)) continue
@@ -309,11 +305,6 @@ function markdownInputRules(ctx: Ctx): void {
   }
 }
 
-/**
- * In a format that holds less than Markdown, such as RTF, refuses any transaction that would bring
- * in a node, mark or structure the format cannot hold, so a disallowed edit changes nothing. A
- * link's underline, which RTF does not keep, is removed in the same step.
- */
 const richTextGuard = $prose(
   (ctx) =>
     new Plugin({
@@ -361,7 +352,6 @@ export function initialDocumentSelection(state: EditorState): Transaction {
   )
 }
 
-/** Applies the display preferences to the loaded document in one transaction outside the history. */
 export function applyDisplay(view: EditorView, display: DisplayState): void {
   const tr = view.state.tr.setMeta('addToHistory', false)
   setHeadingFolding(tr, display.foldHeadings)

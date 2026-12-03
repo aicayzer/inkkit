@@ -26,7 +26,6 @@ interface ViewportRuntime {
   element(): HTMLTextAreaElement
 }
 
-/** Measures the current surface and scrolls through its containing viewports. */
 export class EditorViewport {
   private viewportContainer?: HTMLElement
   private viewportInsets: ViewportInsets = {
@@ -245,9 +244,7 @@ export class EditorViewport {
       const style = this.runtime
         .root()
         .ownerDocument.defaultView!.getComputedStyle(this.runtime.element())
-      // The first or last line sits within the padding plus its own leading,
-      // under half the height of its first rect, so a reveal that ends there
-      // shows the edge. A range of many lines does not count as one line.
+      // The first or last line sits within the padding plus its own leading; a many-line range does not count as one line.
       const halfCaret = (leading.bottom - leading.top) / 2
       const remaining = scrollWholePixels(
         this.runtime.element(),

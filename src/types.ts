@@ -1,28 +1,21 @@
-/** `md` is Markdown; `txt` is literal text, shown and saved as typed; `rtf` is rich text, which the
- *  host converts to and from a `RichTextDocument`. */
+/** `md` is Markdown; `txt` is literal text; `rtf` is rich text, which the host converts to and from a `RichTextDocument`. */
 export type DocumentFormat = 'md' | 'txt' | 'rtf'
-/** The formats whose document is text: Markdown and TXT. An editor mounted without `rtf` in its
- *  `formats` has only these. */
+/** The formats whose document is text. An editor mounted without `rtf` has only these. */
 export type TextDocumentFormat = 'md' | 'txt'
-/** What saving promises for a format. `exact` saves the file exactly. `structure` keeps the
- *  structure and marks and replaces fonts, colors and sizes with InkKit's style. `lossy` is a
- *  conversion that drops something and says what. */
+/** What saving promises. `exact` saves the file as is; `structure` keeps structure and marks but replaces fonts, colors and sizes; `lossy` drops something and says what. */
 export type FormatPromise = 'exact' | 'structure' | 'lossy'
 /** A format the host offered at mount, with what saving it promises. */
 export interface OfferedFormat {
   format: DocumentFormat
   promise: FormatPromise
 }
-/** What every adapter call receives, to tell which document, load and call it belongs to. The
- *  operation ID is opaque and differs for each call from one editor. */
+/** What every adapter call receives. The operation ID is opaque and differs for each call. */
 export interface DocumentContext {
   documentId: string
   generation: number
   operationId: string
 }
-/** A document to load. `generation` must be greater than the loaded one. Markdown and TXT carry
- *  their `text`; RTF carries the `document` the host read from the file. `F` is the formats the
- *  editor was mounted with; without `rtf` among them, every input is text. */
+/** A document to load. `generation` must exceed the loaded one. Without `rtf` in the mounted formats, every input is text. */
 export type DocumentInput<F extends DocumentFormat = TextDocumentFormat> =
   F extends 'rtf' ? RichTextDocumentInput : TextDocumentInput
 /** A Markdown or TXT document to load. */
@@ -40,8 +33,7 @@ export interface RichTextDocumentInput {
   document: RichTextDocument
 }
 
-/** A rich text document: the JSON form of an RTF file that the host converts. Version 1 is the
- *  only version. */
+/** The JSON form of an RTF file the host converts. Version 1 is the only version. */
 export interface RichTextDocument {
   version: 1
   blocks: RichTextBlock[]
@@ -77,8 +69,7 @@ export interface RichTextTableCell {
 /** A run of text, never empty and without line or paragraph separators, or a line break. */
 export type RichTextInline =
   { type: 'text'; text: string; marks?: RichTextMark[] } | { type: 'break' }
-/** An inline mark. A run holds each type at most once, and never both superscript and
- *  subscript. */
+/** An inline mark. A run holds each type at most once, and never both superscript and subscript. */
 export type RichTextMark =
   | {
       type:
@@ -134,15 +125,13 @@ export type ConvertedDocument =
       document: RichTextDocument
       lost: readonly FormatLoss[]
     }
-/** Which document an output describes: the load, named by its generation, and the revision of
- *  its content within that load. */
+/** Which document an output describes: the load's generation and the revision within it. */
 export interface DocumentVersion {
   documentId: string
   generation: number
   revision: number
 }
-/** The complete current document. `dirty` is true when it differs from the last load. `F` is the
- *  formats the editor was mounted with; without `rtf` among them, every snapshot is text. */
+/** The complete current document. `dirty` is true when it differs from the last load. Without `rtf` in the mounted formats, every snapshot is text. */
 export type DocumentSnapshot<F extends DocumentFormat = TextDocumentFormat> =
   F extends 'rtf' ? RichTextDocumentSnapshot : TextDocumentSnapshot
 /** The complete current text of a Markdown or TXT document. */
@@ -177,9 +166,7 @@ export const editorErrorCodes = [
 ] as const
 /** The kind of failure an `InkKitError` reports. */
 export type EditorErrorCode = (typeof editorErrorCodes)[number]
-/** Every failure InkKit reports. Hosts branch on `code`; `message` is for logs. When the failure
- *  started elsewhere, such as in an adapter, the host clipboard or the renderer, `cause` holds the
- *  original error. */
+/** Every failure InkKit reports. Hosts branch on `code`; `message` is for logs. `cause` holds the original error when the failure started elsewhere. */
 export class InkKitError extends Error {
   readonly code: EditorErrorCode
   constructor(
@@ -243,15 +230,11 @@ export interface WikiLinkReference {
 }
 /** How a resolved wiki link is drawn, beyond its text. */
 export interface WikiLinkPresentation {
-  /** An image drawn as a mask before the link text, such as a data URL of an SVG. It stays with the
-   *  first character of the link and is decoration only. A `missing` link ignores it. */
+  /** An image drawn as a mask before the link text, such as an SVG data URL. Decoration only: a URL that loads from the network or runs script is refused, and a `missing` link ignores it. */
   icon?: string
-  /** The icon's CSS color: a color value or a `var()` reference. Without it, or with an undefined
-   *  variable, the icon takes the link text's color. */
+  /** The icon's CSS color: a color value or a `var()` reference. Defaults to the link text's color. */
   iconColor?: string
-  /** A CSS color for a host's look to fill the link with, such as the tint of its kind of item. It
-   *  is a color value or a `var()` reference, and a link without one fills with the host's plain
-   *  background. A `missing` link ignores it. */
+  /** A CSS color (a value or `var()`) the host's look fills the link with. A `missing` link ignores it. */
   tint?: string
 }
 /** Resolves and opens wiki links. The host owns lookup, permissions and navigation. */
@@ -266,23 +249,18 @@ export interface WikiLinkAdapter {
   /** Called by Mod-click, and by Enter or Space on the focused link. */
   open(reference: WikiLinkReference, context: DocumentContext): void
 }
-/** A link a person asked a menu for, as `events.linkMenu` receives it. InkKit selects the link
- *  first, so `format('link', { destination })` changes a web link's address and `format('link')`
- *  removes it, and `range` names the same text. */
+/** A link a person asked a menu for. InkKit selects it first, so `format('link', { destination })` changes a web link's address and `format('link')` removes it. */
 export type LinkMenuTarget = {
   /** The link's text. */
   text: string
-  /** The readable text the link covers, in the snapshot that is current when the event fires. It
-   *  goes stale when the document changes. */
+  /** The readable text the link covers, in the current snapshot. It goes stale when the document changes. */
   range: TextRange
 } & (
   | {
       kind: 'web'
-      /** The destination as the document holds it. For a reference link, the address its definition
-       *  gives. It can be empty, or use a scheme that InkKit does not open. */
+      /** The destination as the document holds it; for a reference link, its definition's address. It can be empty or use a scheme InkKit does not open. */
       href: string
-      /** Whether Mod-click would open it: not empty, relative, or on a scheme InkKit opens. Only an
-       *  openable address goes to `events.openLink`. */
+      /** Whether Mod-click would open it. Only an openable address goes to `events.openLink`. */
       openable: boolean
     }
   | {
@@ -326,38 +304,29 @@ export type FilePresentation =
       layout?: 'fill'
       /** `'card'` makes the whole card the one control that calls `FileAdapter.open`. */
       activation?: 'card'
-      /** `'placeholder'` draws one quiet line of text in place of a card, for a file that is not
-       *  shown yet. `layout` and `activation` have no effect on it. */
+      /** `'placeholder'` draws one quiet line in place of a card, for a file not shown yet. `layout` and `activation` have no effect on it. */
       appearance?: 'placeholder'
       /** The small picture drawn before a placeholder's label. Only a placeholder uses it. */
       symbol?: 'image' | 'file'
-      /** The text of the placeholder's button, which calls `FileAdapter.open` for this
-       *  reference alone. Without it, or without `FileAdapter.open`, the line has no button. */
+      /** The text of the placeholder's button, which calls `FileAdapter.open` for this reference. Without it, or without `open`, there is no button. */
       action?: string
-      /** Actions the host adds to the card, drawn as icon buttons in its corner before Open. A
-       *  placeholder, and a card with `activation: 'card'`, whose whole card is the Open control,
-       *  take none: a presentation that gives them is refused. */
+      /** Icon buttons drawn in the card's corner before Open. A placeholder and an `activation: 'card'` card take none: a presentation that gives them is refused. */
       actions?: readonly FileCardAction[]
     }
   | { kind: 'missing'; label?: string }
   | { kind: 'error'; label?: string; message: string }
-/** An action a host adds to a file card, such as a quick look. InkKit draws it as an icon button in
- *  the card's corner with no text, shown while the pointer is over the card or focus is inside it,
- *  and always on a device with no hover. It works in a read-only editor, as Open does. */
+/** An action a host adds to a file card, such as a quick look: an icon button shown on hover or focus, and always on a device with no hover. It works in a read-only editor. */
 export interface FileCardAction {
-  /** The button's accessible name and hover help, used as given. Include the file's name when
-   *  several cards could be confused. */
+  /** The button's accessible name and hover help, used as given. */
   label: string
-  /** An image drawn as a mask in the button's color, such as a data URL of an SVG. A URL that
-   *  loads from the network or runs script is refused. */
+  /** An image drawn as a mask in the button's color. A URL that loads from the network or runs script is refused. */
   icon: string
   /** Called by a click, or by Enter or Space on the focused button. */
   run(reference: FileReference, context: DocumentContext): void
 }
 /** Resolves, exports and opens files. The host owns storage, permissions and native actions. */
 export interface FileAdapter {
-  /** Decides what kind of file `reference` is and how to show it. InkKit never guesses from the
-   *  extension. */
+  /** Decides what kind of file `reference` is and how to show it. InkKit never guesses from the extension. */
   resolve(
     reference: FileReference,
     context: FileContext,
@@ -367,15 +336,11 @@ export interface FileAdapter {
     reference: FileReference,
     context: FileContext,
   ): Promise<PortableImage>
-  /** Adds an Open icon button to file cards, and is what a placeholder's `action` button calls
-   *  when `placeholderAction` isn't set. */
+  /** Adds an Open icon button to file cards; also what a placeholder's `action` button calls unless `placeholderAction` is set. */
   open?(reference: FileReference, context: DocumentContext): void
-  /** What a placeholder's `action` button calls, in place of `open`. Setting it adds no other
-   *  button. */
+  /** What a placeholder's `action` button calls instead of `open`. Adds no other button. */
   placeholderAction?(reference: FileReference, context: DocumentContext): void
-  /** Who receives a dropped image file while the editor has no `images` adapter: the host
-   *  (`'host'`, the default), or nobody, refused with `image-unsupported` as a pasted image is
-   *  (`'refuse'`). Read at mount. */
+  /** Who receives a dropped image file while there is no `images` adapter: the host (`'host'`, the default) or nobody (`'refuse'`, with `image-unsupported`). Read at mount. */
   imageDrops?: 'host' | 'refuse'
   /** Called for a context-menu request on a file card. */
   contextMenu?(
@@ -442,8 +407,7 @@ export interface PrintableDocument extends DocumentVersion {
   warnings: readonly PrintableWarning[]
 }
 
-/** A range of readable text. Offsets are zero-based UTF-16 code units in the `text` of the
- *  snapshot that `snapshotId` names, with `to` exclusive. */
+/** A range of readable text: zero-based UTF-16 offsets in the snapshot `snapshotId` names, `to` exclusive. */
 export interface TextRange {
   snapshotId: string
   from: number
@@ -461,24 +425,16 @@ export interface ReadableTextSnapshot extends DocumentVersion {
 export interface FindState extends DocumentVersion {
   /** The query, or an empty string when there is none. */
   query: string
-  /** The position, from 1, of the match that the selection covers exactly, or 0 when the selection
-   *  is not on a match. */
+  /** The position, from 1, of the match the selection covers exactly, or 0. */
   current: number
   /** The number of matches. */
   total: number
 }
-/**
- * A find bar's state and commands: the query, the match count, the match the selection is on, and
- * navigation that wraps. Open one with `InkKitEditor.findSession`.
- */
+/** A find bar's state and commands. Open one with `InkKitEditor.findSession`. */
 export interface FindSession {
   /** The current state. It does not call the change handler. */
   state(expectedGeneration?: number): FindState
-  /** Sets the query, highlights its matches and selects one. A new query selects the first match
-   *  at or after the selection, or the last one before it with `direction: 'previous'`. With the
-   *  same query, the selection moves to the next or previous match and wraps at the ends; without
-   *  a direction, a selection on a match stays there. Returns whether there is a match. Throws
-   *  `invalid-argument` for any `direction` but `next`, `previous`, `null` or omitted. */
+  /** Sets the query, highlights its matches and selects one: the first at or after the selection, or the last before it with `direction: 'previous'`. With the same query, the selection moves to the next or previous match, wrapping at the ends. Returns whether there is a match. Throws `invalid-argument` for a `direction` other than `next`, `previous`, `null` or omitted. */
   find(
     query: string,
     options?: { direction?: 'next' | 'previous' },
@@ -488,8 +444,7 @@ export interface FindSession {
   next(expectedGeneration?: number): boolean
   /** Moves to the previous match, wrapping at the start. Returns whether there is a match. */
   previous(expectedGeneration?: number): boolean
-  /** Replaces the selected match, or the next one, and selects the match after it. Returns whether
-   *  the text changed. A match that already reads as the replacement is skipped without a change. */
+  /** Replaces the selected match, or the next one, and selects the one after. Returns whether the text changed; a match that already reads as the replacement is skipped. */
   replace(
     query: string,
     replacement: string,
@@ -503,8 +458,7 @@ export interface FindSession {
   ): number
   /** Clears the query and the highlights. */
   clear(expectedGeneration?: number): void
-  /** Stops the session: it clears the highlights and its handler is not called again. Closing
-   *  twice, or after the editor is destroyed, does nothing. */
+  /** Stops the session: it clears the highlights and its handler is not called again. Safe to repeat. */
   close(): void
 }
 /** A rectangle in CSS pixels in the web view's client coordinate space. */
@@ -604,8 +558,7 @@ export interface EditorLabels {
   filePDFPreview: string
   imageResize: string
   wikiMissing: string
-  /** The hint under a link that Mod-click opens, shown after the pointer rests on it in an editor
-   *  that can be edited. An empty text draws no hint. */
+  /** The hint under a link that Mod-click opens, in an editable editor. Empty text draws none. */
   linkOpenHint: string
   /** Name of an author comment, which stays out of the readable text. */
   comment: string

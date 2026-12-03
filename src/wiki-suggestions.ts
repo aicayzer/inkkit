@@ -63,8 +63,7 @@ export function wikiSuggestionTransaction(
   name: string,
 ): Transaction {
   const { state } = view
-  // The two closing brackets that pairing inserted with the `[[` are part of what is replaced; a
-  // closer of an outer bracket is not.
+  // The closers pairing inserted with `[[` are replaced too; an outer bracket's closer is not.
   const closers = pairedClosers(state, state.selection.from, [
     session.from + 1,
     session.from,
@@ -107,8 +106,7 @@ export function wikiSession(
     start,
   )
   if (preceding === '!' || preceding === '\\' || preceding === '[') return
-  // The closer that pairing inserted with the first `[` goes with the `[[`, so it is not part of
-  // the document the session must find again.
+  // The closer pairing inserted with the first `[` goes with the `[[`, so the session need not find it again.
   const baseline = view.state.tr.delete(
     start,
     to + pairedClosers(view.state, to, [start]),
@@ -124,7 +122,6 @@ export function wikiSession(
       !current.state.doc
         .textBetween(start, current.state.selection.from, '\n', '\ufffc')
         .includes(']]') &&
-      // The closers that pairing inserted for the `[[` come after the query and are not an edit.
       current.state.tr
         .delete(
           start,

@@ -8,7 +8,6 @@ import { revealCalloutAncestors } from './callouts'
 import { InkKitError, type DocumentVersion, type Heading } from './types'
 import { Preservation } from './preserve'
 
-/** The document version headings are read from, and the session key that names it and its mode. */
 export interface OutlineContext extends DocumentVersion {
   key: string
 }

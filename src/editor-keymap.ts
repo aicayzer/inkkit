@@ -71,8 +71,7 @@ export function createEditorKeymap(
     ...keymap,
   }
   const bindings: Record<string, Command> = {}
-  // Consuming unbound history keys prevents the browser's separate undo stack
-  // from changing source/TXT outside the shared document history.
+  // Consuming unbound history keys stops the browser's own undo stack changing source/TXT outside the shared history.
   const historyBindings: Record<string, Command> = Object.fromEntries(
     ['Mod-z', 'Mod-y', 'Shift-Mod-z'].map((key) => [key, () => true]),
   )
@@ -105,8 +104,7 @@ export function createEditorKeymap(
   ] as const) {
     for (const key of configuredKeys[name] ?? []) {
       moves[key] = bindings[key] = (state) => {
-        // In a table, and when nothing can be edited, the key goes on to the
-        // table's own bindings and the web view, which moves the caret.
+        // In a table, and when nothing can be edited, the key goes on to the table's bindings and the web view.
         if (!actions.ready() || !actions.writable() || actions.literalSurface())
           return false
         const move = blockMove(state, direction)
@@ -117,8 +115,7 @@ export function createEditorKeymap(
       }
     }
   }
-  // Not in `readOnlyKeys`: with nothing to edit, these keys do nothing and are not consumed, so
-  // Tab still moves focus.
+  // Not in `readOnlyKeys`: with nothing to edit these keys are not consumed, so Tab still moves focus.
   const indents: Record<string, Command> = {}
   const sink: Command = (state, dispatch) =>
     sinkListItem(state.schema.nodes.list_item!)(state, dispatch)
@@ -179,7 +176,6 @@ interface KeyPlugins {
   footnote(target: 'definition' | 'reference'): boolean
 }
 
-// Handlers read the current bindings; changing the keymap does not replace plugins.
 export function createKeymapPlugin(runtime: KeyPlugins) {
   return $prose(
     () =>

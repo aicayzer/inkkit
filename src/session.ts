@@ -4,29 +4,17 @@ import {
   type DocumentVersion,
 } from './types'
 
-/** The document as it was when work started, to check when the work finishes. */
 export interface SessionCapture extends DocumentVersion {
-  /** Names this load, revision and editing mode; readable snapshot and heading IDs derive from it. */
   readonly key: string
-  /** The same load is current, at the same revision, and the editing mode has not changed since.
-   *  With `editability`, `setEditable` has not been called since either. */
   isCurrent(options?: { editability?: boolean }): boolean
-  /** The same load is current, whatever has been edited since. */
   isLoaded(): boolean
 }
 
-/**
- * The loaded document's identity and counters. Each load must bring a greater `generation` than
- * the last, so a generation names exactly one load; `revision` counts content changes within it.
- * Asynchronous work captures the session when it starts and asks the capture whether it is still
- * current when it finishes, instead of comparing the counters itself.
- */
+/** Each load brings a greater `generation`; `revision` counts content changes within it. Asynchronous work captures the session and asks the capture whether it is still current. */
 export class DocumentSession {
   private documentId = ''
-  // Undefined before the first load and after the editor is destroyed.
   private loaded?: number
   private revisions = 0
-  // Mode changes and editability changes since the editor was mounted.
   private modes = 0
   private editability = 0
   private operations = 0
@@ -47,7 +35,6 @@ export class DocumentSession {
     }
   }
 
-  /** Throws `invalid-argument` unless `generation` is greater than the loaded one. */
   checkLoad(generation: number, name: string): void {
     if (this.loaded !== undefined && generation <= this.loaded)
       throw new InkKitError(
@@ -63,12 +50,10 @@ export class DocumentSession {
     this.revisions = 0
   }
 
-  /** Counts a change to the document's content. */
   changed(): void {
     this.revisions += 1
   }
 
-  /** The counters a failed call puts back with `restore`. */
   mark(): { revision: number; modes: number; editability: number } {
     return {
       revision: this.revisions,
@@ -95,7 +80,6 @@ export class DocumentSession {
     this.loaded = undefined
   }
 
-  /** The context an adapter call receives, with a new operation ID. */
   context(): DocumentContext {
     return {
       documentId: this.documentId,

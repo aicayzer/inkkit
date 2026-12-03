@@ -4,7 +4,6 @@ import { rawOffset } from '../source'
 import { printableText } from '../print'
 import type { FormatHandler, FormatSource } from './types'
 
-/** A paragraph holding `text`, or an empty one. */
 function paragraph(ctx: Ctx, text: string): FormatSource {
   const { schema } = ctx.get(editorViewCtx).state
   return {
@@ -18,8 +17,7 @@ function paragraph(ctx: Ctx, text: string): FormatSource {
   }
 }
 
-/** Literal text, edited only on the literal surface and saved as typed. It reaches no Markdown
- *  parsing or preservation; `test/formats/boundary.test.ts` checks its imports. */
+/** `test/formats/boundary.test.ts` checks that it imports no Markdown parsing or preservation. */
 export const textFormat: FormatHandler = {
   format: 'txt',
   promise: 'exact',
@@ -31,7 +29,6 @@ export const textFormat: FormatHandler = {
   nativeCopy: true,
   keepsInsertedLineEndings: false,
   markdownInput: false,
-  // The text stays on the literal surface, and the formatted document stays empty until an edit.
   load: (ctx) => paragraph(ctx, ''),
   parse: paragraph,
   pendingExport: () => undefined,

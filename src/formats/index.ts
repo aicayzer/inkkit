@@ -11,14 +11,12 @@ export type {
   SavedText,
 } from './types'
 
-/** Every format InkKit can open. */
 export const documentFormats = [
   'md',
   'txt',
   'rtf',
 ] as const satisfies readonly DocumentFormat[]
 
-/** The formats a host is offered when it chooses none. */
 export const defaultFormats = [
   'md',
   'txt',
@@ -29,7 +27,6 @@ export const formatHandlers: Readonly<Record<DocumentFormat, FormatHandler>> = {
   txt: textFormat,
   rtf: richTextFormat,
 }
-// Fails to compile when `documentFormats` leaves out a format.
 const everyFormat: [
   Exclude<DocumentFormat, (typeof documentFormats)[number]>,
 ] extends [never]

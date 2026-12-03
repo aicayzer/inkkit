@@ -26,7 +26,6 @@ const markNames: Record<string, Mark> = {
   link: 'link',
 }
 
-// Select All resolves at the document level, where no block can be read.
 export function textBounds(state: EditorState): {
   $from: ResolvedPos
   $to: ResolvedPos
@@ -37,8 +36,6 @@ export function textBounds(state: EditorState): {
   return selection
 }
 
-/** The extent of `mark` that covers `from` to `to` inside one textblock: the adjacent inline nodes
- *  that carry it. Undefined when the range leaves it. */
 export function markRun(
   doc: ProseNode,
   mark: ProseMark,
@@ -88,7 +85,6 @@ export function caretState(state: EditorState): CaretState {
   }
 }
 
-/** The address of the first link at the caret, or in the selection, in document order. */
 function linkAddress(
   state: EditorState,
   caretMarks: readonly ProseMark[],
@@ -107,7 +103,6 @@ function linkAddress(
   return href
 }
 
-// Prefer the last writing position without selecting a terminal atom that typing could replace.
 export function terminalSelection(doc: ProseNode): Selection {
   const $end = doc.resolve(doc.content.size)
   const gap = GapCursor as unknown as { valid($pos: ResolvedPos): boolean }
@@ -118,7 +113,6 @@ export function terminalSelection(doc: ProseNode): Selection {
   throw new InkKitError('preservation', 'Document has no safe writing position')
 }
 
-// True only when one quote holds the whole selection, so the state matches what the command can lift.
 export function quoted($from: ResolvedPos, $to: ResolvedPos): boolean {
   return (
     $from.blockRange($to, (node) => node.type.name === 'blockquote') != null

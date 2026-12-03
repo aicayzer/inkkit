@@ -26,15 +26,12 @@ interface DocumentRuntime {
   pending(): string | undefined
 }
 
-/** Source provenance and successful save caches for the loaded document. */
 export class EditorDocument {
-  /** The loaded document's format, set on each load. */
   handler: FormatHandler = formatHandlers.md
   original = ''
   private sourcePreservations = new WeakMap<SourceProvenance, FormatSource>()
   private sourceTexts = new WeakMap<ProseNode, string>()
   private preservation?: FormatSource
-  // Moved blocks retain their authored source for this loaded document.
   private carried?: WeakSet<ProseNode>
 
   constructor(private readonly runtime: DocumentRuntime) {}
@@ -78,7 +75,6 @@ export class EditorDocument {
     const cached = this.sourceTexts.get(doc)
     if (cached !== undefined) return cached
     const provenance = doc.attrs[sourceAttribute] as SourceProvenance | null
-    // A literal-only format saves the literal surface's text, which provenance records.
     if (this.handler.literalOnly) return provenance?.text ?? this.original
     let text: string
     try {
@@ -94,8 +90,6 @@ export class EditorDocument {
     return text
   }
 
-  // The loaded document's preservation, or that of the source text the
-  // document was read from.
   private preservationOf(doc: ProseNode): FormatSource {
     const provenance = doc.attrs[sourceAttribute] as SourceProvenance | null
     if (!provenance) return this.preservation!
@@ -107,12 +101,7 @@ export class EditorDocument {
     return preservation
   }
 
-  /**
-   * The formatted document that saving `doc` writes. A line typed in Markdown
-   * is complete only at its end, and so is its last word: a block the edit
-   * reached saves without a pending break or the spaces at the end of its
-   * text. An RTF break or space is content.
-   */
+  /** A Markdown line is complete only at its end, so a block the edit reached saves without a pending break or trailing spaces. An RTF break or space is content. */
   savedDocument(
     doc: ProseNode,
     preservation = this.preservationOf(doc),
@@ -121,19 +110,13 @@ export class EditorDocument {
     return withoutTypedEndBlanks(cleanSourceDoc(doc), preservation.baseline)
   }
 
-  /**
-   * The document to export. Source typed in the source editor has not reached
-   * the formatted document, which would merge its undo steps, so a document
-   * read from the text stands in without touching history.
-   */
+  // Typed source is read from the text, since replacing the formatted document would merge its undo steps.
   exportDocument(text: string): ProseNode {
     const { doc } = this.runtime.ctx().get(editorViewCtx).state
     if (this.runtime.pending() === undefined) return doc
     return this.handler.pendingExport(this.runtime.ctx(), text) ?? doc
   }
 
-  /** Whether two documents are the same note. A move of blocks that read alike, such as a setext
-   *  heading and the same heading written with `#`, gives an equal document with other source. */
   sameDocument(after: ProseNode, before: ProseNode): boolean {
     if (after === before) return true
     if (!after.eq(before)) return false
@@ -145,23 +128,13 @@ export class EditorDocument {
     }
   }
 
-  /** Throws when a document reached by an edit, after every appended normalisation, cannot be
-   *  saved as preserved Markdown. Dispatch and the replacement commands share this check.
-   *  `written` is false for history steps and source replacement, which restore or supply a
-   *  document that may hold comment text the formatted editor would refuse to accept typed. */
+  /** `written` is false for history steps and source replacement, which may restore a document holding comment text the formatted editor would refuse typed. */
   assertPreserved(before: ProseNode, after: ProseNode, written = true): void {
     if (this.runtime.literal() || this.sameDocument(after, before)) return
     if (written) assertCommentsEndWhereWritten(before, after)
     if (this.preservation) this.currentText(after)
   }
 
-  /**
-   * The authored Markdown of the textblocks at `positions`, found by saving
-   * the document once with each block's content replaced by a numbered mark
-   * no one writes. The saved text between the marks is the current text
-   * between those blocks, so what lies between the same pieces of the current
-   * text is each block's source.
-   */
   authoredSources(
     doc: ProseNode,
     positions: readonly number[],
@@ -171,8 +144,7 @@ export class EditorDocument {
       return none
     try {
       let marked = doc
-      // Positions are in document order, so marking the last first leaves
-      // the earlier ones where they are.
+      // Marking the last position first leaves the earlier ones where they are.
       for (let index = positions.length - 1; index >= 0; index--) {
         const pos = positions[index]!
         const node = doc.nodeAt(pos)
@@ -189,7 +161,6 @@ export class EditorDocument {
       }
       const text = this.currentText(doc)
       const pieces = this.currentText(marked).split(/\uE000(\d+)\uE001/)
-      // Pieces alternate between saved text and a mark's number.
       if (pieces.length !== positions.length * 2 + 1) return none
       for (let index = 0; index < positions.length; index++)
         if (pieces[index * 2 + 1] !== String(index)) return none
@@ -202,7 +173,6 @@ export class EditorDocument {
       for (let index = 0; index < positions.length; index++) {
         const lastBlock = index + 1 === positions.length
         const next = lastBlock ? '' : pieces[index * 2 + 2]!
-        // Saved text always separates two blocks.
         if (!lastBlock && !next) return none
         const at = lastBlock ? end : text.indexOf(next, cursor)
         if (at < 0 || at > end) return none

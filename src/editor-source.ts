@@ -39,14 +39,11 @@ const modifierKeys: ReadonlySet<string> = new Set([
   'Meta',
 ])
 
-/** The typing preferences that the source and TXT surfaces follow. */
 export interface SourceTyping {
   pairBrackets: boolean
   continueLists: boolean
   indent: IndentStyle
-  /** Whether the host chose an indent, so that a browser's Tab key indents rather than moving focus. */
   tabIndents: boolean
-  /** Whether the text is Markdown, which has list items to continue and nest. */
   markdown: boolean
 }
 
@@ -55,7 +52,6 @@ interface SourceRuntime {
   literal(): boolean
   writable(): boolean
   typing(): SourceTyping
-  /** The tree that the editor's parser reads Markdown text into. */
   parseMarkdown(text: string): unknown
   currentText(): string
   applySource(
@@ -68,7 +64,6 @@ interface SourceRuntime {
   keyDown(event: KeyboardEvent): boolean
   publish(): void
   paste(input: ClipboardInput): Promise<void>
-  /** Whether image input has nowhere to go; a dropped file may be left to a `files` adapter. */
   refusesImages(drop: boolean): boolean
   report(error: unknown): void
   reveal(): void
@@ -85,14 +80,12 @@ interface ModeTransition {
   reveal(): void
 }
 
-/** The input types of a composition, whose text replaces a range from its start to its commit. */
 const compositionInputs: ReadonlySet<string> = new Set([
   'insertCompositionText',
   'deleteCompositionText',
   'insertFromComposition',
 ])
 
-/** The deletions that a person makes with a key, apart from a cut or a drag. */
 const ownDeletions: ReadonlySet<string> = new Set([
   'deleteContent',
   'deleteContentBackward',
@@ -107,22 +100,15 @@ const ownDeletions: ReadonlySet<string> = new Set([
   'deleteEntireHardLine',
 ])
 
-/** Owns the source/TXT textarea and the DOM state of its current input. */
 export class SourceSurface {
   readonly element: HTMLTextAreaElement
   private composingValue = false
   private beforeSelection?: { from: number; to: number }
-  /** The text the surface last showed, and the pairs that bracket pairing inserted into it. A
-   *  pair stays valid only through typing inside it, so each is dropped by any other edit. */
+  /** The text last shown and the bracket pairs inserted into it; any edit other than typing inside a pair drops it. */
   private known = ''
   private pairs: Array<{ open: number; close: number }> = []
-  /** The edit that is typing, as the changes it makes to `known`, while it is being applied. A
-   *  change to the text that no such edit announced forgets every pair. */
   private typed?: SourceChange[]
-  /** The text a composition replaces, in the text the surface last showed: where it started, and
-   *  where it ends now. A composition that stays inside a pair keeps it, from start to commit. */
   private composition?: { from: number; to: number }
-  /** The input event that is about to change the textarea, and where its selection was. */
   private pending?: {
     type: string
     data: string
@@ -132,7 +118,6 @@ export class SourceSurface {
   private readonly items = new ListItemIndex((text) =>
     this.runtime.parseMarkdown(text),
   )
-  /** Escape was pressed, so the next Tab or Shift-Tab moves focus instead of indenting. */
   private tabEscaped = false
 
   reconcileFormattedChange(
@@ -174,7 +159,6 @@ export class SourceSurface {
         !this.composing &&
         this.removePair()
       ) {
-        // Input that arrives without a key, as on iOS and with some input methods.
         event.preventDefault()
         return
       }
@@ -209,10 +193,7 @@ export class SourceSurface {
         this.setSourceValue(this.runtime.currentText())
         return
       }
-      // The person's own typing, deletion, Return and composition keep the pairs that they lie
-      // inside, and where each went is known from the input event that announced it. A paste, a
-      // drop, a cut, a replacement, an undo or redo that the browser made on its own, and input
-      // that nothing announced, do not.
+      // Only the person's own typing, deletion, Return and composition keep pairs; a paste, drop, cut, replacement, browser undo or unannounced input does not.
       const announced = this.pending
       this.pending = undefined
       const changes = this.ownChanges(announced, event as InputEvent)
@@ -305,7 +286,6 @@ export class SourceSurface {
     this.beforeSelection = undefined
     this.pending = undefined
     this.composition = undefined
-    // The previous note's blocks are not kept for the next one.
     this.items.reset()
   }
 
@@ -314,8 +294,6 @@ export class SourceSurface {
     this.element.remove()
   }
 
-  /** What a failed call puts back with `restore`: the textarea's text and selection, and the pairs
-   *  that bracket pairing tracks in it. */
   capture() {
     const { value, selectionStart, selectionEnd, selectionDirection } =
       this.element
@@ -329,8 +307,6 @@ export class SourceSurface {
     }
   }
 
-  /** Puts back what `capture` took. The textarea is written only when it differs, and only when it
-   *  is the surface that shows, and nothing is sent. */
   restore(point: ReturnType<SourceSurface['capture']>, shown: boolean): void {
     const plain = this.element
     if (shown) {
@@ -358,9 +334,7 @@ export class SourceSurface {
     this.runtime.reveal()
   }
 
-  // WebKit lays out a large textarea incrementally only when its initial
-  // value was assigned off-tree. An attached whole-value replacement also
-  // loses that state after undo or paste, so every replacement uses this path.
+  // WebKit lays out a large textarea incrementally only when its initial value was assigned off-tree; an attached replacement loses that after undo or paste.
   setSourceValue(text: string): void {
     const plain = this.element
     const shown = text.replace(/\r\n?/g, '\n')
@@ -410,8 +384,6 @@ export class SourceSurface {
     this.runtime.applySource(source, isolated, caret, caret)
   }
 
-  /** Text that was typed, which brackets and quotes may pair or step over. One character is
-   *  typing, and keeps the pairs that are tracked. More is not, and forgets them. */
   typeText(text: string): void {
     const { selectionStart: start, selectionEnd: end } = this.element
     const character = Array.from(text).length === 1 && !/[\r\n]/.test(text)
@@ -422,8 +394,6 @@ export class SourceSurface {
     )
   }
 
-  /** Runs `operation`, an edit that makes `changes` to the text and is typing inside the pairs
-   *  that it leaves alone. Without `changes` it is not typing. */
   private asTyping(
     changes: SourceChange[] | undefined,
     operation: () => boolean | void,
@@ -437,13 +407,6 @@ export class SourceSurface {
     }
   }
 
-  /**
-   * The change that a person's own input made to the text the surface last showed, as the input
-   * event announced it, or undefined when the input is not their own typing, deletion, Return or
-   * composition. A deletion that has no selection reaches back or forward from the caret by what
-   * the text lost. The range is checked against the text, so one that does not account for it is
-   * not trusted.
-   */
   private ownChanges(
     announced: SourceSurface['pending'],
     event: InputEvent,
@@ -491,13 +454,11 @@ export class SourceSurface {
     return [{ from, to, text: next.slice(from, from + length) }]
   }
 
-  /** Forgets the pairs that bracket pairing tracks, so their brackets are ordinary characters. */
   forgetPairs(shown = this.known): void {
     this.pairs = []
     this.known = shown
   }
 
-  /** Applies `edit` to the document's own source, where each change falls. Returns whether the text changed. */
   private applyEdit(edit: SourceEdit, isolated: boolean): boolean {
     return this.runtime.applySource(
       changedSource(this.runtime.currentText(), edit.changes),
@@ -507,12 +468,6 @@ export class SourceSurface {
     )
   }
 
-  /**
-   * Follows the pairs through an edit that is typing, as the changes it made to the text that was
-   * shown. A pair stays valid while every change is inside it, between its opener and its closer;
-   * an edit anywhere else, including before the opener, forgets it. Text whose length does not
-   * match the changes was not made by them, and forgets every pair.
-   */
   private follow(changes: SourceChange[], next: string): void {
     const delta = changes.reduce(
       (sum, { from, to, text }) => sum + text.length - (to - from),
@@ -538,11 +493,6 @@ export class SourceSurface {
     )
   }
 
-  /**
-   * Bracket pairing for a typed character. A closer typed before the closer that pairing inserted
-   * steps over it, an opener inserts its closer, and a selection on one line is wrapped.
-   * Returns whether it took the character.
-   */
   private pairTyped(text: string): boolean {
     if (
       !this.runtime.typing().pairBrackets ||
@@ -570,7 +520,6 @@ export class SourceSurface {
     return true
   }
 
-  /** Backspace between an empty pair that pairing inserted removes both characters. */
   private removePair(): boolean {
     const { selectionStart: start, selectionEnd: end } = this.element
     if (
@@ -604,7 +553,6 @@ export class SourceSurface {
     return true
   }
 
-  /** Reads the list items of `value` up to the line at `offset` from the parser, when asked. */
   private itemsOf(value: string, offset: number): ItemsReader | undefined {
     if (!this.runtime.typing().markdown) return undefined
     const next = value.indexOf('\n', offset)
@@ -621,14 +569,8 @@ export class SourceSurface {
     if (edit) this.applyEdit(edit, true)
   }
 
-  /**
-   * The keys that a browser's textarea would handle differently from InkKit: Return in a list item,
-   * Backspace in an empty pair, and Tab when the host chose how to indent. The others are left to
-   * the browser, so Tab keeps moving focus unless the host set an indent, and then only until Escape.
-   */
   private browserKey(event: KeyboardEvent): boolean {
     const { key, metaKey, ctrlKey, altKey, shiftKey } = event
-    // Escape is the way out of a Tab that indents: the next Tab moves focus on.
     if (key === 'Escape' && !(metaKey || ctrlKey || altKey || shiftKey)) {
       this.tabEscaped = true
       return false
@@ -671,8 +613,7 @@ export class SourceSurface {
       const start = this.element.selectionStart,
         end = this.element.selectionEnd
       if (start === end) {
-        // Segment the whole value: an interior caret and regional-indicator
-        // pairing both need context beyond the direction of deletion.
+        // An interior caret and regional-indicator pairing both need context beyond the direction of deletion.
         const segment = graphemes
           .segment(this.element.value)
           .containing(key === 'Backspace' ? start - 1 : start)
@@ -688,7 +629,6 @@ export class SourceSurface {
     return false
   }
 
-  /** Replaces the selection with `text` as the person's own key, so pairs that it lies inside stay. */
   private typedReplacement(text: string): void {
     const { selectionStart: from, selectionEnd: to } = this.element
     this.asTyping([{ from, to, text }], () =>

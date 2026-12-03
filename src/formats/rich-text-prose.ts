@@ -17,9 +17,6 @@ import {
   textProblem,
 } from './rich-text-model'
 
-// The mapping between rich text and the editor's shared schema, in both directions.
-
-/** Editor marks by rich text mark, in canonical order. */
 const markNames = {
   bold: 'strong',
   italic: 'emphasis',
@@ -36,7 +33,6 @@ const richMarks: Readonly<Record<string, RichTextMark['type']>> =
     Object.entries(markNames).map(([rich, name]) => [name, rich]),
   ) as Record<string, RichTextMark['type']>
 
-/** The editor nodes an RTF document can hold. */
 const allowedNodes = new Set([
   'doc',
   'paragraph',
@@ -58,9 +54,6 @@ export function unrepresentable(what: string): InkKitError {
     `The document holds ${what}, which an RTF document cannot hold`,
   )
 }
-
-// ---------------------------------------------------------------------------
-// Rich text to the editor
 
 function proseMarks(
   schema: Schema,
@@ -100,8 +93,6 @@ function proseParagraph(
   )
 }
 
-/** The editor block for a rich text block. Its text also takes `around`, the marks of text that a
- *  paste replaces. */
 export function proseBlock(
   schema: Schema,
   block: RichTextBlock,
@@ -131,8 +122,7 @@ export function proseBlock(
         : schema.nodes.bullet_list!.create({ spread: false }, items)
     }
     case 'table': {
-      // InkKit's table always opens with a header row; the first RTF row becomes it, and it is
-      // written back as the first row.
+      // InkKit's table always opens with a header row: the first RTF row becomes it and is written back first.
       const row = (cells: RichTextBlock & { type: 'table' }, index: number) => {
         const header = index === 0
         return schema.nodes[header ? 'table_header_row' : 'table_row']!.create(
@@ -153,19 +143,14 @@ export function proseBlock(
   }
 }
 
-/** The editor document for a canonical rich text document. */
 export function richTextToProse(
   schema: Schema,
   document: RichTextDocument,
 ): ProseNode {
   const blocks = document.blocks.map((block) => proseBlock(schema, block))
-  // The editor always holds at least one block.
   if (!blocks.length) blocks.push(proseParagraph(schema, [], []))
   return schema.topNodeType.create(null, blocks)
 }
-
-// ---------------------------------------------------------------------------
-// The editor to rich text
 
 function richMarksOf(marks: readonly Mark[]): RichTextMark[] {
   const result: RichTextMark[] = []
@@ -285,9 +270,6 @@ function richBlock(node: ProseNode, listDepth: number): RichTextBlock {
   }
 }
 
-/** The canonical rich text document for an editor document. Throws `preservation` when the
- *  document holds something RTF cannot. The editor always holds a block, so its one empty
- *  paragraph is an empty document when `emptyAsNone`, as it is when the document loaded empty. */
 export function proseToRichText(
   doc: ProseNode,
   emptyAsNone = true,
@@ -305,11 +287,6 @@ export function proseToRichText(
   return { version: 1, blocks }
 }
 
-// ---------------------------------------------------------------------------
-// What an edit may introduce
-
-/** Why `node` cannot be in an RTF document at `$depth` lists deep, or undefined. Checks the node
- *  itself and its direct children, not its descendants. */
 function refusal(
   node: ProseNode,
   listDepth: number,
@@ -353,8 +330,6 @@ function refusal(
   return undefined
 }
 
-/** Whether the document a transaction reaches holds only what RTF can, read in the part it
- *  changed and that part's ancestors. */
 export function richTextAllows(tr: Transaction, before: EditorState): boolean {
   if (!tr.docChanged) return true
   const doc = tr.doc
@@ -364,7 +339,6 @@ export function richTextAllows(tr: Transaction, before: EditorState): boolean {
   const to = Math.max(start, end?.b ?? doc.content.size)
   let allowed = true
   const $start = doc.resolve(start)
-  // Ancestors of the change, whose children it may have changed.
   let lists = 0
   for (let depth = 1; depth <= $start.depth; depth++) {
     const node = $start.node(depth)
@@ -387,8 +361,6 @@ export function richTextAllows(tr: Transaction, before: EditorState): boolean {
   return allowed
 }
 
-/** The ranges of runs that have both a link and underline, which canonical form removes the
- *  underline from, in the part of `doc` from `from` to `to`. */
 export function linkedUnderlines(
   doc: ProseNode,
   from: number,
@@ -408,7 +380,6 @@ export function linkedUnderlines(
   return ranges
 }
 
-/** Whether every character from `from` to `to`, or the caret's marks, is in a link. */
 export function inLink(state: EditorState): boolean {
   const { link } = state.schema.marks
   if (!link) return false
