@@ -130,7 +130,7 @@ import { gfmTaskListItem } from 'micromark-extension-gfm-task-list-item'
 import type { Processor } from 'unified'
 
 const endsInPunctuation = /[.,;:!?*_~]$/
-// Wider than micromark-extension-gfm-autolink-literal 2.1.0: it reads `http://` after any non-letter and `www.` only after whitespace or `( * _ [ ] ~`.
+// Wider than micromark-extension-gfm-autolink-literal 2.1.0, which reads `www.` only after whitespace or `( * _ [ ] ~`. The pass after parsing in mdast-util-gfm-autolink-literal 2.0.1 links `www.`, `http(s)://` and email addresses after any whitespace or Unicode punctuation, so a bare address after those reopens as a link.
 const beforeURL = /(^|[\s\p{P}\p{S}])$/u
 const trailing = /^["'.,;:!?)\]]*$/
 
