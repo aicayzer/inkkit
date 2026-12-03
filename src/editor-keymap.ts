@@ -104,6 +104,7 @@ export function createEditorKeymap(
   ] as const) {
     for (const key of configuredKeys[name] ?? []) {
       moves[key] = bindings[key] = (state) => {
+        // In a table, and when nothing can be edited, the key goes on to the table's bindings and the web view.
         if (!actions.ready() || !actions.writable() || actions.literalSurface())
           return false
         const move = blockMove(state, direction)
@@ -139,6 +140,7 @@ export function createEditorKeymap(
   const readOnlyKeys = keydownHandler(
     Object.fromEntries(
       Object.keys(bindings)
+        // A block move key is a caret key while nothing can be edited.
         .filter((key) => !moves[key])
         .map((key) => [
           key,

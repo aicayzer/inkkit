@@ -230,7 +230,7 @@ export interface WikiLinkReference {
 }
 /** How a resolved wiki link is drawn, beyond its text. */
 export interface WikiLinkPresentation {
-  /** An image drawn as a mask before the link text, such as an SVG data URL. Decoration only; a `missing` link ignores it. */
+  /** An image drawn as a mask before the link text, such as an SVG data URL. Decoration only: a URL that loads from the network or runs script is refused, and a `missing` link ignores it. */
   icon?: string
   /** The icon's CSS color: a color value or a `var()` reference. Defaults to the link text's color. */
   iconColor?: string
@@ -434,7 +434,7 @@ export interface FindState extends DocumentVersion {
 export interface FindSession {
   /** The current state. It does not call the change handler. */
   state(expectedGeneration?: number): FindState
-  /** Sets the query, highlights its matches and selects one. With the same query, the selection moves to the next or previous match, wrapping at the ends. Returns whether there is a match. Throws `invalid-argument` for a `direction` other than `next`, `previous`, `null` or omitted. */
+  /** Sets the query, highlights its matches and selects one: the first at or after the selection, or the last before it with `direction: 'previous'`. With the same query, the selection moves to the next or previous match, wrapping at the ends. Returns whether there is a match. Throws `invalid-argument` for a `direction` other than `next`, `previous`, `null` or omitted. */
   find(
     query: string,
     options?: { direction?: 'next' | 'previous' },
@@ -444,7 +444,7 @@ export interface FindSession {
   next(expectedGeneration?: number): boolean
   /** Moves to the previous match, wrapping at the start. Returns whether there is a match. */
   previous(expectedGeneration?: number): boolean
-  /** Replaces the selected match, or the next one, and selects the one after. Returns whether the text changed. */
+  /** Replaces the selected match, or the next one, and selects the one after. Returns whether the text changed; a match that already reads as the replacement is skipped. */
   replace(
     query: string,
     replacement: string,

@@ -101,6 +101,7 @@ export const lazyTagEnter = $prose(() =>
           valid &&= child.type.name === 'hardbreak'
           expecting = 'tag'
         } else if (child.isText && !/\S/.test(child.text!)) {
+          // The spaces before the tag.
         } else {
           valid &&=
             child.type.name === 'html' &&

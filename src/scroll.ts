@@ -1,7 +1,7 @@
 export const scrollOutward = (distance: number) =>
   distance > 0 ? Math.ceil(distance) : Math.floor(distance)
 
-/** Scrolls by a distance and returns what it did not scroll. Some engines scroll whole pixels, so a fraction rounds away from zero: rounded to nothing, a reveal would leave the target's last fraction outside. */
+/** Scrolls by a distance and returns what it did not scroll. A fraction rounds away from zero, since some engines scroll whole pixels and a reveal would stop short. */
 export function scrollWholePixels(
   element: HTMLElement,
   vertical: number,

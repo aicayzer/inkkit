@@ -110,6 +110,7 @@ export class EditorDocument {
     return withoutTypedEndBlanks(cleanSourceDoc(doc), preservation.baseline)
   }
 
+  // Typed source is read from the text, since replacing the formatted document would merge its undo steps.
   exportDocument(text: string): ProseNode {
     const { doc } = this.runtime.ctx().get(editorViewCtx).state
     if (this.runtime.pending() === undefined) return doc

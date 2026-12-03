@@ -358,6 +358,7 @@ export async function portableClipboard(
       code.parentElement!.before(warning)
     }
   }
+  // Native attachment slots follow DOM order, including generated diagrams.
   const orderedImages: ClipboardImage[] = []
   for (const element of container.querySelectorAll('img')) {
     const diagram = element.closest('[data-inkkit-mermaid]')
@@ -374,6 +375,7 @@ export async function portableClipboard(
     element.setAttribute('data-inkkit-image-slot', String(orderedImages.length))
     orderedImages.push(item)
   }
+  // Scriptable links and event attributes are not part of semantic rich text.
   for (const element of container.querySelectorAll('*')) {
     for (const attribute of [...element.attributes])
       if (

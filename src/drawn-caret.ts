@@ -68,6 +68,7 @@ class DrawnCaret {
       : undefined
     this.resize?.observe(view.dom)
     this.doc.addEventListener('selectionchange', this.schedule)
+    // Capture, so scrolling a table or code block moves the bar with its text.
     this.doc.addEventListener('scroll', this.schedule, true)
     void this.doc.fonts?.ready.then(this.schedule)
     this.update()

@@ -268,6 +268,7 @@ export function textInputPlugin(): Plugin {
         },
         compositionend(view) {
           const ended = composing
+          // After ProseMirror has read the composed text.
           if (ended)
             setTimeout(() => {
               if (composing !== ended) return

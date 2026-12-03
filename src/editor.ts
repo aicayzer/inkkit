@@ -480,7 +480,7 @@ export interface DisplayPreferences {
   codeLineNumbers?: boolean
   /** In formatted mode, how YAML front matter shows: `'source'` (the default) or `'properties'`, a list of its properties.
    *  YAML that is not a readable mapping, or holds more than 5,000 values, stays as source, as does front matter
-   *  while the reader loads. A reader that fails to load reports one `internal` `InkKitError` to `events.error`. */
+   *  while the reader loads. A reader that fails to load reports one `internal` `InkKitError`, with the failure as its `cause`, to `events.error`. */
   frontMatter?: 'source' | 'properties'
 }
 
@@ -666,8 +666,8 @@ export interface CommandState extends DocumentVersion {
 
 /** The host's handlers, passed to `mount`. Only `changed` is required. `F` is the formats offered. */
 export interface EditorEvents<F extends DocumentFormat = TextDocumentFormat> {
-  /** The document changed. Not sent for a load, a reload or a refused edit. `snapshot` is unchecked and may hold
-   *  uncommitted composition text; to save, call `snapshot()`. */
+  /** The document changed. Not sent for a load, a reload or a refused edit. `snapshot` is unchecked: it may hold
+   *  uncommitted composition text and does not wait for a pending import. To save, call `snapshot()`, which refuses while either is under way. */
   changed(snapshot: DocumentSnapshot<F>): void
   /** Availability or the caret changed, and once after each load. */
   commandStateChanged?(state: CommandState): void
@@ -1007,6 +1007,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       this.document.sameDocument(view.state.doc, previous.doc)
     )
       return
+    // Settling typed source brings the document up to a revision and a change event already reported.
     if (this.history.syncing) {
       this.mediaPolicy()
       return
@@ -1877,7 +1878,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     return this.history.redo()
   }
 
-  /** Drops the steps `undo` took off the history, so `redo` has nothing to bring back. Returns whether a redo was available. */
+  /** Drops the steps `undo` took off the history, so `redo` has nothing to bring back. Returns whether a redo was available. Sends no `changed` event. */
   discardUndone(expectedGeneration?: number): boolean {
     this.assertMutation(expectedGeneration)
     const view = this.editor.ctx.get(editorViewCtx)
@@ -2052,8 +2053,8 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     } else insertPlainText(this.editor.ctx.get(editorViewCtx), text)
   }
 
-  /** Runs a table command and returns whether it applied. False in source and TXT modes, outside a table for commands that need one,
-   *  at a boundary a move cannot cross, and in RTF when the result would pass 1,000 columns or 100,000 cells. `commandState` reports the same answer. */
+  /** Runs a table command and returns whether it applied. False in source and TXT modes, outside a table for commands that need one, inside one for `insert`,
+   *  for `addRowBefore` and `deleteRow` when the selection reaches the header row, at a boundary a move cannot cross, and in RTF when the result would pass 1,000 columns or 100,000 cells. `commandState` reports the same answer. */
   table(
     command: TableCommand,
     options?: TableOptions,
@@ -2152,6 +2153,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       'hidden-text',
       'The edit was not applied because it would change text that a fold hides or that has not been shown yet. The section is open now, so the same edit works after the next paint.',
     )
+    // A forwarded key is consumed, so `keyDown` reports `true` and the failure goes to the event.
     if (this.call && this.call.host !== 'keyDown') {
       this.call.opened = [...(this.call.opened ?? []), ...refusal.sections]
       this.refuse(error)
@@ -2160,6 +2162,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
   }
 
   private dispatchTransaction(view: EditorView, tr: Transaction): void {
+    // A call whose edit was refused changes nothing more; it throws when it returns.
     if (this.call?.refusal && tr.docChanged) return
     if (this.refusesHiddenText(view, tr)) return
     if (this.call && tr.docChanged) tr.setMeta(hostEditKey, true)
@@ -2203,7 +2206,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     view.updateState(next)
   }
 
-  /** Builds the editor in `root`, with no document until `loadDocument`. Rejects with `invalid-argument` for a bad root, handler or option. */
+  /** Builds the editor in `root`, with no document until `loadDocument`. Rejects with `invalid-argument` for a bad root, handler or option. Without `rtf` in `formats`, documents are text. */
   static async mount<F extends DocumentFormat>(
     root: HTMLElement,
     events: EditorEvents<F>,
@@ -2383,6 +2386,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     this.session.checkLoad(input.generation, 'input.generation')
     const handler = formatHandlers[input.format]
     const markdown = handler.literalOnly ? '' : input.text
+    // Parsed before anything changes, so Markdown that cannot be loaded changes nothing.
     let source: FormatSource
     try {
       source = handler.load(this.editor.ctx, markdown)
@@ -2401,6 +2405,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     this.output.cancel()
     this.mediaPolicy()
     this.pasteController.cancelPending()
+    // Views made while the new document loads capture its generation.
     this.diagrams.clear()
     this.session.load(input.documentId, input.generation)
     this.document.resetCaches()
@@ -2479,7 +2484,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     }
   }
 
-  /** Names the scroll container and the host chrome that overlaps the editor. */
+  /** Names the scroll container and the host chrome that overlaps the editor. It replaces earlier settings. */
   setViewport(options: ViewportOptions): void {
     this.assertAlive()
     const record = expectRecord(options, 'options', [
@@ -2677,6 +2682,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     const count = this.naming(() =>
       this.search.replace(search, replacement, true),
     )
+    // A replacement an RTF document cannot hold is refused, so nothing was replaced.
     return count && replacement !== search && this.refusedRichEdit(doc)
       ? 0
       : count
@@ -2754,7 +2760,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     )
   }
 
-  /** Inserts `text` literally at the selection and returns whether the document changed. */
+  /** Buffered native typing: input rules apply as if its last character were typed after the rest. Returns whether the document changed. */
   insertText(text: string, generation: number): boolean {
     this.assertAlive()
     expectString(text, 'text')
@@ -2775,7 +2781,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     const { doc, selection } = view.state
     if (/[\r\n]/.test(text)) this.insertPlainText(text)
     else if (!insertNativeText(view, text)) return false
-    // Text an RTF document cannot hold, such as U+0000, is refused.
+    // Text an RTF document cannot hold, such as U+0000, is refused. A closer typed over a paired one moves the caret and changes nothing else.
     return !(
       text &&
       this.refusedRichEdit(doc) &&
@@ -2915,7 +2921,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     })
   }
 
-  /** Replaces every binding, in ProseMirror's notation. A key given to two shortcuts goes to the later one, in the order history, link opening, formatting, block moves, tables. */
+  /** Replaces every binding, in ProseMirror's notation. A key given to two shortcuts goes to the later one, in the order history, link opening, formatting, block moves, tables. List indentation keys apply after all of these. */
   setKeymap(keymap: Keymap): void {
     this.assertAlive()
     keymap = keymapBindings(keymap, 'keymap')

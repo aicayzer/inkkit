@@ -54,6 +54,7 @@ function plan(
   const range = $from.blockRange($to, (node) => containers.has(node.type.name))
   if (!range) return undefined
   const container = range.parent
+  // Front matter is read only at the start of the note, so it stays first.
   const first = range.depth === 0 && frontMatter(container.child(0)) ? 1 : 0
   if (range.startIndex < first) return undefined
   // A comment the person can't see is not a place to move to.

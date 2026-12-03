@@ -347,6 +347,7 @@ export class Diagnostics {
     const event: DiagnosticEvent = { ...prepared, sequence: ++this.sequence }
     const last = this.events.at(-1)
     if (last && !triggers(last) && !triggers(event) && repeats(last, event)) {
+      // A new object: the frozen incident and a full tail keep the one they hold.
       const merged = { ...event, count: (last.count ?? 1) + 1 }
       this.events[this.events.length - 1] = merged
       const tail = this.incident?.tail
@@ -368,6 +369,7 @@ export class Diagnostics {
   }
 
   report(presentation?: DiagnosticPresentation): DiagnosticReport {
+    // A call still running has begun, whatever it returns.
     try {
       if (this.enabled) this.release()
     } catch {

@@ -113,6 +113,7 @@ interface MilkdownRuntime {
   openLink?(href: string): void
 }
 
+/** Plugins are listed in their input and transaction precedence order. */
 export async function createMilkdownEditor(
   root: HTMLElement,
   options: EditorOptions,

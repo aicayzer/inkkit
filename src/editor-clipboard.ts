@@ -253,6 +253,7 @@ export class EditorClipboard {
       return
     }
     const view = this.runtime.ctx().get(editorViewCtx)
+    // A cut the editor will refuse writes nothing, so the clipboard keeps what it held.
     if (
       event.type === 'cut' &&
       this.runtime.writable() &&

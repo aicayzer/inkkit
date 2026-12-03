@@ -424,7 +424,7 @@ function reachedSections(
   return reached
 }
 
-/** Refuses an edit that would change text the person has not been shown: text a fold hides, or a section that opened and has not painted yet (a double click then Backspace in one task). Undefined when the edit may apply. A folded section the edit's own steps cover is deleted on purpose and passes; formatting never does. */
+/** Refuses an edit that would change text not yet shown: text a fold hides, or a section opened but not painted (a double click then Backspace in one task). A folded section the edit's own steps cover passes; formatting never does. Undefined when the edit may apply. */
 export function refuseFoldedEdit(
   state: EditorState,
   tr: Transaction,
@@ -533,6 +533,7 @@ export const headingFold = $prose((ctx) => {
           sections = []
           rebuild = true
         }
+        // A display update that leaves folding as it is keeps what a paint has yet to show.
         if (
           meta?.clear ||
           (meta?.enabled != null && enabled !== previous.enabled)

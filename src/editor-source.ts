@@ -431,6 +431,7 @@ export class SourceSurface {
       if (type === 'insertText') {
         if (Array.from(announced.data).length !== 1) return undefined
       } else if (type === 'insertLineBreak' || type === 'insertParagraph') {
+        // Return
       } else if (ownDeletions.has(type)) {
         if (from === to) {
           if (delta >= 0 || /^deleteEntire|^deleteContent$/.test(type))

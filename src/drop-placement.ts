@@ -16,6 +16,7 @@ export function blockDropRange(
   const { doc, selection } = view.state
   const hit = view.posAtCoords({ left: x, top: y })
   const $pos = doc.resolve(hit?.pos ?? selection.from)
+  // Only an empty paragraph is a placeholder; an empty heading or code block was written.
   const empty = (node: Node | null | undefined) =>
     node?.type.name === 'paragraph' && node.content.size === 0
   if ($pos.depth === 1 && empty($pos.parent))

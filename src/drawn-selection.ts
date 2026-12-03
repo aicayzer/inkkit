@@ -1,6 +1,6 @@
 import type { EditorView } from '@milkdown/kit/prose/view'
 
-/* WebKit paints a selection a full line tall under a loose line height (https://bugs.webkit.org/show_bug.cgi?id=287429), so this layer draws one text-centred bar per visual line, as CodeMirror's drawn selection does. */
+/* WebKit paints a selection a full line tall under a loose line height, as it does the caret (see `drawn-caret.ts`), so this layer draws one text-centred bar per visual line, as CodeMirror's drawn selection does. */
 
 const hostClass = 'inkkit-overlay-host'
 const layerClass = 'inkkit-selection-layer'

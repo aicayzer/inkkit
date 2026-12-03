@@ -286,6 +286,7 @@ export function slashTransaction(
       ),
     )
   }
+  // replaceRange fits a block at the container boundary as paste does, so it never leaves an invalid list item.
   const firstInItem =
     $from.node(-1).type.name === 'list_item' &&
     $from.index(-1) === 0 &&

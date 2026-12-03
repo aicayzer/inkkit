@@ -86,7 +86,9 @@ export class SourceHistory {
   private pendingSource?: TypedSource
   private typedSteps: TypedSource[] = []
   private undoneSteps: TypedSource[] = []
+  // Formatted undos are replayed before the source steps they preceded.
   private formattedUndone = 0
+  // Source edits invalidate the formatted redo tail but keep earlier undos.
   private formattedRedoLimit?: number
   private historyDirection?: 'undo' | 'redo'
   private lastSourceInput = 0
@@ -133,6 +135,7 @@ export class SourceHistory {
     )
   }
 
+  // A step is never changed after it is made, so the lists are copied and the steps are not.
   capture() {
     return {
       pendingSource: this.pendingSource,
@@ -184,6 +187,7 @@ export class SourceHistory {
     )
   }
 
+  // Parsing and replacing the formatted document cost as much as a load, so they wait for the next thing that needs them.
   private deferSource(
     text: string,
     from: number | undefined,
@@ -266,6 +270,7 @@ export class SourceHistory {
       if (
         this.commitSource(
           pending.text,
+          // A step of its own, whatever edit follows within the group delay.
           true,
           pending.from,
           pending.to,
@@ -379,6 +384,7 @@ export class SourceHistory {
         this.formattedUndone = 0
       }
       if (this.stepTypedSource('redo')) return true
+      // Typing after an undo ended the formatted history's redo steps.
       if (this.pendingSource) return false
     }
     return this.stepFormattedHistory('redo')

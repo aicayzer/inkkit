@@ -275,6 +275,7 @@ function joinKeepingSource(ctx: Ctx, dir: -1 | 1): Command {
       !neighbour.content.size ||
       !$edge.parent.content.size ||
       (dir < 0 && undoInputRule(state)) ||
+      // Backspace at the start of a heading first lowers it, as elsewhere.
       (dir < 0 && $edge.parent.type.name === 'heading')
     )
       return false
