@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { InkKitEditor } from '../src/index'
+import { InkKitEditor, type InkKitError } from '../src/index'
 import type { TextInputPreferences } from '../src/core'
 import {
   doc,
@@ -267,7 +267,7 @@ describe('the plainText paste route', () => {
         const event = pasteEvent(surface, { text: 'x', html: '<b>x</b>' })
         await settle()
         expect(event.defaultPrevented, paste).toBe(true)
-        expect(errors.map((e) => (e as { code: string }).code)).toEqual([
+        expect(errors.map((e) => (e as InkKitError).code)).toEqual([
           'composition',
         ])
         surface.dispatchEvent(new CompositionEvent('compositionend'))
@@ -280,7 +280,7 @@ describe('the plainText paste route', () => {
       const event = pasteEvent(surface, { text: 'x' })
       await settle()
       expect(event.defaultPrevented).toBe(true)
-      expect(errors.map((e) => (e as { code: string }).code)).toEqual([
+      expect(errors.map((e) => (e as InkKitError).code)).toEqual([
         'composition',
       ])
       surface.dispatchEvent(new CompositionEvent('compositionend'))

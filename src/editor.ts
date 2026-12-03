@@ -182,6 +182,7 @@ import {
 } from './heading-fold'
 import { assertHiddenCommentsKept } from './hidden-comments'
 import { PasteController, imagesRefused } from './paste'
+import { refusedInput } from './refused-input'
 import { EditorFindSession } from './find-session'
 import { DocumentSession, type SessionCapture } from './session'
 import {
@@ -1434,6 +1435,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     const error = new InkKitError(
       'hidden-text',
       'The edit was not applied because it would change text that a fold hides or that has not been shown yet. The section is open now, so the same edit works after the next paint.',
+      { refused: refusedInput(tr, this.pasteController.importing) },
     )
     // A forwarded key is consumed, so `keyDown` reports `true` and the failure goes to the event.
     if (this.calls.current && this.calls.current.host !== 'keyDown') {

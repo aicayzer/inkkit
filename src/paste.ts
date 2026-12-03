@@ -97,6 +97,7 @@ export class PasteController {
   private readonly key = new PluginKey<MappedAnchor | null>('inkkitPaste')
   private dead = false
   private claimed = false
+  private input?: PasteInput
   get pending(): boolean {
     return this.active != null
   }
@@ -334,10 +335,25 @@ export class PasteController {
         .scrollIntoView(),
     )
   }
-  private async run(
+  /** The paste or drop being imported, while one is. */
+  get importing(): PasteInput | undefined {
+    return this.input
+  }
+  private run(
     input: PasteInput,
     files: File[] = [],
     target?: Anchor,
+  ): Promise<void> {
+    const previous = this.input
+    this.input = input
+    return this.import(input, files, target).finally(() => {
+      if (this.input === input) this.input = previous
+    })
+  }
+  private async import(
+    input: PasteInput,
+    files: File[],
+    target: Anchor | undefined,
   ): Promise<void> {
     if (this.dead)
       throw new InkKitError('destroyed', 'The editor was destroyed.')

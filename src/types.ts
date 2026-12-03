@@ -166,17 +166,26 @@ export const editorErrorCodes = [
 ] as const
 /** The kind of failure an `InkKitError` reports. */
 export type EditorErrorCode = (typeof editorErrorCodes)[number]
-/** Every failure InkKit reports. Hosts branch on `code`; `message` is for logs. `cause` holds the original error when the failure started elsewhere. */
+/** Input a person made that InkKit refused, kept so the host can give it back. */
+export interface RefusedInput {
+  /** The typed or composed text, or the pasted or dropped content as plain text. */
+  text: string
+  /** The Markdown of a paste that came with one. Left out for typing and for a drop or paste with none. */
+  markdown?: string
+}
+/** Every failure InkKit reports. Hosts branch on `code`; `message` is for logs. `cause` holds the original error when the failure started elsewhere. `refused` holds the input a `hidden-text` refusal dropped, when the refused edit inserted text. */
 export class InkKitError extends Error {
   readonly code: EditorErrorCode
+  readonly refused?: RefusedInput
   constructor(
     code: EditorErrorCode,
     message: string,
-    options?: { cause?: unknown },
+    options?: { cause?: unknown; refused?: RefusedInput },
   ) {
     super(message, options)
     this.name = 'InkKitError'
     this.code = code
+    if (options?.refused) this.refused = options.refused
   }
 }
 /** Image bytes that the editor captured from a paste or drop, for the adapter to store. */
