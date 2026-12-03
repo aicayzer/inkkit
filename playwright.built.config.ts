@@ -1,7 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
 
-// Runs against the offline page that `pnpm build:playground` writes, opened
-// as a file, so there is no web server.
 export default defineConfig({
   testDir: './test/browser',
   testMatch: 'built-playground.spec.ts',

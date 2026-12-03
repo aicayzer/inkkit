@@ -1,5 +1,3 @@
-// An RTF document loaded through the facade as the host's converter gives it, edited with trusted
-// AppKit typing and the host's underline key, and saved back as a canonical document.
 const assert = (path, equals, name) => ({
   op: 'assert',
   path,

@@ -40,7 +40,6 @@ function InstallCommand() {
   )
 }
 
-/** The landing page's opening: what InkKit is, and the ways in. */
 export function Hero() {
   return (
     <div className="not-prose mx-auto flex max-w-3xl flex-col items-center pt-14 text-center sm:pt-24">
@@ -57,7 +56,6 @@ export function Hero() {
   )
 }
 
-/** Get started and the install command, side by side. */
 function Actions({ className }: { className?: string }) {
   return (
     <div
@@ -76,7 +74,6 @@ function Actions({ className }: { className?: string }) {
   )
 }
 
-/** The live editor on the landing page, with the way to the full Playground. */
 export function Showcase() {
   return (
     <div className="not-prose mx-auto mt-12 max-w-6xl sm:mt-16">
@@ -94,7 +91,6 @@ export function Showcase() {
   )
 }
 
-/** Three short points, side by side from `lg`, each a bold title, a line and a link. */
 export function Reasons({ children }: { children: ReactNode }) {
   return (
     <div className="not-prose mx-auto mt-16 max-w-6xl sm:mt-24 [&_ul]:grid [&_ul]:gap-10 lg:[&_ul]:grid-cols-3 lg:[&_ul]:gap-8 max-lg:[&_li]:max-w-xl [&_li]:text-[0.9375rem] [&_li]:leading-relaxed [&_li]:text-fd-muted-foreground [&_strong]:mb-2 [&_strong]:block [&_strong]:text-base [&_strong]:font-semibold [&_strong]:text-fd-foreground [&_a]:mt-3 [&_a]:block [&_a]:text-sm [&_a]:font-medium [&_a]:text-fd-foreground [&_a]:after:content-['_→'] [&_code]:text-[0.8125rem]">
@@ -103,7 +99,6 @@ export function Reasons({ children }: { children: ReactNode }) {
   )
 }
 
-/** The page's close: the same way in as the opening, said once more, quietly. */
 export function Close() {
   return (
     <div className="not-prose mx-auto mt-20 flex max-w-6xl flex-col items-center text-center sm:mt-28">

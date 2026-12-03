@@ -94,7 +94,6 @@ const capture = () => ({
   errorCode: window.lastErrorCode ?? null,
   diagnostics: window.interopErrors ?? [],
 })
-// For RTF, `source` is the `RichTextDocument` a host's converter would give.
 const documentInput = (source, format) =>
   format === 'rtf'
     ? { documentId, generation: ++generation, format, document: source }
@@ -279,8 +278,7 @@ const scopedRange = (operation, results) => {
     to: operation.to ?? from + (operation.length ?? operation.text.length),
   }
 }
-// Where the drawn caret stands against the text line holding the caret, and, at a soft wrap,
-// which line WebKit's own caret chose. Reading WebKit's choice resets it, so it ends a step.
+// Where the drawn caret stands against its text line. Reading WebKit's own caret choice resets it, so it ends a step.
 function caretGeometry(engineLine: boolean) {
   const surface = view()
   const bar = surface.parentElement?.querySelector(':scope > .inkkit-caret')
@@ -329,8 +327,6 @@ function caretGeometry(engineLine: boolean) {
   }
 }
 
-// The drawn selection's bars against the lines of selected text: each bar should be as tall as
-// its line and centred on that line's text, and consecutive bars should meet.
 function selectionBars() {
   const layer = view().parentElement?.querySelector(
     ':scope > .inkkit-selection-layer',
@@ -1244,7 +1240,6 @@ window.interop = {
                 'Formatted input requires the contenteditable surface',
               )
             target.focus()
-            // Exercise WebKit's DOM input path, including its mutation observer.
             result = document.execCommand('insertText', false, operation.text)
             await settle()
             break
@@ -1349,7 +1344,6 @@ window.interop = {
             if (!(target instanceof HTMLTextAreaElement))
               throw Error('Source viewport requires the source textarea')
             const style = getComputedStyle(target)
-            // Textarea selections do not expose caret geometry.
             const mirror = document.createElement('div')
             for (const property of [
               'font-family',

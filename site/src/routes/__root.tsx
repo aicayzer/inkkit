@@ -24,8 +24,6 @@ export const Route = createRootRoute({
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       { title: appName },
       { name: 'description', content: siteDescription },
-      // The share card every page has. A page route replaces the title,
-      // description and address with its own.
       { property: 'og:site_name', content: appName },
       { property: 'og:type', content: 'website' },
       { property: 'og:title', content: appName },

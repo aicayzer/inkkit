@@ -25,7 +25,6 @@ final class IndicatorReceiver: NSView {
 
   override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation { .copy }
 
-  // The outside destination refuses the drop; the final drop targets the editor.
   override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool { false }
 }
 
@@ -184,7 +183,6 @@ final class DropIndicatorHost: NSObject, NSApplicationDelegate, WKNavigationDele
     }
   }
 
-  // Samples the rendered WKWebView during the native session, without screen recording.
   func sample(_ phase: String, completion: @escaping () -> Void = {}) {
     pendingSamples += 1
     web.takeSnapshot(with: nil) { image, error in

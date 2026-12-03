@@ -1,8 +1,5 @@
-/** A sample document for the editor, with a short name for the picker. */
 export type Sample = { id: string; label: string; text: string }
 
-// The Welcome sample holds what the themes change: a heading, links, task
-// checkboxes, a callout and highlighted code.
 const welcome = `# Write here
 
 This is InkKit. Edit anything, then look at the Markdown: only what you change is rewritten. Everything else stays *exactly* as it was typed, down to the __spelling__ of each mark.

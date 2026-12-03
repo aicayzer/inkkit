@@ -180,14 +180,11 @@ export const fixtures: Record<string, Fixture> = {
     text: '\uFEFF#  Authored heading  \r\n\r\nBefore [Alpha][Authored].\r\n\r\n[Authored]: <https://example.com/original> "Shared title"\r\n\r\n[Unused]: https://example.com/unused\r\n',
   },
 }
-// Golden documents the Swift converter read from real RTF files, copied here because the
-// consumer build copies this file alone. `test/formats/rtf/playground.test.ts` checks that they
-// still match `test/formats/rtf/fixtures/`.
+// Golden documents copied here because the consumer build copies this file alone; `test/formats/rtf/playground.test.ts` checks them.
 export const richTextFixtures: Record<string, RichTextFixture> = {}
 richTextFixtures['rtf'] = {
   label: 'RTF from TextEdit',
   format: 'rtf',
-  // textedit-layout, textedit-marks, textedit-lists and textedit-table, in that order.
   document: {
     version: 1,
     blocks: [
@@ -419,7 +416,6 @@ richTextFixtures['rtf'] = {
 richTextFixtures['rtf-word'] = {
   label: 'RTF from a Word-style file',
   format: 'rtf',
-  // word-style
   document: {
     blocks: [
       {
@@ -681,8 +677,7 @@ type FixtureContext = {
   documentId: string
   generation: number
 }
-/** A solid square at the middle of a 4 by 4 box, half its width and height, for a wiki link that
- *  the fixture draws with an icon. A test can tell the shape from the box it is drawn in. */
+/** A solid square, half the box, so a test can tell the icon from its box. */
 const wikiIcon =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 4'%3E%3Cpath d='M1 1h2v2H1z'/%3E%3C/svg%3E"
 
@@ -926,8 +921,7 @@ export class ControlledFiles {
   }
 }
 
-/** Every fixture, by name, for a page that loads any format. Built last, after every fixture
- *  above is assigned, so none is left out. */
+/** Every fixture by name. Built last, after every fixture above is assigned. */
 export const allFixtures: Record<string, Fixture | RichTextFixture> = {
   ...fixtures,
   ...richTextFixtures,

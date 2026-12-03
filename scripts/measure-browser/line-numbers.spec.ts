@@ -4,12 +4,8 @@ import { cpus, platform, release } from 'node:os'
 import { execFileSync } from 'node:child_process'
 
 /**
- * `display.codeLineNumbers` on one code block of 30,000 unhighlighted lines. Chromium only,
- * because the heap comes from the DevTools protocol. Each run is a fresh page, and the time runs
- * from `loadDocument` until two frames have painted. The heap is read after two forced garbage
- * collections: `usedSize` is the JavaScript heap and `embedderHeapUsedSize` is the browser's own
- * memory for DOM and layout objects. `docs/maintainers/performance.md` records which one it
- * reports.
+ * `display.codeLineNumbers` on one code block of 30,000 lines, Chromium only because the heap comes from the DevTools protocol.
+ * `usedSize` is the JavaScript heap and `embedderHeapUsedSize` the browser's DOM and layout memory; see `docs/maintainers/performance.md`.
  */
 const output = process.env.INKKIT_MEASURE ?? '_local/measure'
 const lines = Number(process.env.INKKIT_MEASURE_LINES ?? 30000)

@@ -1,6 +1,4 @@
-// Type-checks every TypeScript sample in the pages against the built package, so a sample that
-// stops compiling fails CI. Each sample is its own module, after a prelude that declares the
-// app-side names samples lean on (the editor, the generation, the app's own storage functions).
+// Type-checks every TypeScript sample in the pages against the built package.
 import { execFileSync } from 'node:child_process'
 import {
   mkdirSync,

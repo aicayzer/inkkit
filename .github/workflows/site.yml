@@ -1,7 +1,4 @@
 name: Site
-# Publishes the documentation site at inkkit.withmarfa.com when a change that
-# can alter it reaches main. The site builds from this commit's package, so the
-# playground and the reference always match main.
 on:
   push:
     branches: [main]
@@ -24,7 +21,6 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    # Only main is ever published, whichever ref a manual run starts on.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15

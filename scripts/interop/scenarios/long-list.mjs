@@ -50,7 +50,6 @@ for (const [name, count, ending, marker] of [
   const at = `Item ${middle} café 😀 kept.`
   const original = `${marker} Item ${middle} café 😀 __kept__.`
   const split = source.replace(original, original + ending + marker + ' x')
-  // Turning one paragraph into two uses the existing whole-writer spelling.
   const lifted = source.replace(
     original,
     original.replace('__kept__', '**kept**') + ending.repeat(2) + '  x',

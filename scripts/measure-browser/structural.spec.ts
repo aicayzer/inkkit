@@ -1,6 +1,5 @@
 // Measures structural edits in long notes for docs/maintainers/performance.md.
 // Run on demand; INKKIT_MEASURE names the results folder (default _local/measure):
-//
 //   pnpm measure:browser --project=chromium scripts/measure-browser/structural.spec.ts
 import { test } from '@playwright/test'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -25,8 +24,7 @@ test('structural edits in long notes', async ({ page, browserName }) => {
       () => new Promise((r) => requestAnimationFrame(() => setTimeout(r))),
     )
   }
-  // A caret placed by a DOM selection, as a click places it, rather than by
-  // find, which would leave a search running.
+  // A DOM selection places the caret as a click does; find would leave a search running.
   const caret = (
     selector: string,
     label: string,
@@ -61,7 +59,6 @@ test('structural edits in long notes', async ({ page, browserName }) => {
       },
       [selector, label, at] as const,
     )
-  // From the key going down to the frame after it was handled.
   const timed = async (key: string) => {
     await page.evaluate(() => {
       const probe = window as unknown as { keyToFrame?: Promise<number> }
@@ -95,7 +92,6 @@ test('structural edits in long notes', async ({ page, browserName }) => {
   ).join('\n\n')
   for (const size of [500, 5000]) {
     const middle = Math.floor(size / 2)
-    // Paragraph numbers spread as at 1,000 paragraphs, which every size has.
     const label = (n: number) =>
       `Paragraph ${middle + Math.round((n - middle) * Math.min(1, size / 1000))}:`
     const list: Array<Record<string, number>> = (results[`${size} paragraphs`] =

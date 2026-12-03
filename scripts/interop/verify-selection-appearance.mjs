@@ -11,8 +11,7 @@ import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { execFileSync, spawnSync } from 'node:child_process'
 
-// Run on a logged-in Mac. OUTPUT must be fresh. An optional mode subset
-// allows formatted verification while native textarea behaviour is investigated.
+// Run on a logged-in Mac with a fresh OUTPUT; an optional mode subset allows formatted verification alone.
 const [archiveArg, outputArg, modesArg] = process.argv.slice(2)
 if (!archiveArg || !outputArg)
   throw Error(
@@ -94,7 +93,6 @@ const evidence = {
   fixtureSourceSha256: hash(join(script, 'selection/main.ts')),
   fixtureHtmlSha256: hash(join(script, 'selection/index.html')),
   verifierSourceSha256: hash(fileURLToPath(import.meta.url)),
-  // A copy without .git, such as a remote Mac's, cannot say which commit it holds.
   gitHead: (() => {
     try {
       return run('git', ['rev-parse', 'HEAD']).trim()
@@ -151,8 +149,7 @@ for (const result of cases) {
     if (second && result.pixels.blue !== 0)
       throw Error('The first editor still paints after the second took over')
   }
-  // WK snapshots may omit native textarea selection, even with valid offsets.
-  // Only the custom formatted highlight has a snapshot paint assertion.
+  // WK snapshots may omit native textarea selection; only the formatted highlight has a paint assertion.
   if (
     result.fixture.mode === 'formatted' &&
     result.pixels[active ? 'red' : 'blue'] < 20

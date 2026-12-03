@@ -25,7 +25,6 @@ final class DragReceiver: NSView {
 
   override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation { .copy }
 
-  // The test observes destination-visible data without accepting a drop or move.
   override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool { false }
 }
 

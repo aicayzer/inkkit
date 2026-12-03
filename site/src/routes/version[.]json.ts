@@ -1,6 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-// The commit the live site was built from, so a deploy can prove it took.
 export const Route = createFileRoute('/version.json')({
   server: {
     handlers: {

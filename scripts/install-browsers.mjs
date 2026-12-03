@@ -3,8 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 import { readFileSync } from 'node:fs'
 
-// GitHub's Ubuntu image can use an Azure mirror list. After an install failure,
-// retry against Ubuntu's archive instead of asking the same stalled mirror.
+// GitHub's Ubuntu image can use an Azure mirror list, so a retry uses Ubuntu's archive.
 export function fallbackSources(source) {
   return source.replace(
     /(?:https?:\/\/azure\.archive\.ubuntu\.com\/ubuntu\/?|mirror\+file:\/{1,3}etc\/apt\/apt-mirrors\.txt)/g,
@@ -43,11 +42,8 @@ export function useFallbackMirror({
   }
 }
 
-// A stalled package mirror can hang `playwright install --with-deps` for
-// 30 minutes, so each attempt is bounded and the whole process group is killed.
-// Playwright runs apt through sudo, so that apt-get belongs to root, survives the
-// kill and keeps the dpkg lock, and every later attempt fails at once with
-// "Could not get lock". Stop it and let dpkg recover before the next attempt.
+// A stalled mirror can hang `playwright install --with-deps` for 30 minutes. Playwright runs apt through sudo, so the kill leaves the dpkg lock held;
+// let dpkg recover or every later attempt fails with "Could not get lock".
 export function releasePackageLock() {
   if (process.platform !== 'linux') return
   for (const command of [
@@ -58,9 +54,7 @@ export function releasePackageLock() {
     spawnSync('sudo', ['-n', ...command], { stdio: 'ignore', timeout: 60_000 })
 }
 
-// A stalled mirror otherwise holds one download open until the whole attempt times
-// out. A short network timeout and a few retries make apt give up on a stalled
-// connection and ask again, which usually succeeds within seconds.
+// A short network timeout makes apt give up on a stalled connection and retry.
 export function configureApt() {
   if (process.platform !== 'linux') return
   spawnSync('sudo', ['-n', 'tee', '/etc/apt/apt.conf.d/99inkkit-timeouts'], {
@@ -99,7 +93,6 @@ export async function installBrowsers({
         try {
           process.kill(-child.pid, 'SIGKILL')
         } catch {
-          // The group already exited.
         }
         done('timed out')
       }, timeoutMs)
@@ -126,8 +119,7 @@ if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  // `--no-deps` skips the system packages. The GitHub Ubuntu image already has
-  // what Chromium needs, and the package mirror is the part that stalls.
+  // `--no-deps` skips system packages: the Ubuntu image has them, and the mirror is what stalls.
   const args = process.argv.slice(2)
   const withDeps = !args.includes('--no-deps')
   const engines = args.filter((arg) => arg !== '--no-deps')

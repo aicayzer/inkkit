@@ -1,7 +1,6 @@
 import AppKit
 import WebKit
 
-// A visible native host: no accessibility permission or screen capture is used.
 @MainActor
 final class SelectionHost: NSObject, NSApplicationDelegate {
     let arguments = CommandLine.arguments
@@ -29,8 +28,7 @@ final class SelectionHost: NSObject, NSApplicationDelegate {
                 "webFirstResponder": webFocus, "nativeFieldFirstResponder": field.currentEditor() === responder,
                 "firstResponderClass": responder.map { String(describing: type(of: $0)) } ?? "nil"]
     }
-    // WebKit collapses a textarea's selection when a native field takes focus, with or without InkKit,
-    // so that one case records the state without requiring a selection.
+    // WebKit collapses a textarea's selection when a native field takes focus, so that case records the state only.
     func capture(_ name: String, expected: String, selectedIndex: Int, requireSelection: Bool = true) async throws {
         await pause()
         let focus = focusState()
@@ -92,8 +90,6 @@ final class SelectionHost: NSObject, NSApplicationDelegate {
         for mode in (arguments.count > 3 ? arguments[3].split(separator: ",").map(String.init) : ["formatted", "source", "txt"]) {
             window.makeKeyAndOrderFront(nil); window.makeFirstResponder(web)
             _ = try await web.callAsyncJavaScript("await selectionFixture.prepare(mode)", arguments: ["mode": mode], in: nil, contentWorld: .page)
-            // Use a native responder action as the source/TXT selection control.
-            // A retained range and snapshot pixels are separate evidence.
             if mode != "formatted" {
                 guard let responder = window.firstResponder,
                       responder.tryToPerform(#selector(NSText.selectAll(_:)), with: nil) else { throw fail("Native selectAll refused") }
@@ -101,7 +97,6 @@ final class SelectionHost: NSObject, NSApplicationDelegate {
             try await capture(mode + "-active", expected: "web", selectedIndex: 0)
             window.makeFirstResponder(field)
             try await capture(mode + "-native-field", expected: "field", selectedIndex: 0, requireSelection: mode == "formatted")
-            // Isolate window deactivation from the native text-field blur above.
             window.makeFirstResponder(web)
             _ = try await js("selectionFixture.select(0)")
             await pause()

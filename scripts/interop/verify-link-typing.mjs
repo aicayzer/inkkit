@@ -65,7 +65,6 @@ const head = 'Untouched &copy; Café 😀\r\n\r\nSee '
 const tail = ' tail\r\n\r\nLast é 中文\r\n'
 const definition = '\r\n\r\n[ref]: docs\r\n'
 const sushi = ['す', 'すし', '寿司']
-// [name, link, selection in the label, typing, saved link, link texts shown]
 const cases = [
   ['inline-end', '[docs](docs)', [4], [keys('s')], '[docs](docs)s', ['docs']],
   ['reference-end', '[docs][ref]', [4], [keys('s')], '[docs][ref]s', ['docs']],
@@ -162,7 +161,6 @@ const cases = [
   ],
 ]
 for (const [name, link, [from, to], typing, written, shown, start] of cases) {
-  // The label as the editor shows it, where the selection is made.
   const text = /^\[([^\]]*)\]/.exec(link)?.[1] ?? link.replace(/^<|>$/g, '')
   const definitions = link.endsWith('[ref]') ? definition : ''
   const source = head + link + tail + definitions

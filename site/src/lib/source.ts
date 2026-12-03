@@ -13,18 +13,13 @@ export const source = loader({
 
 export type Page = (typeof source)['$inferPage']
 
-/** A page link as its Markdown copy: `/docs/storage#x` becomes `/docs/storage.md#x`. */
 function markdownLink(href: string): string {
   const [path = '', hash] = href.split('#')
   const copy = path === '/' ? '/index.md' : `${path.replace(/\/$/, '')}.md`
   return hash === undefined ? copy : `${copy}#${hash}`
 }
 
-/**
- * An agent follows a link in a Markdown copy to another copy, so a page link
- * points at that page's `.md`. The pages' dropped components leave runs of
- * blank lines, which collapse. Code samples stay as written.
- */
+/** An agent follows a Markdown copy's links to other copies, so page links point at `.md`. */
 function transformText(_page: Page, text: string): string {
   return text
     .split(/(^```[\s\S]*?^```$)/gm)

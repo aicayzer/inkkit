@@ -44,7 +44,6 @@ const serverLoader = createServerFn({ method: 'GET' })
     if (!page) throw notFound()
     return {
       title: page.data.title,
-      // The home page's tab title says what InkKit does, not only its name.
       headTitle:
         page.url === '/'
           ? `${appName}: Markdown that stays as written`
@@ -73,7 +72,6 @@ const clientLoader = browserCollections.docs.createClientLoader({
       url: string
     },
   ) {
-    // The home page opens with its own hero, so it shows no title, lead or contents.
     const home = url === '/'
     const entries = home ? [] : toc
     return (
@@ -107,7 +105,6 @@ const clientLoader = browserCollections.docs.createClientLoader({
   },
 })
 
-// The landing page has no sidebar and no page chrome: only its own content.
 const homeLoader = browserCollections.docs.createClientLoader({
   component({ default: MDX }) {
     return <MDX components={useMDXComponents()} />

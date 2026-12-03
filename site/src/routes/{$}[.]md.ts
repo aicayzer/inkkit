@@ -1,9 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { findPage, markdownPathToSlugs, markdownResponse } from '@/lib/source'
 
-// A missing page answers with a plain 404 here. Throwing the router's
-// `notFound()` from a server handler answers 200 with a JSON body, which a
-// client reads as a page that exists.
+// A missing page answers a plain 404: the router's `notFound()` from a server handler answers 200 with a JSON body.
 export const Route = createFileRoute('/{$}.md')({
   server: {
     handlers: {

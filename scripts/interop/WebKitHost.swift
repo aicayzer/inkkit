@@ -177,8 +177,6 @@ final class Host: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScrip
         savedPasteboard = nil
     }
 
-    // Composes text as an input method does, through the web view's text input client: each
-    // string but the last is marked text, and the last is committed.
     func compose_(_ steps: [String], replyHandler: @escaping (Any?, String?) -> Void) {
         guard steps.count >= 2, steps.count <= 32 else {
             replyHandler(nil, "Invalid native composition")
@@ -240,7 +238,6 @@ final class Host: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScrip
                     replyHandler(nil, "WKWebView is not key first responder")
                     return
                 }
-                // Queue the entire batch without per-key waits, including navigation/delete pairs.
                 for key in keys {
                     var flags: NSEvent.ModifierFlags = []
                     if key["metaKey"] as? Bool == true { flags.insert(.command) }
@@ -423,7 +420,6 @@ final class Host: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScrip
         target.layoutSubtreeIfNeeded()
         let pdfURL = URL(fileURLWithPath: args[4]).appendingPathExtension("pdf")
         let info = NSPrintInfo()
-        // Fixed page geometry makes verification independent of printer defaults.
         info.paperSize = NSSize(width: 595.28, height: 841.89)
         info.topMargin = 36
         info.bottomMargin = 36
@@ -486,8 +482,6 @@ final class Host: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScrip
                 return true
                 """)
             if args[2] == "startup" {
-                // The page reports its own mount time; the host adds the time
-                // from starting the load, including web content process launch.
                 var output = try await js("return { initialReadyMs: window.initialReadyMs, timeOrigin: performance.timeOrigin }") as? [String: Any] ?? [:]
                 if let ready = output["initialReadyMs"] as? Double, let origin = output["timeOrigin"] as? Double {
                     output["hostReadyMs"] = origin - loadStarted.timeIntervalSince1970 * 1000 + ready
