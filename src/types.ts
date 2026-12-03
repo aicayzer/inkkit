@@ -231,7 +231,7 @@ export interface ImageAdapter {
 export interface WikiLinkReference {
   /** The link's Markdown as the document holds it, such as `[[Plan|Plan]]`. */
   raw: string
-  /** The note name, with escapes removed. Empty for a link such as `[[#Heading]]`. */
+  /** The note name. A backslash is text, so `[[Plan\]]` names `Plan\`. Empty for a link such as `[[#Heading]]`. */
   target: string
   fragment?: string
   /** The text shown: the alias, or the target and fragment. */
