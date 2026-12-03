@@ -787,6 +787,14 @@ const imageWriter: MilkdownPlugin = (ctx) => async () => {
   })
 }
 
+// A delimiter around the pair makes the writer put the tag outermost and encode the break.
+const delimiterMarks: ReadonlySet<string> = new Set([
+  'strong',
+  'emphasis',
+  'strike_through',
+  'highlight',
+])
+
 // The preset drops the final empty paragraph, so trailing spacers would shrink on each reload.
 const preserveSpacerParagraphs = paragraphSchema.extendSchema(
   (base) => (ctx) => {
@@ -825,9 +833,10 @@ const preserveSpacerParagraphs = paragraphSchema.extendSchema(
           const last = node.lastChild
           // The preset drops a final break, but one inside an HTML mark pair is followed by the closing tag.
           const beforeTag =
-            last?.attrs.isInline &&
+            last?.type.name === 'hardbreak' &&
             !last.attrs.isHTML &&
-            last.marks.some((mark) => htmlMarkTypes.has(mark.type.name))
+            last.marks.some((mark) => htmlMarkTypes.has(mark.type.name)) &&
+            !last.marks.some((mark) => delimiterMarks.has(mark.type.name))
           if (beforeTag) {
             state.openNode('paragraph')
             state.next(node.content)

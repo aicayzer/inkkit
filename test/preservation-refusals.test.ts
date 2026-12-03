@@ -76,3 +76,66 @@ describe('pasting a reference definition into a note whose callout title holds i
       expect(callout.hrefs).toEqual(paragraph.hrefs)
     })
 })
+
+describe('a commented-out definition in a literal block does not resolve links', () => {
+  for (const ending of ['\n', '\r\n'])
+    for (const [name, comment] of [
+      ['an HTML comment', '<!--\n  [S1]: /old\n  -->'],
+      ['a percent comment', '%%\n  [S1]: /old\n  %%'],
+    ] as const)
+      test(`Enter saves with ${name} (${JSON.stringify(ending)})`, async () => {
+        const at = (text: string) => text.replaceAll('\n', ending)
+        const tail = `- <div>y</div>\n\n  ${comment}\n\n[S1]: /new\n`
+        let hrefs: string[] = []
+        const saved = await edit(at(`Read [S1] now\n\n${tail}`), (session) => {
+          session.caret('Read ')
+          expect(session.key('Enter')).toBe(true)
+          hrefs = linkHrefs(session)
+        })
+        expect(saved).toBe(at(`Read\n\n[S1] now\n\n${tail}`))
+        expect(hrefs).toEqual(['/new'])
+      })
+})
+
+describe('typing at a line break inside an outer delimiter and a mark pair', () => {
+  for (const ending of ['\n', '\r\n'])
+    for (const [name, source] of [
+      ['strong', '**<u>item\n</u>**\n'],
+      ['emphasis', '*<u>item\n</u>*\n'],
+      ['strikethrough', '~~<u>item\n</u>~~\n'],
+      ['a link', '[<u>item\n</u>](/x)\n'],
+    ] as const)
+      test(`typing in ${name} never rewrites the break (${JSON.stringify(ending)})`, async () => {
+        const at = (text: string) => text.replaceAll('\n', ending)
+        let outcome = 'saved'
+        let saved = at(source)
+        try {
+          saved = await edit(at(source), (session) => {
+            session.caret('item')
+            session.type('X')
+          })
+        } catch (error) {
+          outcome = String(error)
+        }
+        if (outcome === 'saved') {
+          expect(saved).toBe(at(source.replace('item', 'itemX')))
+          expect(saved).not.toContain('&#xA;')
+        }
+      })
+})
+
+describe('typing before a hard break that precedes a closing tag on its own line', () => {
+  for (const ending of ['\n', '\r\n'])
+    for (const [name, source] of [
+      ['a backslash break', '<u>item\\\n</u>\n'],
+      ['a two-space break', '<u>item  \n</u>\n'],
+    ] as const)
+      test(`${name} is kept (${JSON.stringify(ending)})`, async () => {
+        const at = (text: string) => text.replaceAll('\n', ending)
+        const saved = await edit(at(source), (session) => {
+          session.caret('item')
+          session.type('X')
+        })
+        expect(saved).toBe(at(source.replace('item', 'itemX')))
+      })
+})

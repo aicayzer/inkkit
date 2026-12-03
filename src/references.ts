@@ -2,6 +2,7 @@ import { withoutLeadingBOM } from './bom'
 import { editorLabels } from './labels'
 import { editorLinkSchemes, isSafeLinkTarget } from './link-safety'
 import { followsText, type LinkForm } from './link-form'
+import { literalSource } from './literals'
 import { remarkCtx } from '@milkdown/kit/core'
 import { $node, $remark, $prose } from '@milkdown/kit/utils'
 import { Plugin, PluginKey } from '@milkdown/kit/prose/state'
@@ -546,8 +547,9 @@ function resolvedTargets(
     let defined = literalTargets.get(node)
     if (!defined) {
       defined = []
-      if (node.textContent.includes(']:'))
-        parse(node.textContent).children.forEach(function collect(child): void {
+      const source = literalSource(node)
+      if (source.includes(']:'))
+        parse(source).children.forEach(function collect(child): void {
           if (child.type === 'definition')
             defined!.push([
               normaliseLabel(child.identifier),
