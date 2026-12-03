@@ -15,7 +15,7 @@ import { isHistoryTransaction } from '@milkdown/kit/prose/history'
 import { $prose } from '@milkdown/kit/utils'
 import { serialize } from './dialect'
 import { semanticSignature } from './preserve-shape'
-import type { LinkForm } from './link-form'
+import { followsText, type LinkForm } from './link-form'
 import { isWrittenEdit } from './comments'
 import { normaliseLabel, referenceDefinitions } from './references'
 
@@ -281,6 +281,60 @@ interface Wanted {
 }
 
 // A run a space separates from the change, or one the edit left as it was, is left alone: its text may come from references or escapes the editor does not hold.
+const readsAsRun = (
+  wanted: Map<number, Wanted | null>,
+  start: number,
+  end: number,
+  href: string,
+) => {
+  const at = (index: number) => wanted.get(index)?.href
+  for (let index = start; index < end; index++)
+    if (at(index) !== href) return false
+  return at(start - 1) !== href && at(end) !== href
+}
+
+// An address inserted as a link stays one where the reader would not link its text beside what precedes it; the writer then gives it a form that reopens as the same link.
+function keepPastedAddresses(
+  chars: Array<Character | undefined>,
+  wanted: Map<number, Wanted | null>,
+  start: number,
+  end: number,
+  from: number,
+  to: number,
+) {
+  for (let index = start; index < end;) {
+    const link = chars[index]?.link
+    if (!link || chars[index]!.form !== 'literal') {
+      index++
+      continue
+    }
+    let last = index + 1
+    while (last < end && chars[last]?.link?.eq(link)) last++
+    const text = chars
+      .slice(index, last)
+      .map((char) => char!.text)
+      .join('')
+    const href = String(link.attrs.href)
+    if (
+      index < to &&
+      last > from &&
+      followsText(text, href) &&
+      !readsAsRun(wanted, index, last, href)
+    ) {
+      // A wider address that took the text before it in is not what was inserted.
+      const wider = new Set<string | undefined>()
+      for (let at = index; at < last; at++) wider.add(wanted.get(at)?.href)
+      wider.delete(undefined)
+      for (let at = start; at < end; at++)
+        if ((at < index || at >= last) && wider.has(wanted.get(at)?.href))
+          wanted.set(at, null)
+      for (let at = index; at < last; at++)
+        wanted.set(at, { href, form: 'literal' })
+    }
+    index = last
+  }
+}
+
 function wantedLinks(
   ctx: Ctx,
   chars: Array<Character | undefined>,
@@ -380,6 +434,7 @@ function wantedLinks(
     for (const [linkStart, linkEnd, href] of links)
       for (let at = start + linkStart; at < start + linkEnd; at++)
         wanted.set(at, { href, form: 'literal' })
+    keepPastedAddresses(chars, wanted, start, end, from, to)
   })
   return wanted
 }

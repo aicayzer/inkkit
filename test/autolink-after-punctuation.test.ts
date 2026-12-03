@@ -139,7 +139,7 @@ for (const [before, address, href] of [
       null,
       schema.nodes.paragraph!.create(null, [
         schema.text(`Go a${before}`),
-        schema.text(address, [link]),
+        schema.text(address!, [link]),
         schema.text(' end'),
       ]),
     )
