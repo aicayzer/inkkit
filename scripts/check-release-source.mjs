@@ -26,14 +26,12 @@ export function checkReleaseSource(ref, version, cwd = process.cwd()) {
     try {
       if (git('rev-parse', '--verify', maintenance) === commit)
         return `release/${version}`
-    } catch {
-    }
+    } catch {}
   }
   try {
     git('merge-base', '--is-ancestor', commit, 'refs/remotes/origin/main')
     return 'main'
-  } catch {
-  }
+  } catch {}
   throw new Error(
     `Tagged commit ${commit} is neither on main nor the tip of release/${version}`,
   )

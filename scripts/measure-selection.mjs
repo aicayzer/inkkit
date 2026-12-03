@@ -37,8 +37,7 @@ try {
   for (let attempt = 0; attempt < 150; attempt++) {
     try {
       ready = (await fetch(url)).ok
-    } catch {
-    }
+    } catch {}
     if (ready) break
     if (server.exitCode !== null) throw Error(`Vite exited: ${server.exitCode}`)
     await new Promise((done) => setTimeout(done, 200))

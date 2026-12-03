@@ -92,8 +92,7 @@ export async function installBrowsers({
       const timer = setTimeout(() => {
         try {
           process.kill(-child.pid, 'SIGKILL')
-        } catch {
-        }
+        } catch {}
         done('timed out')
       }, timeoutMs)
       child.on('error', () => {
