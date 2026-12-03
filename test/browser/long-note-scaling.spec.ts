@@ -1,14 +1,14 @@
 import { keyToFrame } from './key-timing'
 import { expect, test } from '@playwright/test'
 
-// The folded run guards only against growth worse than quadratic, because folding every section makes ProseMirror's decoration scan quadratic (see the bound below). It measures a note a quarter the size of the others, because a hosted WebKit runner would otherwise take minutes on the larger one; the ratio between its sizes is the same.
+// The folded run measures a note a quarter the size of the others: it folds each section with a click, which rebuilds the fold decorations, so setting up the larger note takes minutes in WebKit. The ratio between its sizes is the same.
 for (const mode of ['plain', 'display', 'folded'] as const) {
   const display = mode !== 'plain'
   const folded = mode === 'folded'
   const [small, large] = folded ? [500, 2000] : [1000, 4000]
   const target = folded ? 'Paragraph 251' : 'Paragraph 501'
   const title = folded
-    ? 'long-note editing with every section folded stays no worse than quadratic'
+    ? 'long-note editing avoids quadratic interactive work with every section folded'
     : `long-note editing avoids quadratic interactive work${display ? ' with display options on' : ''}`
   test(title, async ({ page }) => {
     test.setTimeout(90_000)
@@ -151,9 +151,8 @@ for (const mode of ['plain', 'display', 'folded'] as const) {
           ),
         )}`,
       )
-    // With every block hidden ProseMirror looks at each top-level decoration on every update, so cost grows with the square of the note; 4 times the size costs about 16 times, which the folded run's bound of 32 passes, so it guards only against worse growth.
     // Four times the document may cost linearly more.
-    const factor = folded ? 32 : 8
+    const factor = 8
     // The small timer allowance absorbs timer granularity and shared-runner noise; quadratic paths exceed the budget.
     for (const name of [
       'typing',

@@ -94,7 +94,30 @@ Display option `foldHeadings` with every section folded but the one edited, in a
 
 The note with the same headings and no folds types in 4.3 and 16.2 ms in Chromium. The fold plugin used to read the document once for each folded section on every transaction, including every selection change, and rebuilt every decoration after every edit. It now finds all section ends in one pass, maps folded sections by position when an edit stays inside one block, and rebuilds only when blocks, headings or folds change.
 
-What remains is ProseMirror's own cost. It looks at every top-level decoration for every top-level block on each view update, and checks every decoration again when it maps a set through an edit. A hidden block needs a decoration, so with every block hidden the cost grows with the square of the note. A profile of 30 typed characters in Chromium put 22 ms per character in ProseMirror's `forChild`, called from its child update, and 11 ms in `DecorationSet.map`. The scaling test therefore allows the square of the size ratio for this case, and `test/display-fold.test.ts` bounds the fold plugin's own reads of the document. Removing the rest means hiding blocks without one decoration each, for example from a generated style rule, which depends on the order of the editor's top-level children. Issue #516 tracks that work. Until it lands, the all-folded case in the scaling test measures 500 and 2,000 blocks, the same 4x ratio at a quarter of the size, so that a slow hosted WebKit runner finishes it well inside the test's timeout. The tables above are from the 1,000 and 4,000 block runs made before that change.
+What remained was ProseMirror's own cost. `DecorationSet.forChild` scanned every top-level decoration for each top-level block on each view update, although it only uses the inline ones, so with every block hidden the cost grew with the square of the note. A profile of 30 typed characters in Chromium put 22 ms per character there, and 11 ms in `DecorationSet.map`.
+
+### Folded sections after the scan fix, 3 December 2026
+
+`patches/prosemirror-view@1.42.6.patch` now has `forChild` read only the inline decorations, which it filters once for each set. Node decorations never matched there, so nothing else changes. Folding is still one class on each hidden block, so the document, the guards and the `inkkit-folded-content` rule are as before.
+
+Measured with `scripts/measure-browser/folded-typing.spec.ts` on an Apple M4 Pro, macOS 27.0, Playwright 1.64.0, development fixture, a heading every five blocks, every section folded but the one edited, five fresh pages per cell, medians in milliseconds. `insertText` is the facade call; `key` is a trusted `x` through the next frame. The machine was shared (load average 8 to 14), so treat differences under about 20% as noise. "Open" is the same note with no section folded.
+
+```sh
+INKKIT_MEASURE=_local/measure/run INKKIT_MEASURE_RUNS=5 node scripts/test-browser.mjs \
+  --project=chromium --project=webkit --config playwright.measure.config.ts \
+  scripts/measure-browser/folded-typing.spec.ts
+```
+
+| Engine, blocks, action | Folded before | Folded after | Open before | Open after |
+| ---------------------- | ------------: | -----------: | ----------: | ---------: |
+| Chromium 1,000 insert  |           6.8 |          5.4 |         4.9 |        4.4 |
+| Chromium 4,000 insert  |          49.8 |         27.3 |        16.9 |       12.2 |
+| Chromium 4,000 key     |          48.2 |         26.5 |        19.3 |       14.5 |
+| WebKit 1,000 insert    |            14 |           13 |          12 |         12 |
+| WebKit 4,000 insert    |           136 |          110 |          97 |         94 |
+| WebKit 4,000 key       |            61 |           39 |          29 |         24 |
+
+Four times the blocks now costs about 5 times as much in Chromium (6.8 to 49.8 before, 5.4 to 27.3 after), and the folded note is within about 15 ms of the open one at 4,000 blocks in Chromium. What is left is linear: mapping and comparing the 3,196 hidden-block decorations on each edit. Hiding blocks from a generated style rule would remove it, but a rule by position cannot follow the widgets that sit between top-level blocks, and the fold tests read the class. The scaling test's all-folded case now allows the same factor of 8 as the others, at 500 and 2,000 blocks because folding every section of a larger note by click takes minutes in WebKit (see [checks and limits](#checks-and-limits)).
 
 ## List and source input, 29 October 2026
 
