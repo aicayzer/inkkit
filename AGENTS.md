@@ -42,7 +42,7 @@ Choose checks from the changed behavior with the table in [bounded verification]
 
 - Public-facing prose uses **InkKit**. Keep package names and API identifiers such as `InkKitEditor` and `InkKitError` unchanged. Use the [brand assets and palette](docs/images/brand/README.md).
 - `site/` is the documentation site at inkkit.withmarfa.com, written for agents first; its pages are in `site/content/docs/` and follow the [Marfa docs style guide](https://github.com/withmarfa/docs/blob/main/STYLE.md). Maintainer guides live in `docs/maintainers/` and release notes in `docs/releases/`. Give each fact one page and link to it from others. Work in `site/` also follows [`site/AGENTS.md`](site/AGENTS.md).
-- Repository prose follows the Google developer documentation style guide, in American English. Code comments explain reasons or constraints the code cannot show.
+- Repository prose follows the Google developer documentation style guide, in American English. Code comments follow [Comments](#comments).
 - No personal details in the repository: no absolute paths, account names, or a real person's address or machine as test data or an example.
 - A behavior change needs a regression test that fails without it, through the public facade, including failure and untidy input: CRLF, unusual list markers, Unicode, composition, stale generations.
 - A public API change updates its doc comments, and any site page that describes it, in the same pull request. `pnpm test:docs` fails when an export or a member a host calls or implements has no doc comment, when the Errors or Markdown support page leaves out a code, or when a sample stops type-checking.
@@ -53,6 +53,32 @@ Choose checks from the changed behavior with the table in [bounded verification]
 - InkKit is in early development. Releases use patch increments within the current minor version. A minor or major increment needs an explicit instruction naming the target version; general implementation or release approval does not authorize it.
 - Adopting a release in a host is separate work in that host's repository, after publication. Temporary `file:` dependencies never reach a host's merged lockfile.
 - Issues, labels and pull requests follow WithMarfa's GitHub rules. There is no project board, and a release milestone exists only while a release is called. Record a decision on its GitHub issue.
+
+## Comments
+
+The code is the source of truth. Code that reads well matters more than explanation around it. A comment says only what the code cannot, and when in doubt, it goes.
+
+A comment stays for these four reasons only, each in as few lines as it needs:
+
+1. **A constraint from outside:** browser or WebKit behavior, ProseMirror, Milkdown or micromark, CommonMark or GFM, RTF or an Apple framework. Check the claim for the version in `pnpm-lock.yaml` or the SDK in use before you write it (the package source, the spec, the bug tracker or a quick test), and name the version or link the source. A claim that cannot be settled cheaply is not written, unless it guards working code. Then one line says what not to replace that code with, and the claim goes to an issue.
+2. **A trap the code cannot carry:** an ordering, a race, a guard, a wait or a fallback that a competent agent reading only the code would "fix" and break. Try a name, a type, an assertion or a test first; for the dialect and preservation traps under Code Review Rules, prefer a test. In tests, this includes why a wait, a fixed clock or a skipped engine is needed, and the witness of a test that asserts absence.
+3. **TSDoc on the public facade and DocC on the `InkKitRTF` package:** what a host needs, as a one-line summary, then a refusal, an error code or a non-obvious condition. Not how InkKit does it. `pnpm test:docs` requires a doc on every export and on each member a host calls or implements. Internal items get no doc comment; a trap there is a plain `//` line.
+4. **A comment a tool requires,** such as a lint or `@ts-expect-error` reason, or a license header.
+
+Everything else has a better home, and one fact lives in one place:
+
+| What                                                      | Where                                  |
+| --------------------------------------------------------- | -------------------------------------- |
+| What the code does                                        | The code: names, types and structure   |
+| What must stay true                                       | A type, an assertion or a test         |
+| What a host can rely on                                   | The facade's doc comments and the site |
+| Why it was built, and what is left to do                  | The issue                              |
+| How a change was made, and a reviewer's question answered | The pull request and its commits       |
+| A convention or trap across the repository                | This file or `docs/maintainers/`       |
+
+So never: narration or restating, history ("previously", "no longer", "used to"), our issue numbers, people, `TODO` or `FIXME` (file an issue), a paragraph where one line does, or text repeated between a type and its members. Generated files, such as `site/src/routeTree.gen.ts`, are never edited by hand.
+
+`scripts/check-comments.mjs`, run by the `check` job in `ci.yml`, fails a change whose added whole-line comments carry one of our issue or pull request numbers, `TODO` or `FIXME`, "previously" or "used to be", or that leave a TSDoc or DocC paragraph of more than four prose lines. Lists, tags and code blocks do not count as paragraphs. Generated files, Markdown and agent files are not checked, and `scripts/check-comments.test.mjs` pins the rules. A pattern cannot catch everything this section bans, so review holds the rest.
 
 ## Code Review Rules
 
@@ -79,3 +105,7 @@ Report problems that a host or a person would meet: changed source, unsafe impor
 
 - Flag a behavior change without a regression test, and a performance claim without a measurement.
 - Flag a claim that browser WebKit or a fixture host proves `WKWebView` or app behavior.
+
+### Comments
+
+- Flag a comment that [Comments](#comments) bans, and an explanation added to answer a review: the answer belongs in the pull request. Flag a cut comment that guarded a trap or an outside constraint, or a public doc that loses a refusal or condition a host needs.
