@@ -206,6 +206,35 @@ describe('a hard break before a closing mark tag', () => {
     }
 })
 
+describe('deleting the first word after a hard break in a container', () => {
+  for (const ending of ['\n', '\r\n'])
+    for (const hard of ['\\', '  '])
+      for (const [name, source, saved] of [
+        ['a list item', `- item${hard}\n  Z*W*\n`, `- item${hard}\n  *W*\n`],
+        ['a quote', `> item${hard}\n> Z*W*\n`, `> item${hard}\n> *W*\n`],
+        [
+          'a mark pair in a list item',
+          `- <u>item${hard}\n  Z*W*</u>\n`,
+          `- <u>item${hard}\n  *W*</u>\n`,
+        ],
+        [
+          'a mark pair in a quote',
+          `> <u>item${hard}\n> Z*W*</u>\n`,
+          `> <u>item${hard}\n> *W*</u>\n`,
+        ],
+      ] as const)
+        test(`keeps one gutter in ${name}, break ${JSON.stringify(hard)} (${JSON.stringify(ending)})`, async () => {
+          const at = (text: string) => text.replaceAll('\n', ending)
+          expect(
+            await edit(at(source), (session) => {
+              session.caret('Z')
+              const to = session.view.state.selection.from
+              session.view.dispatch(session.view.state.tr.delete(to - 1, to))
+            }),
+          ).toBe(at(saved))
+        })
+})
+
 describe('typing before a hard break that precedes a closing tag on its own line', () => {
   for (const ending of ['\n', '\r\n'])
     for (const [name, source] of [
