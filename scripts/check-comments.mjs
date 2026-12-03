@@ -3,7 +3,7 @@
 //   BASE=<commit> HEAD=<commit> node scripts/check-comments.mjs   in CI: the lines added from BASE to HEAD
 //   node scripts/check-comments.mjs --all                         every line of the checked files counts as added
 //
-// Banned: our own issue or pull request numbers, the two markers for work left undone, and the two phrases for what the code did before,
+// Banned: our own issue or pull request numbers, the two markers for work left undone, and the two phrases that describe history,
 // and a TSDoc or DocC paragraph of more than four prose lines. The cases are in `check-comments.test.mjs`.
 // A bare `#123` in a line that mentions a colour, or in CSS, is read as a hex colour. A trailing comment is not read.
 import { execFileSync, spawnSync } from 'node:child_process'
