@@ -76,6 +76,7 @@ export type {
   TextRect,
   ViewportInsets,
   ViewportOptions,
+  RevealOptions,
   ViewportSnapshot,
 } from './types'
 

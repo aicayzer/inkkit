@@ -94,6 +94,8 @@ field.oninput = () => search.find(field.value)
 
 `headings()` lists the document's headings, and `navigateHeading(heading)` moves to one. An entry throws `stale-document` after an edit, a load or a mode switch, so rebuild the outline in `commandStateChanged` when its `generation`, `revision` or `mode` changes.
 
+By default, `navigateHeading` and `revealTextRange` scroll the least that shows the target, which can leave a heading at the bottom edge. Pass `{ align: 'start', margin }` as the second argument to put the first line at the top of the visible area that `setViewport` describes, plus `margin` CSS pixels. Near the end of a document that can't scroll that far, it scrolls to the end. A bad option throws `invalid-argument`.
+
 Pass `slashMenu: { enabled: true }` to offer blocks when the person types `/` on an empty line. Add your own blocks with `slashMenu.customCommands`.
 
 ## Next steps

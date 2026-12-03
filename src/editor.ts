@@ -36,6 +36,7 @@ import {
   documentInput,
   textRange,
   headingEntry,
+  revealOptions,
   clipboardScopes,
   clipboardInput,
 } from './editor-host-input'
@@ -163,6 +164,7 @@ import {
   type TextRect,
   type ViewportInsets,
   type ViewportOptions,
+  type RevealOptions,
   type ViewportSnapshot,
   type Heading,
   type TableCommand,
@@ -1875,12 +1877,14 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     )
   }
 
-  /** Scrolls `range` into the viewport, unfolding a callout that holds it. */
-  revealTextRange(range: TextRange): void {
+  /** Scrolls `range` into the viewport, unfolding a callout that holds it. Throws `invalid-argument` for an option that is not valid. */
+  revealTextRange(range: TextRange, options?: RevealOptions): void {
+    const { align, margin } = revealOptions(options)
     const projection = this.validateTextRange(range)
     if (!this.literalSurface) this.geometry.revealCallouts(range, projection)
     this.geometry.revealRects(
       this.unrecorded(() => this.textRangesRects([range]))[0]!,
+      align === 'start' ? { margin } : undefined,
     )
   }
 
@@ -2018,10 +2022,12 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
         )
   }
 
-  /** Moves to `heading`. Returns true, or throws `stale-document` for a stale entry. */
-  navigateHeading(heading: Heading): boolean {
+  /** Moves to `heading`. Returns true, or throws `stale-document` for a stale entry and `invalid-argument` for an option that is not valid. */
+  navigateHeading(heading: Heading, options?: RevealOptions): boolean {
     this.assertAlive()
     headingEntry(heading)
+    const { align, margin } = revealOptions(options)
+    const start = align === 'start' ? { margin } : undefined
     this.assertCurrent(heading.generation)
     if (!this.document.handler.headings)
       throw new InkKitError(
@@ -2037,13 +2043,14 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       )
       this.source.element.setSelectionRange(position, position)
       this.source.element.focus({ preventScroll: true })
-      this.revealLiteralSelection()
+      this.geometry.revealLiteralSelection(start)
       return true
     }
     return navigateFormattedHeading(
       this.editor.ctx.get(editorViewCtx),
       heading,
       this.outlineContext(),
+      start && ((position) => this.geometry.revealCaretStart(position, start)),
     )
   }
 

@@ -124,6 +124,7 @@ export function navigateFormattedHeading(
   view: EditorView,
   requested: Heading,
   context: OutlineContext,
+  placeAtStart?: (position: number) => void,
 ): boolean {
   const position = currentLocation(
     formattedLocations(view.state.doc),
@@ -131,11 +132,11 @@ export function navigateFormattedHeading(
     context,
   )
   revealCalloutAncestors(view, position + 1)
-  view.dispatch(
-    view.state.tr
-      .setSelection(TextSelection.create(view.state.doc, position + 1))
-      .scrollIntoView(),
+  const selected = view.state.tr.setSelection(
+    TextSelection.create(view.state.doc, position + 1),
   )
+  view.dispatch(placeAtStart ? selected : selected.scrollIntoView())
   view.focus()
+  placeAtStart?.(position + 1)
   return true
 }

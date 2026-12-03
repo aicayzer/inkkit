@@ -493,6 +493,13 @@ export interface ViewportOptions {
   /** CSS pixels at each edge that floating host controls cover. */
   insets?: Partial<ViewportInsets>
 }
+/** Where `revealTextRange` and `navigateHeading` put their target. */
+export interface RevealOptions {
+  /** `'nearest'` scrolls the least that shows the target. `'start'` puts the top of the target's first line at the top of the visible area that `setViewport` describes, plus `margin`, and scrolls to the end of the document when it cannot scroll that far. Defaults to `'nearest'`. */
+  align?: 'nearest' | 'start'
+  /** CSS pixels, not negative, between the top of the visible area and the target with `align: 'start'`. Defaults to 0. */
+  margin?: number
+}
 /** The editor's viewport, as `viewport()` reports it. */
 export interface ViewportSnapshot {
   /** The visible area, less the insets. */

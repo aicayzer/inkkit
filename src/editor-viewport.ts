@@ -26,6 +26,9 @@ interface ViewportRuntime {
   element(): HTMLTextAreaElement
 }
 
+const endsScroll = (element: HTMLElement) =>
+  element.scrollHeight > element.clientHeight
+
 export class EditorViewport {
   private viewportContainer?: HTMLElement
   private viewportInsets: ViewportInsets = {
@@ -194,7 +197,8 @@ export class EditorViewport {
     )
   }
 
-  revealRects(rects: readonly TextRect[]): void {
+  /** With `start`, the first line's top goes to the viewport's top plus the margin, and only as far as the document can scroll. */
+  revealRects(rects: readonly TextRect[], start?: { margin: number }): void {
     if (!rects.length) return
     const viewport = this.snapshot().rect
     const leading = rects[0]!
@@ -222,8 +226,11 @@ export class EditorViewport {
         ? envelope.right
         : Math.min(leading.right, leading.left + viewport.width),
     }
-    const vertical =
-      viewport.height <= 0
+    const vertical = start
+      ? viewport.height <= 0
+        ? 0
+        : leading.top - viewport.top - start.margin
+      : viewport.height <= 0
         ? 0
         : rect.top < viewport.top
           ? rect.top - viewport.top
@@ -250,13 +257,16 @@ export class EditorViewport {
         this.runtime.element(),
         vertical,
         horizontal,
-        {
-          top: (Number.parseFloat(style.paddingTop) || 0) + halfCaret,
-          bottom: (Number.parseFloat(style.paddingBottom) || 0) + halfCaret,
-        },
+        start
+          ? undefined
+          : {
+              top: (Number.parseFloat(style.paddingTop) || 0) + halfCaret,
+              bottom: (Number.parseFloat(style.paddingBottom) || 0) + halfCaret,
+            },
       )
       remainingTop = remaining.vertical
       remainingLeft = remaining.horizontal
+      if (start && endsScroll(this.runtime.element())) remainingTop = 0
     }
     let container: HTMLElement | null = this.container
     const document = this.runtime.root().ownerDocument
@@ -267,6 +277,8 @@ export class EditorViewport {
     ) {
       ;({ vertical: remainingTop, horizontal: remainingLeft } =
         scrollWholePixels(container, remainingTop, remainingLeft))
+      // A document that scrolls inside this element ends here; the page around it stays put.
+      if (start && endsScroll(container)) remainingTop = 0
       container = container.parentElement
     }
     if (remainingTop || remainingLeft)
@@ -276,7 +288,7 @@ export class EditorViewport {
       )
   }
 
-  revealLiteralSelection(): void {
+  revealLiteralSelection(start?: { margin: number }): void {
     this.revealRects(
       literalRangesRects(this.runtime.element(), [
         {
@@ -284,6 +296,15 @@ export class EditorViewport {
           to: this.runtime.element().selectionEnd,
         },
       ])[0]!,
+      start,
+    )
+  }
+
+  /** Places the caret's line at the start of the viewport. */
+  revealCaretStart(position: number, start: { margin: number }): void {
+    this.revealRects(
+      [textRect(this.runtime.view().coordsAtPos(position))],
+      start,
     )
   }
 }
