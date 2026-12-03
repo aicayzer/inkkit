@@ -97,6 +97,7 @@ import { callouts, remarkCalloutsPlugin } from './callouts'
 import { inlineHighlight } from './inline-highlight'
 import { htmlMarks, htmlMarkTypes } from './inline-html-marks'
 import { smartPunctuation } from './smart-punctuation'
+import { nestedMarks } from './mark-nesting'
 import { comments, remarkCommentsPlugin } from './comments'
 import { hiddenCommentEditing } from './hidden-comments'
 import {
@@ -1199,6 +1200,7 @@ export function createDialect(
     tables,
     literalBlock,
     checkedParser,
+    nestedMarks,
     imageWriter,
   ].flat()
 }
