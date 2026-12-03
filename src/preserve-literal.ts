@@ -57,6 +57,7 @@ export function retainLiteral(
       reached.join('\n') +
         (end ? (endings[authored.length - end - 1] ?? '\n') : ''),
     )
+  // Removed lines at the end leave no line ending after the last one kept.
   else if (!end && start) lines[start - 1] = authored[start - 1]!
   for (let index = authored.length - end; index < authored.length; index++)
     lines.push(authored[index]! + (endings[index] ?? ''))

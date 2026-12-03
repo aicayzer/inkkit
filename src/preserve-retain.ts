@@ -96,6 +96,7 @@ export function retainSource(
     !numbered.has(before) &&
     before.position?.start.offset != null
   ) {
+    // An ordered list can start from another number, such as the part after a split; its items keep their source, and those in sequence stay in sequence from the new start.
     const own = { ...before, start: after.start }
     numbered.add(own)
     const text = retainSource(
@@ -316,6 +317,7 @@ export function retainSource(
         ? retained.slice(0, from) + retained.slice(to)
         : retained
     }
+    // An emptied first line is kept as the `<br />` line it reads back as.
     const from = first.position!.start.offset! - start
     const to = first.position!.end.offset! - start
     return retained.startsWith(
@@ -389,9 +391,9 @@ export function retainSource(
     before.children.forEach((child, index) => {
       const incoming = after.children![index]!
       const carried = moves?.get(index)
+      // A child the move carried here keeps its own source when it reads as the same child.
       const movedIndex = !reorderable
-        ? // A child the move carried here keeps its own source when it reads
-          carried !== undefined &&
+        ? carried !== undefined &&
           before.children![carried] !== undefined &&
           same(before.children![carried]!, incoming)
           ? carried

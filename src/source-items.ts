@@ -51,6 +51,7 @@ export class ListItemIndex {
       return listItemsOf(this.parse(text), bom)
     }
     const common = commonPrefix(this.text, text)
+    // The start of the first line that differs from the last parse.
     const changed = common === 0 ? 0 : text.lastIndexOf('\n', common - 1) + 1
     // A block followed by a blank line is a safe parse start; one that a following line could continue is not.
     const settled = (block: Block) => {
@@ -75,11 +76,13 @@ export class ListItemIndex {
     const kept = this.blocks.slice(0, keep)
     const start = keep > 0 ? kept[keep - 1]!.end + 1 : 0
     const items = new Set<number>()
+    // Only what the caller asked about, so the answer is the same after any earlier call.
     const add = (block: Block) => {
       if (block.start <= lineEnd)
         for (const item of block.items) if (item <= lineEnd) items.add(item)
     }
     for (const block of kept) add(block)
+    // The kept blocks reach past the line, so the caret's block is among them.
     if (kept.at(-1) && kept.at(-1)!.end >= lineEnd) {
       this.text = text
       this.blocks = kept

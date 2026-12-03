@@ -1,5 +1,4 @@
-/** Functions read the surface's text (` */
-/** ` line endings) and selection and return one replacement; the surface restores the document's own line endings. */
+/** Functions read the surface's text (with `\n` line endings) and selection and return one replacement; the surface restores the document's own line endings. */
 
 export interface SourceChange {
   from: number

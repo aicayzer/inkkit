@@ -155,8 +155,7 @@ export function editedPlainSource(previous: string, value: string): string {
   )
 }
 
-/** Offsets are of the ` */
-/** ` form the surface shows; each change lands where it falls, so untouched line endings, including mixed ones, stay. New endings take the document's first. */
+/** Offsets are of the `\n` form the surface shows; each change lands where it falls, so untouched line endings, including mixed ones, stay. New endings take the document's first. */
 export function changedSource(
   previous: string,
   changes: readonly SourceChange[],

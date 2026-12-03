@@ -39,6 +39,7 @@ export class RegionEdits {
       !count ||
       this.loaded.baseline.childCount !== this.loaded.blocks.length ||
       !doc.sameMarkup(this.loaded.baseline) ||
+      // `readAlone` would refuse this after pairing; checking first skips it.
       this.loaded.definitionSources === undefined
     )
       return undefined

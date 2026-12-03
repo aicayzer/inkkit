@@ -28,8 +28,10 @@ export function signature(node: SourceNode): string {
           ?.inkkitLinkForm,
       }
     if (['position', 'data', 'marker'].includes(key)) return undefined
+    // Every spelling of a line break reads back as the same break.
     if (key === 'value' && holder.type === 'html' && lineBreakHTML(value))
       return '<br />'
+    // A row read as ending in empty cells is the row written without them.
     if (key === 'children' && holder.type === 'tableRow') {
       let end = (value as SourceNode[]).length
       while (end > 0 && !(value as SourceNode[])[end - 1]!.children?.length)
@@ -50,6 +52,7 @@ export const formatting = new Set([
 
 const linkTypes = new Set(['link', 'linkReference'])
 
+// Formatting around a whole link and a link around whole formatting read the same, so both are compared with the formatting outside.
 function ordered(node: SourceNode): SourceNode {
   let current = node
   const inner = current.children?.[0]
@@ -231,6 +234,7 @@ export function semanticSignature(doc: ProseNode): string {
       } = value.attrs as Record<string, unknown>
       value = { ...value, attrs }
     }
+    // Whether a block comment sits on one line or three is its spelling.
     if (value.type === 'comment_block' && value.attrs) {
       const { block: _block, ...attrs } = value.attrs as Record<string, unknown>
       value = { ...value, attrs }

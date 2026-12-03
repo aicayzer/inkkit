@@ -56,6 +56,7 @@ function textValue(text: string, wikiLinks: boolean): PropertyValue {
   return { kind: 'text', text }
 }
 
+// Deep or cyclic aliases show as their source rather than being followed.
 const deepest = 8
 
 // Aliases can multiply: a few hundred bytes of chained aliases expand to millions of values, so past this many the block shows as source.

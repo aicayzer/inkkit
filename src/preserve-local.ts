@@ -151,6 +151,7 @@ export class LocalEdits {
     )
   }
 
+  // Validates a changed block alone when nothing outside it can change what it means, so a keystroke does not serialize and reparse the document.
   private localBlock(index: number, node: ProseNode): string | undefined {
     const before = this.loaded.baseline.child(index)
     const block = this.loaded.blocks[index]!
@@ -184,6 +185,7 @@ export class LocalEdits {
     const form = this.loaded.formOf(node)
     if (form !== block.form && this.loaded.originalForms.has(form))
       return undefined
+    // Code is literal, so only its fence decides where it ends.
     const canonical = code
       ? (() => {
           const tree = parseTree(this.ctx, form)

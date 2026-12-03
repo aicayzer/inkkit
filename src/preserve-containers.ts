@@ -262,6 +262,7 @@ export function retainParts(
       : original
   })
   const ownLevel = new Set(before)
+  // Items no child continues, which an edit can have moved into one: an item sunk below its sibling, or a sibling an item took along as its sublist.
   const strays = [...items.values()]
     .flat()
     .sort(

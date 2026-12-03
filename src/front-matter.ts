@@ -212,6 +212,7 @@ class FrontMatterView implements NodeView {
   update(node: ProseNode, decorations: readonly Decoration[]): boolean {
     if (node.type !== this.node.type) return false
     const shown = FrontMatterView.state(decorations)
+    // A block that starts or stops being front matter is drawn afresh.
     if (Boolean(shown) !== Boolean(this.panel)) return false
     this.node = node
     if (shown) this.apply(shown)
@@ -480,6 +481,7 @@ export function frontMatter(runtime: FrontMatterRuntime) {
         request()
         return {
           update(updated, previous) {
+            // A new display preference makes a new plugin state, which is a new need too.
             if (
               frontMatterKey.getState(previous) !==
               frontMatterKey.getState(updated.state)
@@ -495,6 +497,7 @@ export function frontMatter(runtime: FrontMatterRuntime) {
       props: {
         handleDOMEvents: {
           compositionend() {
+            // After ProseMirror has ended the composition, the card the composition held back.
             setTimeout(redraw)
             return false
           },

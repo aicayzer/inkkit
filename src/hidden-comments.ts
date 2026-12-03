@@ -46,6 +46,7 @@ function deletion(event: KeyboardEvent): [Direction, Unit] | undefined {
     return [dir, 'character']
   }
   if (!dir) return undefined
+  // Shift-Delete cuts outside macOS.
   if (dir > 0 && event.shiftKey && !alt && !ctrl && !meta) return undefined
   return [dir, ctrl && !alt && !meta ? 'word' : 'character']
 }
@@ -168,6 +169,7 @@ function boundary($edge: ResolvedPos, dir: Direction): Boundary | undefined {
   return undefined
 }
 
+// Joins across hidden comment blocks as though they were absent, then puts them back, in order, after the block that holds the caret.
 function joinAcross(
   state: EditorState,
   edge: number,
@@ -263,6 +265,7 @@ function deleteAtEdge(
   }
   const atEdge = TextSelection.create(state.doc, edge)
   if (!native) {
+    // The editor's own handlers for a key at a textblock edge run next.
     if (caret !== edge) view.dispatch(state.tr.setSelection(atEdge))
     return false
   }
@@ -301,6 +304,7 @@ function deleteBeside(
     return false
   const $caret = selection.$head
   if (commentDepth($caret)) return true
+  // Only a note with no visible textblock leaves the caret in a hidden comment.
   if (!$caret.parent.isTextblock) return false
   const inBlock =
     target &&
@@ -453,7 +457,7 @@ function commentCount(doc: ProseNode): number {
   return count
 }
 
-/** Exempt: a deliberate selection delete or replace, undo, redo and source replacement. */
+/** Refuses a written edit made from a caret that removes a hidden comment, whatever produced it, as the person cannot see what it removes. Exempt: a deliberate selection delete or replace, undo, redo and source replacement. */
 export function assertHiddenCommentsKept(
   state: EditorState,
   tr: Transaction,
@@ -524,6 +528,7 @@ function restoreComposedOver(
     else if (missing > 0) {
       missing--
       removed.push([
+        // A comment after the caret stays after the composed text.
         pos >= before.selection.head
           ? mapping.map(pos + node.nodeSize, 1)
           : mapping.map(pos, -1),

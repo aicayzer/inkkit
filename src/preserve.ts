@@ -124,6 +124,7 @@ export class Preservation {
         local = this.regions(doc)
       } catch (error) {
         if (!isPreservationRefusal(error)) throw error
+        // The whole-document path decides, and refuses if it fails too.
         local = undefined
       }
     tracePreservation(this.ctx, {

@@ -15,7 +15,7 @@ export function delimiterRowEnd(text: string, headerEnd: number): number {
   return ending.exec(text)?.index ?? text.length
 }
 
-// Items with different ones start a new list.
+// The bullet, or the delimiter after the number, decides which list an item belongs to: items with different ones start a new list.
 export function markerAt(
   text: string,
   at: number,

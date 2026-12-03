@@ -112,6 +112,7 @@ function containsUnsupportedLinked(node: Nodes, source: string): boolean {
     end = node.position?.end.offset
   if (start == null || end == null || node.type === 'definition') return false
   const supported: { from: number; to: number }[] = []
+  // Code and comments are blanked before brackets are found, so a `]]` in them closes nothing.
   const text = source.slice(start, end).split('')
   const visit = (child: Nodes) => {
     if (

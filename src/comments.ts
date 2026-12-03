@@ -104,6 +104,7 @@ const inlineComment: Tokenizer = function (effects, ok, nok) {
   }
 }
 
+// A flow construct owns blank lines and Markdown-looking text inside a block comment.
 const blockComment: Tokenizer = function (effects, ok, nok) {
   const data = commentData(effects)
   return start
@@ -205,6 +206,7 @@ const from: FromExtension = {
   },
 }
 
+// A block comment is written on three lines unless it was alone on one line, and then only while it holds no line ending. An inline comment is written on three when it was marked so.
 const onThreeLines = (isBlock: boolean, block: unknown, value: string) =>
   isBlock ? block !== false || /[\r\n]/.test(value) : Boolean(block)
 
@@ -355,6 +357,7 @@ function remarkComments(this: Processor) {
         return {
           ...node.children[0],
           type: 'inkkitCommentBlock',
+          // The line it was written on stays one line.
           block: false,
           position: node.position,
         }
@@ -380,6 +383,7 @@ function commentNode(inline: boolean) {
     marks: '',
     code: true,
     defining: true,
+    // A block comment must permit typing after it without entering its source.
     createGapCursor: !inline,
     attrs: { syntax: { default: 'html' }, block: { default: !inline } },
     // A comment element in inserted HTML imports as its text, not as a comment, which starts hidden.
@@ -501,6 +505,7 @@ export function isComment(node: ProseNode): boolean {
   )
 }
 
+// Authored reference metadata can retain comments after their visible nodes are removed.
 export function commentProvenance(value: unknown): boolean {
   if (typeof value !== 'string') return false
   const visit = (value: unknown): boolean => {
@@ -535,6 +540,7 @@ export function shareableFragment(content: Fragment): Fragment {
     literalCommentSpans(label).length > 0
   content.forEach((node) => {
     if (isComment(node)) return
+    // Shared output treats a standalone image as the paragraph its Markdown holds.
     if (isImageBlock(node)) {
       const { paragraph, image } = node.type.schema.nodes
       filtered.push(paragraph!.create(null, image!.create(node.attrs)))

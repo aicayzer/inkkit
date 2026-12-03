@@ -13,7 +13,7 @@ export interface SourceNode {
   [key: string]: unknown
 }
 
-/** A parent is known by its type and where it starts in the source, since a list starts where its first item does. */
+/** By parent, the original index of each moved child, by its current index. A parent is known by its type and where it starts in the source, since a list starts where its first item does. */
 export type Reorder = Map<string, Map<number, number>>
 
 export interface Neighbour {

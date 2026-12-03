@@ -185,6 +185,7 @@ function splitFormattedHeader(
         },
       }
     }
+    // Text that starts at the line ending, after a code span, holds the ending.
     if (
       from > lineEnd ||
       (from === lineEnd &&
@@ -200,6 +201,7 @@ function splitFormattedHeader(
       if (text || child.type !== 'text') nodes.push(child as PhrasingContent)
       continue
     }
+    // The node that holds the line ending is text, written as it reads up to the ending.
     if (child.type !== 'text') return undefined
     const ending = /\r?\n/.exec(child.value)
     if (
@@ -434,6 +436,7 @@ function remarkCallouts(this: Processor) {
               position: node.position,
             }
           }
+          // A bounded header occupies one unformatted line; other variants stay source.
           if (
             !match ||
             decodedHeader == null ||
@@ -558,6 +561,7 @@ const calloutSchema = $node('inkkit_callout', (ctx) => ({
   group: 'block',
   content: 'block+',
   defining: true,
+  // A folded body has no visible text caret, including at the document end.
   createGapCursor: true,
   attrs: {
     kind: { default: 'NOTE' },
@@ -578,6 +582,7 @@ const calloutSchema = $node('inkkit_callout', (ctx) => ({
         ).toUpperCase()
         const marker = dom.getAttribute('data-inkkit-marker') ?? `[!${kind}]`
         const authoredFold = dom.getAttribute('data-inkkit-fold') ?? ''
+        // Inserted content starts expanded, so a folded body is not hidden.
         const fold = authoredFold === '-' ? '+' : authoredFold
         const visibleTitle = singleLine(
           dom.querySelector('.inkkit-callout-title')?.textContent ?? '',
@@ -600,6 +605,7 @@ const calloutSchema = $node('inkkit_callout', (ctx) => ({
             ? undefined
             : singleLine(read.shown).trim() || kindName(kind)
         }
+        // A title read from the visible text is written with its punctuation escaped, so it reads back as the same plain text. The authored title is kept only when it shows as that text.
         const titleSource =
           authoredTitle != null &&
           !/[\r\n]/.test(authoredTitle) &&

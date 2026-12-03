@@ -712,7 +712,7 @@
   pointer-events: none;
 }
 
-/* The surface needs its own rule: the descendant selector does not reach it, and WebKit paints that as full-width bars (unverified). */
+/* The surface needs its own rule, as the descendant selector does not match the element itself; without it WebKit paints the native selection as full-width bars. */
 .inkkit-root .ProseMirror.inkkit-painted-selection::selection,
 .inkkit-root .ProseMirror.inkkit-painted-selection ::selection {
   background: transparent;
@@ -842,7 +842,7 @@
   );
 }
 
-/* Generated content adds no text, caret position or copy. WebKit paints the whole box of an inline element in the mask's color (unverified), hence the sized inline-block; no-wrap holds the character it sits before. */
+/* Generated content adds no text, caret position or copy. The icon is a sized inline-block, as width and height do not apply to an inline box (CSS 2.1 section 10.2); no-wrap holds the character it sits before. */
 .inkkit-root .inkkit-wiki-link-lead {
   white-space: nowrap;
 }

@@ -61,6 +61,7 @@ function build(schema: Schema, tree: MarkdownNode): ProseNode | undefined {
   try {
     return new CheckedParserState(schema).next(tree).toDoc()
   } catch {
+    // Also an unmatched node type (`parserMatchError`) or a document that cannot be built.
     return undefined
   }
 }

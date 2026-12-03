@@ -17,7 +17,7 @@ export const autoHighlightLimit = 500
 // highlight.js is quadratic in the text for some input (one long word in ini or TypeScript, plain-word lines in C), and no line or token limit bounds it, so a longer block stays plain.
 export const highlightLimit = 5_000
 
-// Bounds a load or edit that reaches many blocks; unreached blocks stay plain until edited. Measurements are in docs/maintainers/performance.md.
+// Bounds the milliseconds one load or edit spends on many blocks; blocks it has not reached stay plain until edited.
 export const highlightBudget = 200
 
 function blockDecorations(

@@ -203,6 +203,7 @@ export const imageBlockSchema = $nodeSchema(imageBlockName, () => ({
   },
 }))
 
+// An edit can leave a paragraph holding only an image, which reading its Markdown again would give as an image block. The caret keeps its side of the image.
 const normalise = $prose(
   () =>
     new Plugin({
@@ -353,6 +354,7 @@ const interaction = $prose(
           view.dispatch(tr.insertText(text).scrollIntoView())
           return true
         },
+        // A click beside an image card, not on it, puts the caret after the image.
         handleClickOn(view, _pos, node, nodePos, event, direct) {
           if (
             !direct ||

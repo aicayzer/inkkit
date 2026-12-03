@@ -17,7 +17,11 @@ import {
   smartQuotePair,
 } from './smart-punctuation'
 
-/** Typing an opener also inserts its closer in the same history step, only when the opener is the character typed: a curly quote that smart punctuation made pairs, a closing curly quote does not. */
+/**
+ * Typing an opener also inserts its closer in the same history step, only when the opener is the character typed: a curly quote that smart punctuation made pairs, a closing curly quote does not.
+ * A closer typed straight before an inserted closer steps over it by typing over it, so a rule such as `[[name]]` still sees the character.
+ * A pair stays valid only while every edit is the person's own keyboard or input-method editing strictly between its opener and closer; anything else forgets it, and a closer the person typed or loaded is never stepped over.
+ */
 export const pairBracketsCtx = $ctx<() => boolean, 'inkkitPairBrackets'>(
   () => false,
   'inkkitPairBrackets',
@@ -342,6 +346,7 @@ export const pairing = [
             input.doc === view.state.doc
           )
             return false
+          // One character is typing. More is a paste or a host call.
           if (Array.from(text).length !== 1) return false
           if (!view.composing) {
             const doc = view.state.doc

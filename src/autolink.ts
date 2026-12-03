@@ -104,6 +104,7 @@ function read(
 
 // The escaped probe can itself become formatting, or an address can swallow its escapes; read literal characters with GFM's address grammar.
 function literalFormattingLinks(text: string): Found | undefined {
+  // Angle delimiters have their own completion and literal-paste rules.
   if (!/[*_~`\\]/.test(text) || /[<>]/.test(text)) return undefined
   const tree = fromMarkdown(`x ${text}`, {
     extensions: [
@@ -147,6 +148,7 @@ function literalFormattingLinks(text: string): Found | undefined {
 
 // Typed text is written escaped, which decides whether GFM reads an address, so read it as written: `[a](http://x.com` is plain text unescaped but a link escaped.
 function literals(ctx: Ctx, texts: string[]): Array<Found | undefined> {
+  // GFM reads an address only after `www.`, `http://` or `https://`, or around `@`, so other text needs no reading.
   const possible = texts.map((text) => /www\.|https?:\/\/|@/i.test(text))
   const candidates = texts.filter((_, index) => possible[index])
   const found = read(
@@ -220,6 +222,7 @@ function completedAngle(
       !char ||
       char.marks.some((mark) => mark.type.spec.code) ||
       (char.link && char.form !== 'literal') ||
+      // Wrapping an existing formatted URL can insert `<` outside its marks.
       (char.text !== '<' && !sameMarks(char.marks, closing.marks)) ||
       /[\s>]/.test(char.text)
     )
@@ -286,6 +289,7 @@ function wantedLinks(
   unchanged: (start: number, end: number) => boolean = () => false,
 ): Map<number, Wanted | null> {
   const wanted = new Map<number, Wanted | null>()
+  // An address in angle brackets keeps them while it is still one. Text after a space in it, or all of it once it is no longer one, is read as bare text below.
   const released = new Set<number>()
   for (let index = 0; index < chars.length;) {
     const link = chars[index]?.form === 'angle' ? chars[index]!.link : undefined
@@ -300,6 +304,7 @@ function wantedLinks(
         .slice(index, end)
         .map((char) => char!.text)
         .join('')
+      // Text typed onto the end of an address that ends the address, such as a full stop, stays outside it.
       let address = /^\S*/.exec(text)![0]
       while (address && !angleHref(address)) address = address.slice(0, -1)
       const href = angleHref(address)
@@ -341,6 +346,7 @@ function wantedLinks(
   for (let index = 0; index < chars.length;) {
     const char = chars[index]
     if (!free(index) || /\s/.test(char!.text)) {
+      // A space never belongs to an address that follows its text.
       if (free(index) && index >= from - 1 && index <= to && char!.link)
         wanted.set(index, null)
       index++
@@ -462,6 +468,7 @@ function linked(tr: Transaction, blocks: Block[]): Transaction {
 
 function readsBack(ctx: Ctx, tr: Transaction, pos: number): boolean {
   const block = tr.doc.nodeAt(pos)!
+  // References elsewhere in the same block need their definitions to reopen.
   const references = new Set<string>()
   block.descendants((node) => {
     for (const mark of node.marks)
@@ -604,6 +611,7 @@ export const autolinkLiterals = $prose(
     new Plugin({
       key: new PluginKey('autolinkLiterals'),
       appendTransaction(transactions, oldState, newState) {
+        // A bare address is a link only in Markdown.
         if (!formatInput(ctx).markdownInput()) return null
         // Undo and Redo restore a held document whose text may come from references the editor does not hold, so only later changes are read.
         let restored = transactions.length - 1
@@ -623,7 +631,7 @@ export const autolinkLiterals = $prose(
           if (completedAngle(base, characters(block, pos + 1), from, to)) {
             completed = true
             edited = editedBlocks(before, base.doc)
-            // Consuming `>` can make the diff look like only `<` was deleted.
+            // Consuming `>` can make the diff look like only `<` was deleted. The suffix at the completion caret still needs recomputing.
             const mapping = base.mapping.slice(start)
             edited[0]!.from = Math.min(edited[0]!.from, mapping.map(from, -1))
             edited[0]!.to = Math.max(edited[0]!.to, mapping.map(to, 1))
@@ -644,6 +652,7 @@ export const autolinkLiterals = $prose(
             chars,
             index(from),
             index(to),
+            // Completing an angle link takes its delimiters out of the text beside it, so that text is read again.
             completed ? undefined : unchangedRun(block, chars),
           )
           if (differs(chars, wanted)) blocks.push({ pos, chars, wanted })
@@ -654,7 +663,7 @@ export const autolinkLiterals = $prose(
         const finish = (tr: Transaction) => {
           if (stored) tr.setStoredMarks(stored)
           if (!tr.steps.length) return null
-          // A document change clears the state that lets Backspace undo an input rule.
+          // A document change clears the state that lets Backspace undo an input rule; only marks changed here, so the rule stays undoable.
           for (const plugin of newState.plugins)
             if ((plugin.spec as { isInputRules?: boolean }).isInputRules)
               for (const transaction of transactions) {
@@ -673,6 +682,7 @@ export const autolinkLiterals = $prose(
         let tr = attempt(blocks)
         const failed = edited.filter((block) => !readsBack(ctx, tr, block.pos))
         if (!failed.length) return finish(tr)
+        // Where the address cannot be written to read back as a link, its text stays plain.
         for (const block of blocks)
           if (failed.some(({ pos }) => pos === block.pos))
             for (const [at, want] of block.wanted)

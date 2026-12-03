@@ -9,7 +9,7 @@ const refusedSchemes = new Set(['javascript', 'data', 'vbscript', 'file'])
 
 const noSchemes: ReadonlySet<string> = new Set()
 
-/** Relative paths, queries and fragments pass; scheme case and surrounding whitespace are ignored, as in a browser. `extra` holds the lower-case schemes one editor's host added. */
+/** Relative paths, queries and fragments pass; scheme case and surrounding whitespace are ignored, as in a browser. Any other control character makes the address unsafe, as a browser may skip it while reading the scheme, which is the text before the first `:` ahead of any `/`, `?`, `#` or `\`, so an unknown or malformed scheme is refused. `extra` holds the lower-case schemes one editor's host added. */
 export function isSafeLinkTarget(
   value: string,
   extra: ReadonlySet<string> = noSchemes,

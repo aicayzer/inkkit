@@ -1,6 +1,7 @@
 export const diagramRefusal =
   'HTML, styles, actions, resources and diagram configuration are disabled. The source is retained.'
 
+// Annotation syntax in the positions the pinned grammars read it: class annotations on their own line, before a class name or after `class Name`, and the state diagram fork, join and choice markers after `state Name`.
 const annotationName = String.raw`\w(?:[\w -]*\w)?`
 const classAnnotation = new RegExp(
   String.raw`(?<=^[ \t]*(?:class[ \t]+[^\s<>"]+(?:\["[^"\n<>]*"\])?[ \t]+)?)<<(${annotationName})>>(?=[ \t{]|$)`,
@@ -10,6 +11,7 @@ const stateAnnotation =
   /(?<=^[ \t]*state[ \t]+[^\s<>"]+[ \t]+)<<(fork|join|choice)>>(?=[ \t]*$)/gim
 export const stateBrackets = /^[ \t]*state[ \t].*\[\[(fork|join|choice)\]\]/gim
 
+// Separates the annotations the renderer may read from the rest of the source, which must pass the HTML check. Whether each became an annotation is checked in the parse result.
 interface Annotations {
   names: string[]
   rest: string
@@ -49,7 +51,7 @@ export function validateDiagram(source: string): Annotations {
       'This diagram type is not supported. The source is retained.',
     )
   const found = annotations(source)
-  // Resource and configuration syntax is refused anywhere in the source, labels included. The `---` check reads only its own line's indent: `^\s*---` refuses the same sources but rescans every following blank line from each line start.
+  // Resource and configuration syntax is refused anywhere in the source, labels included. Statements are checked separately, in the renderer's parse result. The `---` check reads only its own line's indent: `^\s*---` refuses the same sources but rescans every following blank line from each line start.
   if (
     /%%\{|^[^\S\n\r\u2028\u2029]*---|<\s*[a-z!/?]|&(?:#\w+|[a-z]+);|@\{|\$\$|(?:https?|data|file|javascript|vbscript|blob):|\/\/|url\s*\(|image-set\s*\(|cross-fade\s*\(|@import|\\/im.test(
       found.rest,

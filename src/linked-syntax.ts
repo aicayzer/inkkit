@@ -258,7 +258,9 @@ function linkedTokenizer(embed: boolean): Tokenizer {
           run.last = offset
           if ((offset - run.start) % 2) return nok(code)
         } else {
+          // A new run, including one after an escaped `[`, which is not a bracket here.
           bracketRuns.set(context.parser, { start: offset, last: offset })
+          // After `!` the brackets are an embed's.
           if (context.previous === 33) return nok(code)
         }
       }
@@ -280,6 +282,7 @@ function linkedTokenizer(embed: boolean): Tokenizer {
       return code === 93 ? closing : body
     }
     function bracket(code: Code): State | undefined {
+      // In a wiki link a lone `[` is part of the name; a second one opens a later link instead.
       if (code === 91) return nok(code)
       return body(code)
     }
@@ -289,6 +292,7 @@ function linkedTokenizer(embed: boolean): Tokenizer {
       return body
     }
     function closing(code: Code): State | undefined {
+      // In a wiki link a lone `]` closes nothing.
       if (code !== 93) return embed ? nok(code) : body(code)
       consume(code)
       if (!parseLinkedSyntax(raw) && !parseLinkedSyntax(raw, true))

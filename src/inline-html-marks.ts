@@ -61,6 +61,7 @@ const phrasingParents = new Set([
 const opening = /^<(u|sup|sub)>$/
 const closing = /^<\/(u|sup|sub)>$/
 
+// The mark needs text that is not whitespace, or a node such as an image, to cover once spaces move out of it.
 function holdsContent(nodes: readonly PhrasingContent[]): boolean {
   return nodes.some((node) =>
     node.type === 'text' || node.type === 'inlineCode'
@@ -188,6 +189,7 @@ const remarkHTMLMarksPlugin = $remark('inkkitHTMLMarks', () => remarkHTMLMarks)
 function markSchema(type: HTMLMarkType, name: string) {
   const tag = tagOf[type]
   return $markSchema(name, () => ({
+    // Outside the other marks, which read the same either way round.
     priority: 40,
     ...(type === 'underline' ? {} : { excludes: 'superscript subscript' }),
     parseDOM: [
@@ -264,6 +266,7 @@ function tagInputRule(type: HTMLMarkType, schema: typeof underlineSchema) {
       }
       walk(tree)
       if (!valid) return null
+      // The document holds the typed text up to the final `>`, which the rule takes in place of inserting it.
       const textStart = start + tag.length + 2
       const textEnd = textStart + match[1]!.length
       return state.tr

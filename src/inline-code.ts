@@ -42,9 +42,11 @@ export const storedInlineCode = $prose((ctx) => {
       apply(tr, value, old) {
         const id: unknown = tr.getMeta('composition')
         if (id === undefined) {
+          // Any edit, caret move or change of marks ends the hold, after the appended transaction below has had its look at the edit.
           const changed = tr.docChanged || tr.selectionSet || tr.storedMarksSet
           return changed ? null : value
         }
+        // The first transaction of a composition starts the hold, and the later ones follow the text it composes.
         const marks = old.storedMarks
         const start =
           value?.id === id

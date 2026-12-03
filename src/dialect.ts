@@ -129,7 +129,7 @@ import { gfmTaskListItem } from 'micromark-extension-gfm-task-list-item'
 import type { Processor } from 'unified'
 
 const endsInPunctuation = /[.,;:!?*_~]$/
-// GFM reads an address after a space or any punctuation but `/`.
+// Wider than micromark-extension-gfm-autolink-literal 2.1.0: it reads `http://` after any non-letter and `www.` only after whitespace or `( * _ [ ] ~`.
 const beforeURL = /(^|[\s\p{P}\p{S}])$/u
 const trailing = /^["'.,;:!?)\]]*$/
 
@@ -296,6 +296,7 @@ function shareFormatting(children: PhrasingContent[]): void {
     } as PhrasingContent
     const from = before ? index - 1 : index
     children.splice(from, 1 + Number(before) + Number(after), merged)
+    // The merged formatting can meet another link that shares it.
     index = from - 1
   }
 }
@@ -310,6 +311,7 @@ function settleFormatting(current: Parents): void {
     if (!(child as { isMark?: boolean }).isMark || !('children' in child))
       return [child]
     const inner = child.children as PhrasingContent[]
+    // Empty text keeps Milkdown from moving the spaces beside it.
     const edge = (at: number, step: 1 | -1) => {
       let found = inner[at]
       while (found?.type === 'text' && found.value === '')
@@ -341,6 +343,7 @@ function settleFormatting(current: Parents): void {
 const root: (typeof defaultHandlers)['root'] = (node, parent, state, info) => {
   bareLinks = new WeakSet()
   settleFormatting(node)
+  // Moving spaces out can leave empty text and empty formatting, written as bare delimiters that join their neighbours.
   const empty = (child: PhrasingContent): boolean =>
     (child.type === 'text' && child.value === '') ||
     (wrappers.has(child.type) &&
@@ -396,6 +399,7 @@ function keepFormattingClosed(current: Parents, block: boolean): void {
     if (chain.length && inner.type === 'link' && formOf(inner)) {
       const link = inner
       if (!bareLinks.has(link)) {
+        // Beyond the block is a line end; other nodes end in punctuation.
         const outside = block ? ' ' : '.'
         const previous = children[index - 1]
         const next = children[index + 1]
@@ -622,7 +626,7 @@ const preservingSoftBreaks = $remark(
   },
 )
 
-// The preset's heading ID plugin adds a second transaction per heading edit, which would count as two revisions.
+// Dropped from the preset: inline links (references keep their authored form), HTML, the break plugins replaced below, InkKit's own code-block rule for typed fences, and the heading ID plugin, whose second transaction per heading edit would count as two revisions (preset-commonmark 7.22.3).
 const commonmarkWithLiteralReferences = commonmark.filter(
   (plugin) =>
     !remarkInlineLinkPlugin.includes(plugin) &&
@@ -651,7 +655,7 @@ const inlineSource = htmlSchema.extendSchema((previous) => (ctx) => {
   }
 })
 
-// The preset's plugin also reset break attributes, turning a soft break into a hard one.
+// The preset's plugin reads positions from the first step against the final document and resets break attributes, turning a soft break into a hard one (preset-commonmark 7.22.3).
 const breaksWithoutMarks = $prose(
   (ctx) =>
     new Plugin({
@@ -772,6 +776,7 @@ const imageWriter: MilkdownPlugin = (ctx) => async () => {
   await ctx.wait(SerializerReady)
   const schema = ctx.get(schemaCtx)
   setImageWriter(schema, (node) => {
+    // Reference raw is the image token; enclosing marks belong to the document.
     node = node.mark([])
     const block = node.isBlock
       ? node
@@ -789,6 +794,7 @@ const preserveSpacerParagraphs = paragraphSchema.extendSchema(
     return {
       ...schema,
       attrs: { ...schema.attrs, align: { default: null } },
+      // The preset's rule reads no attributes, so pasted alignment never reaches Markdown (preset-commonmark 7.22.3).
       parseDOM: [{ tag: 'p' }],
       toDOM: (node) => {
         const [tag, attrs, hole] = schema.toDOM!(node) as [
@@ -845,6 +851,7 @@ const headingsWithBreaks = headingSchema.extendSchema((base) => (ctx) => {
     parseMarkdown: {
       ...schema.parseMarkdown,
       runner(state, node, type) {
+        // ATX headings occupy one source line; setext headings include an underline.
         const position = node.position
         state.openNode(type, {
           level: node.depth,
@@ -1044,11 +1051,13 @@ const listItems = extendListItemSchemaForTask.extendSchema(
         runner(state, node) {
           const [first, second] = [node.firstChild, node.maybeChild(1)]
           if (
+            // A task item's checkbox is written on its first line.
             node.attrs.checked == null &&
             first?.type.name === 'paragraph' &&
             first.content.size === 0 &&
             second &&
             second.type.name !== 'paragraph' &&
+            // An image block reads back as a paragraph in that position.
             second.type.name !== imageBlockName
           )
             node = node.copy(node.content.cut(first.nodeSize))

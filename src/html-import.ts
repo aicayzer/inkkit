@@ -56,6 +56,7 @@ function standardTree(markdown: string): Root {
 }
 
 function safeAddresses(markdown: string): boolean {
+  // A scheme needs a colon, written as itself or as a character reference.
   if (!/[:&]/.test(markdown)) return true
   const visit = (node: Nodes): boolean => {
     if (
@@ -148,6 +149,7 @@ class Check {
     } catch {
       return 0
     }
+    // The structure matches, so an address is unsafe only in context.
     return blocks.findIndex((block) => !isPlain(block))
   }
 }
@@ -286,6 +288,7 @@ function opaque(check: Check, node: Node): Node[] {
   })
   if (!changed) return [node]
   const content = Fragment.fromArray(children)
+  // A replacement the parent cannot hold turns the parent into text.
   return node.type.validContent(content)
     ? [node.copy(content)]
     : paragraphs(check, node)
@@ -345,7 +348,9 @@ function repair(check: Check, block: Node): Node[] {
   try {
     const plain = check.kept(plainForm(check, block))
     if (plain) return plain
-  } catch {}
+  } catch {
+    // A plain form that the schema refuses falls back to text.
+  }
   return paragraphs(check, block)
 }
 
@@ -355,7 +360,7 @@ function blocks(check: Check, content: Fragment): Node[] {
   const kept = check.kept(result)
   if (kept) return kept
   let repaired = result.flatMap((node) => repair(check, node))
-  // Blocks that read back alone can still merge with a neighbour.
+  // Blocks that read back alone can still merge with a neighbour. The first block that differs takes its plain form, then becomes text, then goes.
   const simplified = new Set<Node>()
   for (
     let attempt = 0, limit = repaired.length * 3 + 1;
@@ -457,6 +462,7 @@ export function importableSlice(ctx: Ctx, slice: Slice): Slice {
   const inline = first.isInline
   const content = Fragment.fromArray(topLevel(check.schema, slice.content))
   const result = Fragment.fromArray(blocks(check, content))
+  // Inline nodes beside blocks were wrapped, so that form is the one to insert.
   let inlineCount = 0
   slice.content.forEach((node) => {
     if (node.isInline) inlineCount++

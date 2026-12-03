@@ -37,6 +37,7 @@ export function decodedOffsets(
     else if (token) {
       const element = document.createElement('textarea')
       element.innerHTML = token
+      // A name that is no reference, such as `&am;`, is the characters it is spelled with.
       if (element.value === token) token = undefined
       else value = element.value
     }
