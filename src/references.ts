@@ -525,7 +525,7 @@ interface Target {
   title: string | null
 }
 
-/** A literal block holds its source as text, so a definition inside it still resolves the links that name it. */
+// A literal block holds its source as text, so a definition inside it still resolves the links that name it.
 function resolvedTargets(
   doc: ProseNode,
   parse: (text: string) => Root,
