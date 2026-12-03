@@ -1,9 +1,10 @@
 import { ctxOf, documentOf } from './editor-access'
 import { afterEach, beforeEach, expect, test } from 'vitest'
-import { editorViewCtx } from '@milkdown/kit/core'
+import { editorViewCtx, parserCtx, schemaCtx } from '@milkdown/kit/core'
 import { TextSelection } from '@milkdown/kit/prose/state'
 import type { Node as ProseNode } from '@milkdown/kit/prose/model'
 import type { EditorView } from '@milkdown/kit/prose/view'
+import { serialize } from '../src/dialect'
 import { InkKitEditor } from '../src/index'
 import { semanticSignature } from '../src/preserve'
 
@@ -75,7 +76,7 @@ const addresses = [
 
 // The reader finds an address after any punctuation or symbol in a pass after micromark's own, so these reopen as links.
 const reads = ['.', ':', '(', ',']
-// A character outside the Basic Multilingual Plane is two code units to that pass, and a slash cannot precede an address, so the writer must not leave a bare address after them.
+// The reader links no `www.` address after a character outside the Basic Multilingual Plane, and no email address after a slash.
 const refused = ['😀', '/']
 
 for (const [address, href] of addresses)
@@ -117,3 +118,32 @@ test('a document with an address after punctuation saves byte for byte', () => {
   load(editor, source)
   expect(editor.snapshot().text).toBe(source)
 })
+
+// Typing and paste re-read an address as the reader would, so only a link already held beside the text reaches the writer this way.
+for (const [before, address, href] of [
+  ['😀', 'www.example.com', 'http://www.example.com'],
+  ['𝄞', 'www.example.com', 'http://www.example.com'],
+  ['.', 'ada@example.com', 'mailto:ada@example.com'],
+  ['-', 'ada@example.com', 'mailto:ada@example.com'],
+  ['+', 'ada@example.com', 'mailto:ada@example.com'],
+  ['_', 'ada@example.com', 'mailto:ada@example.com'],
+  ['😀', 'https://example.com', 'https://example.com'],
+  ['😀', 'ada@example.com', 'mailto:ada@example.com'],
+  ['.', 'www.example.com', 'http://www.example.com'],
+])
+  test(`a held ${address} link after ${before} is written to reopen as the same link`, () => {
+    const ctx = ctxOf(editor)
+    const schema = ctx.get(schemaCtx)
+    const link = schema.marks.link!.create({ href, form: 'literal' })
+    const doc = schema.topNodeType.create(
+      null,
+      schema.nodes.paragraph!.create(null, [
+        schema.text(`Go a${before}`),
+        schema.text(address, [link]),
+        schema.text(' end'),
+      ]),
+    )
+    const reopened = ctx.get(parserCtx)(serialize(ctx, doc))
+    expect(links(reopened)).toEqual([{ text: address, href }])
+    expect(semanticSignature(reopened)).toEqual(semanticSignature(doc))
+  })
