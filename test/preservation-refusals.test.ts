@@ -50,3 +50,29 @@ describe('typing inside a mark pair whose closing tag stands on its own line', (
           expect(saved).toBe(at(source.replace('item', 'itemX')))
         })
 })
+
+describe('pasting a reference definition into a note whose callout title holds its label', () => {
+  const pasted = async (source: string) => {
+    let hrefs: string[] = []
+    const saved = await edit(source, async (session) => {
+      session.caret('here')
+      await session.paste({ text: '[a]: http://x' })
+      hrefs = linkHrefs(session)
+    })
+    return { saved, hrefs }
+  }
+
+  for (const [name, title] of [
+    ['a plain title', 'Note about [a]'],
+    ['a formatted title', 'Note **about** [a]'],
+  ] as const)
+    test(`the paste succeeds and the title reads as a paragraph's [a] does, with ${name}`, async () => {
+      const callout = await pasted(`> [!info] ${title}\n> Body\n\nRead here\n`)
+      const paragraph = await pasted('Read [a] here\n')
+      expect(callout.saved).toBe(
+        `> [!info] ${title}\n> Body\n\nRead here\n\n[a-2]: http://x\n`,
+      )
+      expect(paragraph.saved).toBe('Read [a] here\n\n[a-2]: http://x\n')
+      expect(callout.hrefs).toEqual(paragraph.hrefs)
+    })
+})
