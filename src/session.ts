@@ -18,6 +18,8 @@ export class DocumentSession {
   private modes = 0
   private editability = 0
   private operations = 0
+  private captures = 0
+  private refused: Array<readonly [number, number]> = []
 
   get generation(): number | undefined {
     return this.loaded
@@ -54,8 +56,14 @@ export class DocumentSession {
     this.revisions += 1
   }
 
-  mark(): { revision: number; modes: number; editability: number } {
+  mark(): {
+    revision: number
+    modes: number
+    editability: number
+    captures: number
+  } {
     return {
+      captures: this.captures,
       revision: this.revisions,
       modes: this.modes,
       editability: this.editability,
@@ -66,6 +74,9 @@ export class DocumentSession {
     this.revisions = mark.revision
     this.modes = mark.modes
     this.editability = mark.editability
+    // Captures taken since the mark belong to a call that failed. The counters they hold come round again, so none of them is ever current.
+    if (this.captures > mark.captures)
+      this.refused.push([mark.captures, this.captures])
   }
 
   modeChanged(): void {
@@ -93,7 +104,13 @@ export class DocumentSession {
     const loaded = this.loaded
     const modes = this.modes
     const editability = this.editability
-    const isLoaded = () => loaded !== undefined && loaded === this.loaded
+    const sequence = ++this.captures
+    const isLoaded = () =>
+      loaded !== undefined &&
+      loaded === this.loaded &&
+      !this.refused.some(
+        ([after, until]) => sequence > after && sequence <= until,
+      )
     return Object.freeze({
       documentId,
       generation,

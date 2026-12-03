@@ -364,3 +364,45 @@ test('a call made from a state event handler leaves the host with the newest sta
     root.remove()
   }
 })
+
+test('work started inside a failed call is refused later, as the counters return to the values it holds', async () => {
+  const root = document.createElement('div')
+  document.body.append(root)
+  const editor = await InkKitEditor.mount(root, {
+    changed() {},
+    copy() {},
+    openLink() {},
+  })
+  try {
+    editor.loadDocument({
+      documentId: 'epoch',
+      generation: 1,
+      format: 'md',
+      text: 'Text\n',
+    })
+    const internals = documentOf(editor)
+    const assertPreserved = internals.assertPreserved
+    let started: Promise<unknown> | undefined
+    let refuse = true
+    internals.assertPreserved = function (before, after, written) {
+      if (refuse && !after.eq(before)) {
+        started = editor.clipboardSnapshot()
+        started.catch(() => undefined)
+        throw new Error('Refused for the test')
+      }
+      return assertPreserved.call(this, before, after, written)
+    }
+    expect(() => editor.insertText('Z', 1)).toThrow(
+      expect.objectContaining({ code: 'preservation' }),
+    )
+    expect(started).toBeDefined()
+    refuse = false
+    expect(editor.snapshot()).toMatchObject({ revision: 0, text: 'Text\n' })
+    await expect(started).rejects.toMatchObject({ code: 'stale-document' })
+    expect(editor.snapshot()).toMatchObject({ revision: 0, text: 'Text\n' })
+    await expect(editor.clipboardSnapshot()).resolves.toBeDefined()
+  } finally {
+    await editor.destroy()
+    root.remove()
+  }
+})
