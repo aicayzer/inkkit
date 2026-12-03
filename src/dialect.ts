@@ -95,7 +95,7 @@ import { references, remarkReferencesPlugin } from './references'
 import { plainBrackets, writingTree } from './plain-brackets'
 import { callouts, remarkCalloutsPlugin } from './callouts'
 import { inlineHighlight } from './inline-highlight'
-import { htmlMarks, htmlMarkTypes } from './inline-html-marks'
+import { closesInMark, htmlMarks, htmlMarkTypes } from './inline-html-marks'
 import { smartPunctuation } from './smart-punctuation'
 import { comments, remarkCommentsPlugin } from './comments'
 import { hiddenCommentEditing } from './hidden-comments'
@@ -787,14 +787,6 @@ const imageWriter: MilkdownPlugin = (ctx) => async () => {
   })
 }
 
-// A delimiter around the pair makes the writer put the tag outermost and encode the break.
-const delimiterMarks: ReadonlySet<string> = new Set([
-  'strong',
-  'emphasis',
-  'strike_through',
-  'highlight',
-])
-
 // The preset drops the final empty paragraph, so trailing spacers would shrink on each reload.
 const preserveSpacerParagraphs = paragraphSchema.extendSchema(
   (base) => (ctx) => {
@@ -832,11 +824,7 @@ const preserveSpacerParagraphs = paragraphSchema.extendSchema(
         runner(state, node) {
           const last = node.lastChild
           // The preset drops a final break, but one inside an HTML mark pair is followed by the closing tag.
-          const beforeTag =
-            last?.type.name === 'hardbreak' &&
-            !last.attrs.isHTML &&
-            last.marks.some((mark) => htmlMarkTypes.has(mark.type.name)) &&
-            !last.marks.some((mark) => delimiterMarks.has(mark.type.name))
+          const beforeTag = last && closesInMark(last)
           if (beforeTag) {
             state.openNode('paragraph')
             state.next(node.content)

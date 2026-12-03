@@ -97,31 +97,113 @@ describe('a commented-out definition in a literal block does not resolve links',
       })
 })
 
-describe('typing at a line break inside an outer delimiter and a mark pair', () => {
+describe('typing at a soft break inside an outer delimiter and a mark pair', () => {
   for (const ending of ['\n', '\r\n'])
-    for (const [name, source] of [
-      ['strong', '**<u>item\n</u>**\n'],
-      ['emphasis', '*<u>item\n</u>*\n'],
-      ['strikethrough', '~~<u>item\n</u>~~\n'],
-      ['a link', '[<u>item\n</u>](/x)\n'],
+    for (const [name, source, refused] of [
+      ['strong', '**<u>item\n</u>**\n', true],
+      ['emphasis', '*<u>item\n</u>*\n', true],
+      ['strikethrough', '~~<u>item\n</u>~~\n', true],
+      ['highlight', '==<u>item\n</u>==\n', true],
+      ['a link', '[<u>item\n</u>](/x)\n', false],
     ] as const)
-      test(`typing in ${name} never rewrites the break (${JSON.stringify(ending)})`, async () => {
+      test(`typing in ${name} is ${refused ? 'refused' : 'saved as authored'} (${JSON.stringify(ending)})`, async () => {
         const at = (text: string) => text.replaceAll('\n', ending)
-        let outcome = 'saved'
-        let saved = at(source)
-        try {
-          saved = await edit(at(source), (session) => {
-            session.caret('item')
-            session.type('X')
-          })
-        } catch (error) {
-          outcome = String(error)
-        }
-        if (outcome === 'saved') {
-          expect(saved).toBe(at(source.replace('item', 'itemX')))
-          expect(saved).not.toContain('&#xA;')
-        }
+        const typed = edit(at(source), (session) => {
+          session.caret('item')
+          session.type('X')
+        })
+        if (refused) await expect(typed).rejects.toThrow(/preserved/)
+        else expect(await typed).toBe(at(source.replace('item', 'itemX')))
       })
+})
+
+describe('a hard break before a closing mark tag', () => {
+  const breaks = ['\\', '  ']
+  const deleteBefore = (session: Session, text: string) => {
+    session.caret(text)
+    const at = session.view.state.selection.from
+    session.view.dispatch(session.view.state.tr.delete(at - 1, at))
+  }
+  for (const ending of ['\n', '\r\n'])
+    for (const hard of breaks) {
+      const label = `${JSON.stringify(hard)} (${JSON.stringify(ending)})`
+      for (const [name, source, trimmed] of [
+        ['strong outside', `**<u>item${hard}\nZ</u>**\n`, '<u>**item**</u>\n'],
+        ['strong inside', `<u>**item${hard}\nZ**</u>\n`, '<u>**item**</u>\n'],
+        [
+          'emphasis outside',
+          `*<sup>item${hard}\nZ</sup>*\n`,
+          '<sup>*item*</sup>\n',
+        ],
+      ] as const)
+        test(`deleting the last word drops the break in ${name}, break ${label}`, async () => {
+          const at = (text: string) => text.replaceAll('\n', ending)
+          expect(await edit(at(source), (s) => deleteBefore(s, 'Z'))).toBe(
+            at(trimmed),
+          )
+        })
+
+      for (const [name, open, indent] of [
+        ['a list item', '- ', '  '],
+        ['a quote', '> ', '> '],
+        ['a footnote', '[^1]: ', '    '],
+        ['a paragraph', '', ''],
+      ] as const) {
+        const source = `${open}<u>item${hard}\n${indent}Z</u>\n`
+        const at = (text: string) => text.replaceAll('\n', ending)
+        test(`deleting the last word keeps the break in ${name}, break ${label}`, async () => {
+          expect(await edit(at(source), (s) => deleteBefore(s, 'Z'))).toBe(
+            at(`${open}<u>item${hard}\n${indent}</u>\n`),
+          )
+        })
+        test(`typing either side of the break saves in ${name}, break ${label}`, async () => {
+          expect(
+            await edit(at(source), (s) => {
+              s.caret('item')
+              s.type('X')
+            }),
+          ).toBe(at(source.replace('item', 'itemX')))
+          expect(
+            await edit(at(source), (s) => {
+              s.caret('Z')
+              s.type('Y')
+            }),
+          ).toBe(at(source.replace('Z', 'ZY')))
+        })
+      }
+
+      // Moving the tag outermost rewrites a two-space break as a backslash, except inside a delimiter the tag already encloses.
+      for (const [name, source, tag, mark, ownBreak] of [
+        ['strong outside', `**<u>item${hard}\nZ</u>**\n`, 'u', '**', false],
+        ['strong inside', `<u>**item${hard}\nZ**</u>\n`, 'u', '**', true],
+        [
+          'emphasis outside',
+          `*<sup>item${hard}\nZ</sup>*\n`,
+          'sup',
+          '*',
+          false,
+        ],
+      ] as const) {
+        const written = ownBreak ? hard : '\\'
+        const result = (word: string, last: string) =>
+          `<${tag}>${mark}${word}${written}\n${last}${mark}</${tag}>\n`
+        test(`typing either side of the break saves in ${name}, break ${label}`, async () => {
+          const at = (text: string) => text.replaceAll('\n', ending)
+          expect(
+            await edit(at(source), (s) => {
+              s.caret('item')
+              s.type('X')
+            }),
+          ).toBe(at(result('itemX', 'Z')))
+          expect(
+            await edit(at(source), (s) => {
+              s.caret('Z')
+              s.type('Y')
+            }),
+          ).toBe(at(result('item', 'ZY')))
+        })
+      }
+    }
 })
 
 describe('typing before a hard break that precedes a closing tag on its own line', () => {

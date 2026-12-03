@@ -1,4 +1,4 @@
-import { htmlMarkTypes } from './inline-html-marks'
+import { closesInMark } from './inline-html-marks'
 import { matchingTextEdges } from './text-edges'
 import { Fragment, type Node as ProseNode } from '@milkdown/kit/prose/model'
 import { literalCommentSpans } from './comments'
@@ -45,10 +45,6 @@ function completedSource(node: ProseNode): ProseNode {
   completedLines.set(node, result)
   return result
 }
-
-// A closing tag follows a break inside a mark pair, so the break is not the end of the line.
-const closesInMark = (node: ProseNode) =>
-  node.marks.some((mark) => htmlMarkTypes.has(mark.type.name))
 
 // Markdown trims trailing spaces and tabs, so saving them takes `&#x20;`, which other apps show as text. A block of only spaces keeps them, and so do spaces after a soft break, or the block would end in a line ending Markdown drops.
 function withoutEndBlanks(node: ProseNode): ProseNode {

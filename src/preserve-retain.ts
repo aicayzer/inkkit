@@ -661,8 +661,16 @@ export function retainSource(
         )
         const gutters = childGutters(before, after, source, canonical, !prefix)
         const inherited = itemMarker(before, source)
+        // Deleting the text after a kept break leaves the closing tag on its own line, which still needs its container's gutter.
+        const kept =
+          inlineParents.has(before.type) &&
+          changes.length === 0 &&
+          beforeChildren[prefix - 1]?.type === 'break'
+            ? source.slice(from, changed[0]!.position?.start.offset ?? from)
+            : ''
         const run =
           source.slice(first, from) +
+          (/^[ \t>]*$/.test(kept) ? kept : '') +
           withEnding(
             (inlineParents.has(before.type)
               ? retainRun(
