@@ -665,6 +665,7 @@ export function retainSource(
         const kept =
           inlineParents.has(before.type) &&
           changes.length === 0 &&
+          suffix === 0 &&
           beforeChildren[prefix - 1]?.type === 'break'
             ? source.slice(from, changed[0]!.position?.start.offset ?? from)
             : ''
