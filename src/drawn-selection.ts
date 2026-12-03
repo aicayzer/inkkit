@@ -28,11 +28,26 @@ export function* textPieces(range: Range): Generator<Range> {
   // A walk from the root would pass every earlier text node for each range, and a selection can split into many ranges.
   const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT)
   const start = range.startContainer
-  walker.currentNode = start
-  let node =
-    start.nodeType === Node.TEXT_NODE
-      ? (start as Text)
-      : (walker.nextNode() as Text | null)
+  let node: Text | null
+  if (start.nodeType === Node.TEXT_NODE) {
+    walker.currentNode = start
+    node = start as Text
+  } else {
+    // A start between two children reads from the child after it, not from every text node before it.
+    const next = start.childNodes[range.startOffset]
+    if (next) {
+      walker.currentNode = next
+      node =
+        next.nodeType === Node.TEXT_NODE
+          ? (next as Text)
+          : (walker.nextNode() as Text | null)
+    } else {
+      let last: Node = start
+      while (last.lastChild) last = last.lastChild
+      walker.currentNode = last
+      node = walker.nextNode() as Text | null
+    }
+  }
   while (node) {
     if (range.intersectsNode(node)) {
       const piece = doc.createRange()
@@ -104,6 +119,54 @@ function bars(pieces: Piece[]): Bar[] {
     }
   }
   return out
+}
+
+/** Top-level blocks stack in document order, so two bisections find the run that reaches [top, bottom] without measuring the rest. A block with no box, such as a folded one, does not decide a probe. */
+function blocksReaching(
+  root: Element,
+  top: number,
+  bottom: number,
+): { first: number; end: number } {
+  const children = root.children
+  const rectAt = (index: number, limit: number) => {
+    for (let at = index; at < limit; at++) {
+      const child = children[at]!
+      if (child.getClientRects().length)
+        return { at, rect: child.getBoundingClientRect() }
+    }
+    return undefined
+  }
+  const bisect = (before: (rect: DOMRect) => boolean): number => {
+    let low = 0
+    let high = children.length
+    while (low < high) {
+      const middle = (low + high) >> 1
+      const found = rectAt(middle, high)
+      if (!found) high = middle
+      else if (before(found.rect)) low = found.at + 1
+      else high = middle
+    }
+    return low
+  }
+  return {
+    first: bisect((rect) => rect.bottom < top),
+    end: bisect((rect) => rect.top <= bottom),
+  }
+}
+
+/** The part of a selection range inside the given top-level blocks. */
+function clipTo(
+  range: Range,
+  root: Element,
+  { first, end }: { first: number; end: number },
+): Range | undefined {
+  if (first >= end) return undefined
+  const clipped = range.cloneRange()
+  if (range.comparePoint(root, first) > 0) return undefined
+  if (range.comparePoint(root, end) < 0) return undefined
+  if (range.comparePoint(root, first) === 0) clipped.setStart(root, first)
+  if (range.comparePoint(root, end) === 0) clipped.setEnd(root, end)
+  return clipped
 }
 
 export class SelectionLayer {
@@ -179,7 +242,10 @@ export class SelectionLayer {
     const blockRects = new Map<Element, DOMRect>()
     const pieces: Piece[] = []
     const fallback: Range[] = []
-    for (const range of this.ranges)
+    const reached = blocksReaching(this.view.dom, visibleTop, visibleBottom)
+    for (const selected of this.ranges) {
+      const range = clipTo(selected, this.view.dom, reached)
+      if (!range) continue
       for (const piece of textPieces(range)) {
         const parent = piece.startContainer.parentElement
         if (!parent) continue
@@ -220,6 +286,7 @@ export class SelectionLayer {
           })
         }
       }
+    }
     const drawn = bars(pieces)
     const children = this.layer.children
     for (let i = 0; i < drawn.length; i++) {

@@ -187,6 +187,39 @@ function domRange(view: EditorView, span: Span): Range {
   return range
 }
 
+/** The drawn layer reads only the blocks near the screen from the whole selection, so one range from end to end is all it needs. */
+function selectionRange(view: EditorView): Range[] {
+  const { from, to, empty, visible } = view.state.selection
+  if (empty || !visible) return []
+  const start = view.domAtPos(from)
+  const end = view.domAtPos(to)
+  const range = view.dom.ownerDocument.createRange()
+  range.setStart(start.node, start.offset)
+  range.setEnd(end.node, end.offset)
+  return [range]
+}
+
+/** The engine highlight needs one range for each block, so a selection over many blocks reads all of them. */
+function blockRanges(view: EditorView): Range[] {
+  const spans = covered(view.state)
+  if (!spans.length) return []
+  const ranges: Range[] = []
+  const highlight = { add: (range: Range) => ranges.push(range) }
+  const contents = blockContents(view)
+  let blocks = 0
+  let mapped = true
+  view.state.doc.descendants((node) => {
+    if (!node.isTextblock) return true
+    if (!matchesBlock(node, contents[blocks])) mapped = false
+    blocks++
+    return false
+  })
+  if (mapped && contents.length === blocks)
+    addBlockRanges(highlight, view, spans, contents)
+  else for (const span of spans) highlight.add(domRange(view, span))
+  return ranges
+}
+
 const rootOf = (view: EditorView) =>
   view.dom.closest<HTMLElement>('.inkkit-root')!
 
@@ -337,28 +370,18 @@ class Painter {
     )
       return
     for (const [view, layer] of this.layers) if (view !== owner) layer.clear()
-    const spans = owner ? covered(owner.state) : []
-    if (!owner || !spans.length) {
+    const layer = owner && this.layers.get(owner)
+    const ranges = owner
+      ? layer
+        ? selectionRange(owner)
+        : blockRanges(owner)
+      : []
+    if (!owner || !ranges.length) {
       if (this.custom) CSS.highlights.delete(name)
       if (owner) this.layers.get(owner)?.clear()
       this.painted = undefined
       return
     }
-    const ranges: Range[] = []
-    const highlight = { add: (range: Range) => ranges.push(range) }
-    const contents = blockContents(owner)
-    let blocks = 0
-    let mapped = true
-    owner.state.doc.descendants((node) => {
-      if (!node.isTextblock) return true
-      if (!matchesBlock(node, contents[blocks])) mapped = false
-      blocks++
-      return false
-    })
-    if (mapped && contents.length === blocks)
-      addBlockRanges(highlight, owner, spans, contents)
-    else for (const span of spans) highlight.add(domRange(owner, span))
-    const layer = this.layers.get(owner)
     const painted = layer ? layer.draw(ranges) : ranges
     if (this.custom) {
       if (painted.length) {

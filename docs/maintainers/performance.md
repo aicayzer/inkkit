@@ -328,3 +328,30 @@ INKKIT_BROWSER_FIXTURE=built pnpm exec playwright test test/browser/diagrams.spe
 The final six-case regression run passed: printing added zero layout calls in each engine and took 190.6 ms in Chromium and 358 ms in WebKit. All twelve trusted input samples passed, with a maximum of 9.5 ms in Chromium and 15 ms in WebKit while 97–99 previews remained pending.
 
 These browser results do not establish native input latency or consumer-app adoption. Selected WKWebView core, diagram and print scenarios are verified separately against the actual package archive.
+
+## Drawn selection after Select All, 3 December 2026
+
+The drawn selection used to build one range per selected block and measure every one on each scroll frame and each selection change. It now builds one range from the selection start to its end and measures only the blocks within one screen height of the visible area, found by bisection over the top-level blocks. Text outside that margin is not drawn until a scroll brings it near.
+
+The touch path, where the engine highlight is used instead of drawn bars, still builds one range per selected block, because WebKit needs that for its highlight. It is unchanged.
+
+Reproduce with:
+
+```sh
+INKKIT_MEASURE=out.json INKKIT_MEASURE_RUNS=3 node scripts/test-browser.mjs --project=chromium --project=webkit scripts/measure-browser/drawn-selection.spec.ts
+```
+
+Machine: MacBook Pro (Apple M4 Pro) shared with other builds, load average 9 to 18 during both runs, Playwright Chromium and Playwright WebKit. Document: paragraphs of one short sentence, Select All, then 3 samples per figure, median in milliseconds. "Scroll callbacks" is the animation-frame callback time per scroll step, which is where the selection repaint runs. "One character" extends the selection by one character through the editor facade. Shift+Arrow is a trusted key to the next frame and is measured in Chromium only, because this WebKit build raises no selection change for key presses.
+
+| Blocks | Engine   | Scroll frame, before / after | Scroll callbacks, before / after | One character, before / after | Shift+Arrow, before / after |
+| -----: | -------- | ---------------------------: | -------------------------------: | ----------------------------: | --------------------------: |
+|  1,000 | Chromium |                  16.7 / 16.6 |                        2.6 / 0.9 |                   26.7 / 19.5 |                 53.1 / 40.7 |
+|  5,000 | Chromium |                  25.7 / 16.3 |                       11.9 / 1.0 |                     332 / 304 |                   533 / 483 |
+| 20,000 | Chromium |                   108.5 / 58 |                       49.8 / 1.3 |                 5,235 / 5,268 |               1,983 / 1,888 |
+|  1,000 | WebKit   |                      16 / 17 |                            4 / 1 |                       55 / 49 |                         n/a |
+|  5,000 | WebKit   |                      55 / 38 |                           18 / 1 |                     693 / 648 |                         n/a |
+| 20,000 | WebKit   |                    220 / 141 |                           79 / 2 |               10,891 / 10,255 |                         n/a |
+
+**What this shows.** The work a scroll adds to the frame is now flat: the repaint callback stays near 1 to 2 ms from 1,000 to 20,000 blocks, where it grew with the document before. A browser regression selects all in a 3,000-paragraph note and counts layout measurements across a scroll; it must stay below a quarter of the block count.
+
+**What it does not fix.** Extending a selection by one character after Select All is still linear in the document and is not meaningfully faster, so that acceptance criterion of the issue is not met. A CPU profile of Shift+Arrow at 20,000 blocks puts the time outside the painter: revealing the selection measures formatted rectangles for the whole selection, and the command-state refresh dry-runs each mark command over it. Both sit in code that other work owns, so they are left for their own changes.

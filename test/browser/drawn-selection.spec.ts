@@ -176,3 +176,75 @@ test('rendering.drawnSelection false keeps the engine highlight', async ({
   await expect.poll(async () => (await drawn(page)).highlighted).toBe(1)
   expect((await drawn(page)).layer).toBe(false)
 })
+
+test('a selection of a long note draws only the blocks near the screen and follows a scroll', async ({
+  page,
+  openFixture,
+}) => {
+  await openFixture('everyday')
+  const blocks = 3000
+  await page.evaluate(
+    (text) => window.inkkitPlayground.replaceDocument(text, 'md'),
+    Array.from(
+      { length: blocks },
+      (_, i) => `Paragraph ${i} of the note.`,
+    ).join('\n\n'),
+  )
+  await page.locator('.inkkit-root .ProseMirror').focus()
+  await page.keyboard.press('ControlOrMeta+A')
+  const reading = () =>
+    page.evaluate(() => {
+      const viewport = innerHeight
+      const bars = [
+        ...document.querySelectorAll('.inkkit-selection-layer > *'),
+      ].map((bar) => bar.getBoundingClientRect())
+      const root = document.querySelector('.inkkit-root')!
+      const rootRect = root.getBoundingClientRect()
+      const visible = [
+        ...document.querySelectorAll('.inkkit-root .ProseMirror > p'),
+      ].filter((block) => {
+        const rect = block.getBoundingClientRect()
+        return rect.bottom > rootRect.top && rect.top < rootRect.bottom
+      })
+      return {
+        bars: bars.length,
+        near: bars.every(
+          (bar) => bar.bottom > -viewport - 50 && bar.top < 2 * viewport + 50,
+        ),
+        covered: visible.every((block) => {
+          const rect = block.getBoundingClientRect()
+          return bars.some(
+            (bar) => bar.top <= rect.bottom && bar.bottom >= rect.top,
+          )
+        }),
+        visible: visible.length,
+      }
+    })
+  await expect.poll(async () => (await reading()).bars).toBeGreaterThan(0)
+  const top = await reading()
+  expect(top.bars).toBeLessThan(blocks / 4)
+  expect(top.near && top.covered && top.visible > 3).toBe(true)
+
+  const measured = await page.evaluate(async () => {
+    let calls = 0
+    const original = Element.prototype.getBoundingClientRect
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      calls++
+      return original.call(this)
+    }
+    const root = document.querySelector('.inkkit-root')!
+    root.scrollTo(0, root.scrollHeight / 2)
+    const frame = () => new Promise((done) => requestAnimationFrame(done))
+    for (let i = 0; i < 4; i++) await frame()
+    Element.prototype.getBoundingClientRect = original
+    return calls
+  })
+  // Measuring every selected block would take thousands of calls.
+  expect(measured).toBeLessThan(blocks / 4)
+  await expect
+    .poll(async () => (await reading()).covered && (await reading()).near)
+    .toBe(true)
+  const middle = await reading()
+  expect(middle.visible).toBeGreaterThan(3)
+  expect(middle.bars).toBeLessThan(blocks / 4)
+})
