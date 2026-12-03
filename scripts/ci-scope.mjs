@@ -15,8 +15,12 @@ export function scope(paths, { versionOnly = false } = {}) {
     path === '.github/workflows/ci.yml' ||
     path.startsWith('apple/') ||
     path.startsWith('test/formats/rtf/fixtures/')
+  // The editor's unit tests read these limits to check they match the editor's own, so a change to the file runs them.
+  const sharedLimits = (path) =>
+    path === 'apple/Sources/InkKitRTF/Validation.swift'
   const swiftOnly = (path) =>
-    path === 'Package.swift' || path.startsWith('apple/')
+    !sharedLimits(path) &&
+    (path === 'Package.swift' || path.startsWith('apple/'))
   // The browser suites read the playground and src through vite.browser.config.mjs, so any other path runs them.
   const notBrowser = (path) =>
     prose(path) ||
@@ -24,6 +28,7 @@ export function scope(paths, { versionOnly = false } = {}) {
     routing(path) ||
     version(path) ||
     swiftOnly(path) ||
+    sharedLimits(path) ||
     // Shared case lists and helpers elsewhere in test/ are also read by browser specs.
     /^test\/[^/]+\.test\.ts$/.test(path) ||
     path.startsWith('test/formats/') ||
@@ -65,7 +70,8 @@ export function scope(paths, { versionOnly = false } = {}) {
     browser: paths.length === 0 || paths.some((path) => !notBrowser(path)),
     // The site builds from the package and its declarations, so an editor change builds it too.
     site:
-      paths.length === 0 || paths.some((path) => site(path) || editor(path)),
+      paths.length === 0 ||
+      paths.some((path) => site(path) || (editor(path) && !sharedLimits(path))),
     swift: paths.length === 0 || paths.some(swift),
     playground: paths.length === 0 || paths.some(playground),
   }
