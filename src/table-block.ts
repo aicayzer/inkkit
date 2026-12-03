@@ -13,6 +13,7 @@ import {
 } from '@milkdown/kit/prose/view'
 import { $ctx, $prose, $view } from '@milkdown/kit/utils'
 import { tableNode } from './dialect'
+import { formatInput } from './format-input'
 import { editorLabels } from './labels'
 import { tableCommand } from './tables'
 import type { EditorLabels, TableCommand } from './types'
@@ -347,8 +348,14 @@ class TableBlockView implements NodeView {
     if (this.controls.dataset.inkkitShown !== shown)
       this.controls.dataset.inkkitShown = shown
     const header = active!.row === 0
+    const rich = formatInput(this.ctx).richText() != null
     for (const { axis, element } of this.buttons)
-      if (axis === 'row' && element.dataset.inkkitCommand === 'deleteRow') {
+      if (element.dataset.inkkitCommand?.startsWith('align')) {
+        if (element.hidden !== rich) element.hidden = rich
+      } else if (
+        axis === 'row' &&
+        element.dataset.inkkitCommand === 'deleteRow'
+      ) {
         if (element.hidden !== header) element.hidden = header
       } else if (element.dataset.inkkitCommand === 'deleteColumn') {
         if (element.disabled !== map.width < 2) element.disabled = map.width < 2

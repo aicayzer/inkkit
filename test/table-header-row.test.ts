@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import { editorViewCtx } from '@milkdown/kit/core'
 import { TextSelection } from '@milkdown/kit/prose/state'
 import { TableMap } from '@milkdown/kit/prose/tables'
@@ -166,3 +166,78 @@ test.each([
       expect(first[3]).toBe('| 1 | 2 |')
     }),
 )
+
+test.each([
+  ['without alignment', '| a | b |\n| - | - |\n'],
+  ['with alignment', '| a | b |\n| :-: | -: |\n'],
+])(
+  'addColumnAfter and addColumnBefore in a header-only table add a header cell (%s)',
+  (_name, text) =>
+    withEditor(undefined, ({ editor }) => {
+      for (const [command, column] of [
+        ['addColumnAfter', 1],
+        ['addColumnAfter', 0],
+        ['addColumnBefore', 0],
+        ['addColumnBefore', 1],
+      ] as const) {
+        load(editor, text)
+        caret(editor, 0, column)
+        expect(available(editor, command), command).toBe(true)
+        expect(editor.table(command), command).toBe(true)
+        const written = editor.snapshot().text
+        const lines = written.trimEnd().split('\n')
+        expect(lines, command).toHaveLength(2)
+        for (const line of lines)
+          expect(line.split('|'), command).toHaveLength(5)
+        load(editor, written)
+        expect(editor.snapshot().text).toBe(written)
+      }
+    }),
+)
+
+describe.each([
+  ['a header-only table', plain.split('\n').slice(0, 2).join('\n') + '\n'],
+  [
+    'a header-only aligned table',
+    aligned.split('\n').slice(0, 2).join('\n') + '\n',
+  ],
+  ['an aligned table', aligned],
+  ['a plain table', plain],
+])('table commands in %s agree with commandState', (_name, text) => {
+  const grid = (source: string) =>
+    source
+      .trimEnd()
+      .split('\n')
+      .filter((_line, index) => index !== 1)
+      .map((line) => line.split('|').length - 2)
+  const rows = text.trimEnd().split('\n').length - 1
+  for (const command of commands)
+    for (let row = 0; row < rows; row++)
+      for (const column of [0, 1])
+        test(`${command} at row ${row}, column ${column}`, () =>
+          withEditor(undefined, ({ editor }) => {
+            load(editor, text)
+            caret(editor, row, column)
+            const reported = available(editor, command)
+            const before = editor.snapshot().text
+            let applied: boolean | undefined
+            let failure: unknown
+            try {
+              applied = editor.table(command)
+            } catch (error) {
+              failure = error
+            }
+            expect(failure).toBeUndefined()
+            expect(applied).toBe(reported)
+            const after = editor.snapshot().text
+            if (!applied) return expect(after).toBe(before)
+            const was = grid(before)
+            const now = grid(after)
+            if (command.startsWith('addRow'))
+              expect(now).toEqual([...was, was[0]])
+            if (command.startsWith('addColumn'))
+              expect(now).toEqual(was.map((count) => count + 1))
+            load(editor, after)
+            expect(editor.snapshot().text).toBe(after)
+          }))
+})

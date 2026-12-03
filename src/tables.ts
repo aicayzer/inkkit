@@ -398,13 +398,23 @@ export function tableCommand(
       view.dispatch(tr)
     })
   }
-  if (command === 'addColumnBefore' && isInTable(view.state)) {
-    const { map, table, tableStart, left } = selectedRect(view.state)
-    // With only a header row, every first-column cell is a header, and prosemirror-tables then inserts a body cell that splits the table (prosemirror-tables 1.8.5).
-    if (left === 0 && map.height === 1) {
+  if (
+    (command === 'addColumnBefore' || command === 'addColumnAfter') &&
+    isInTable(view.state)
+  ) {
+    const { map, table, tableStart, left, right } = selectedRect(view.state)
+    // With only a header row, every cell in the column is a header, and prosemirror-tables then inserts a body cell that splits the table (prosemirror-tables 1.8.5).
+    if (map.height === 1) {
+      const column = command === 'addColumnBefore' ? left : right
+      const header = table.nodeAt(map.map[0]!)!
+      const at =
+        column < map.width
+          ? map.positionAt(0, column, table)
+          : map.positionAt(0, column - 1, table) +
+            table.nodeAt(map.map[column - 1]!)!.nodeSize
       const tr = view.state.tr.insert(
-        tableStart + map.positionAt(0, 0, table),
-        table.nodeAt(map.map[0]!)!.type.createAndFill()!,
+        tableStart + at,
+        header.type.createAndFill()!,
       )
       view.dispatch(tr.setMeta(removesStructure, true))
       return true
