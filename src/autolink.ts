@@ -280,7 +280,6 @@ interface Wanted {
   form: LinkForm
 }
 
-// A run a space separates from the change, or one the edit left as it was, is left alone: its text may come from references or escapes the editor does not hold.
 const readsAsRun = (
   wanted: Map<number, Wanted | null>,
   start: number,
@@ -335,6 +334,7 @@ function keepPastedAddresses(
   }
 }
 
+// A run a space separates from the change, or one the edit left as it was, is left alone: its text may come from references or escapes the editor does not hold.
 function wantedLinks(
   ctx: Ctx,
   chars: Array<Character | undefined>,
