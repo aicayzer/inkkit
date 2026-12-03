@@ -7,10 +7,6 @@ import { TextSelection } from '@milkdown/kit/prose/state'
 import type { EditorView } from '@milkdown/kit/prose/view'
 import { InkKitEditor } from '../src/index'
 
-// A failed facade call changes nothing and sends nothing, whichever of its steps fails. Each
-// scenario runs once to count the edits its call checks for preservation, then once for each of
-// those edits with that one refused.
-
 const source = `# Title
 
 Hello world and **bold** text[^n] with [a link][ref] and [inline](https://example.net).
@@ -26,13 +22,13 @@ Hello world and **bold** text[^n] with [a link][ref] and [inline](https://exampl
 [^n]: Note.
 `
 
+// Each scenario runs once to count the edits its call checks for preservation, then once for each of them with that one refused.
 interface Scenario {
   name: string
   setup?: (editor: InkKitEditor, view: EditorView) => void
   call: (editor: InkKitEditor) => unknown
 }
 
-/** Selects `word`, or puts the caret at its start when `caret` is set. */
 function select(view: EditorView, word: string, caret = false): void {
   let from = -1
   view.state.doc.descendants((node: ProseNode, pos: number) => {
@@ -266,7 +262,6 @@ test.each(scenarios)(
     const view = ctxOf(editor).get(editorViewCtx)
     const internals = documentOf(editor)
     const assertPreserved = internals.assertPreserved
-    // Counts each check of a real edit, and refuses the one numbered `refuse`.
     let checks = 0
     let refuse = 0
     let counting = false
@@ -282,7 +277,6 @@ test.each(scenarios)(
         format: 'md',
         text: source,
       })
-      // History to keep: an edit before the call.
       counting = false
       editor.insertText('Z', current)
       setup?.(editor, view)
@@ -317,7 +311,6 @@ test.each(scenarios)(
         expect(sent, label).toEqual([])
       }
       refuse = 0
-      // The editor stays usable: the same call succeeds afterwards.
       prepare()
       await call(editor)
       expect(editor.snapshot().revision).toBeGreaterThan(1)
@@ -329,8 +322,7 @@ test.each(scenarios)(
 )
 
 test('the commands that take more than one step are among those refused at each step', () => {
-  // format('taskList') wraps and then marks the items. A heading change is one step: no plugin
-  // follows it with a transaction of its own.
+  // format('taskList') wraps then marks the items; a heading change is one step, with no plugin transaction after it.
   expect(stepCounts.get("format('taskList')")).toBe(2)
   expect(stepCounts.get("format('heading2')")).toBe(1)
 })

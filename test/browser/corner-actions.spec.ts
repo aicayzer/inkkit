@@ -77,7 +77,6 @@ test('a code block always shows Copy as an icon, reachable by Tab, beside the la
   await mountCorner(page)
   await away(page)
   await expect(copy(page)).toHaveCSS('opacity', '1')
-  // An icon with a name and no words; the language stays beside it.
   await expect(copy(page)).toHaveAttribute('aria-label', 'Copy')
   expect(await copy(page).textContent()).toBe('')
   await expect(
@@ -104,7 +103,6 @@ test('a code block always shows Copy as an icon, reachable by Tab, beside the la
   await expect(copy(page)).toBeFocused()
   await expect(copy(page)).toHaveCSS('opacity', '1')
 
-  // Neither the caret in the block nor leaving it changes that.
   await page.locator('#before-corner').focus()
   await page.locator('#corner-host pre code').click()
   await away(page)
@@ -135,12 +133,10 @@ test('a file card shows its actions as icons in the corner, host action first, o
 
   await card.hover()
   await expect(actions(page)).toHaveCSS('opacity', '1')
-  // The corner under the pointer: the actions end the card's first row on the right.
   const box = (await card.boundingBox())!
   const last = (await buttons.nth(1).boundingBox())!
   expect(box.x + box.width - (last.x + last.width)).toBeLessThan(16)
   expect(last.y - box.y).toBeLessThan(16)
-  // The host's icon is drawn: a mask in the text color, not an empty box.
   const mask = await buttons
     .nth(0)
     .locator('.inkkit-file-icon-image')
@@ -154,7 +150,6 @@ test('a file card shows its actions as icons in the corner, host action first, o
     'open:Quotes.pdf',
   ])
 
-  // The clicked button holds focus, which keeps the actions shown until focus leaves.
   await expect(actions(page)).toHaveCSS('opacity', '1')
   await page.locator('#before-corner').focus()
   await away(page)

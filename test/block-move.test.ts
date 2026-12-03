@@ -6,22 +6,14 @@ import type { EditorView } from '@milkdown/kit/prose/view'
 import { InkKitEditor, type Keymap } from '../src/index'
 import { semanticSignature } from '../src/preserve'
 
-// Option-Up and Option-Down move the block at the caret past its neighbor in
-// its container. The moved blocks and every block they pass keep their bytes.
-
 interface Note {
   editor: InkKitEditor
   view: EditorView
   errors: Error[]
-  /** The text of each `changed` event. */
   changes: string[]
-  /** Presses Option with an arrow key in the editor, as a person does; returns whether it was handled. */
   press(key: 'ArrowUp' | 'ArrowDown', modifiers?: KeyboardEventInit): boolean
-  /** Puts the caret `offset` characters into the first textblock that holds `text`, or after `text`. */
   caret(text: string, offset?: number): void
-  /** The text of the textblock holding the caret, and the caret's offset in it. */
   where(): { text: string; offset: number }
-  /** What the editor saves, after checking that it reopens as the same document. */
   saved(): string
 }
 
@@ -105,7 +97,6 @@ async function withNote(
   }
 }
 
-// The saved text reopens as the document the move made.
 let reopenings: Promise<void>[] = []
 async function reopens(text: string, signature: string): Promise<void> {
   const root = document.createElement('div')
@@ -250,8 +241,6 @@ describe('paragraphs and other top-level blocks', () => {
     })
   })
 
-  // The block it passes carries the move, so the edited block stays paired
-  // with its original.
   test('a block edited and then moved keeps its source', async () => {
     await withNote(
       'Intro\r\n\r\n__Bold__ line  \r\nnext\r\n\r\n*   one\r\n*   two\r\n',
@@ -297,7 +286,6 @@ describe('paragraphs and other top-level blocks', () => {
   })
 
   test('a list that comes to sit beside another list of its kind takes another marker', async () => {
-    // Otherwise the two would read as one list.
     expect(await moved('* a\n\nP\n\n* b\n', 'P', ['ArrowDown'])).toBe(
       '* a\n\n- b\n\nP\n',
     )
@@ -473,7 +461,6 @@ describe('selections, undo and bindings', () => {
     reopenings = []
   })
 
-  // The bytes of every block, and of its line endings, come back at each step.
   test.each([
     ['LF', '\n'],
     ['CRLF', '\r\n'],
@@ -591,8 +578,6 @@ describe('selections, undo and bindings', () => {
         dirty: false,
       })
     })
-    // A host that gives the row moves the same keys gets them in a table and
-    // block moves outside one.
     await withNote(
       source,
       (note) => {
@@ -628,8 +613,6 @@ describe('selections, undo and bindings', () => {
       },
       { editable: false },
     )
-    // A key the host shares between a row move and a block move is still a
-    // caret key in a read-only editor, in a table or outside one.
     await withNote(
       'A\n\n| a |\n| - |\n| 1 |\n',
       (note) => {
@@ -652,12 +635,7 @@ describe('selections, undo and bindings', () => {
   })
 })
 
-// Pairing a block with an original it did not stay beside must never refuse an
-// edit, or give a new block source that is not its own.
-// Edits other than a move save exactly as they did before moves kept source,
-// and a move saves where that would.
 describe('blocks that change places beside other edits', () => {
-  // Deletes the top-level block at `index`.
   const remove = (note: Note, index: number) => {
     const { doc } = note.view.state
     let pos = 0
@@ -666,7 +644,6 @@ describe('blocks that change places beside other edits', () => {
       note.view.state.tr.delete(pos, pos + doc.child(index).nodeSize),
     )
   }
-  // Adds a paragraph at the end of the note.
   const append = (note: Note, text: string) => {
     const { state } = note.view
     note.view.dispatch(
@@ -841,8 +818,6 @@ describe('blocks that change places beside other edits', () => {
   })
 })
 
-// A move is part of the document's state: Undo takes it back, and a move of
-// blocks that read alike is saved like any other.
 describe('moves in the history of the note', () => {
   const removeSecond = (note: Note) => {
     const { doc } = note.view.state
@@ -858,7 +833,6 @@ describe('moves in the history of the note', () => {
       ['A\r\n\r\nB\r\n\r\nC', 'A\r\n\r\nC'],
       ['A\n\nB\n\nC\n\n\n', 'A\n\nC\n\n\n'],
     ]) {
-      // Without the move, deleting B gives the expected text.
       await withNote(source!, (note) => {
         removeSecond(note)
         expect(note.saved()).toBe(expected)

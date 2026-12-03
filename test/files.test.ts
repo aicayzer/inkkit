@@ -241,14 +241,12 @@ test('a picture that loads is drawn bare, named by hover help, with Open on the 
         expect(root.querySelector('.inkkit-image img')).not.toBeNull(),
       )
       const card = root.querySelector<HTMLElement>('.inkkit-image.inkkit-file')!
-      // No caption row, no name text, no Open button: only the picture and its grip.
       expect(card.querySelector('.inkkit-file-footer')).toBeNull()
       expect(card.querySelector('.inkkit-file-label')).toBeNull()
       expect(card.querySelector('button')).toBeNull()
       expect(card.textContent).toBe('')
       expect(card.querySelector('.inkkit-image-preview img')).not.toBeNull()
       expect(card.querySelector(':scope > .inkkit-image-handle')).not.toBeNull()
-      // The name is the hover help and the group's accessible name.
       expect(card.getAttribute('title')).toBe('Authored')
       expect(card.getAttribute('role')).toBe('group')
       expect(card.getAttribute('aria-label')).toBe('Authored')
@@ -316,7 +314,6 @@ test('Open on a file card is an icon button with no words, apart from the name',
       expect(button.querySelector('svg')?.getAttribute('aria-hidden')).toBe(
         'true',
       )
-      // The name is text beside the actions, not a control.
       expect(
         root.querySelector('.inkkit-file-label')!.closest('button'),
       ).toBeNull()
@@ -582,7 +579,6 @@ test.each(['image', 'audio', 'video', 'pdf', 'file'] as const)(
             (button) =>
               button.getAttribute('aria-label')?.startsWith('Open ') ?? false,
           )
-          // A picture has no Open button; the host opens it from its context menu.
           if (kind === 'image') expect(openButton).toBeUndefined()
           else {
             openButton!.click()
@@ -1208,7 +1204,6 @@ test('a placeholder draws a symbol, the label and a button with the host text, a
       expect(buttons).toHaveLength(1)
       expect(buttons[0]!.textContent).toBe('Load')
       expect(buttons[0]!.getAttribute('aria-label')).toBe('Load Picture')
-      // Neither the line nor its label opens the file.
       line.click()
       line.querySelector<HTMLElement>('.inkkit-file-label')!.click()
       expect(open).not.toHaveBeenCalled()
@@ -1444,7 +1439,6 @@ test('a placeholderAction alone gives the placeholder its button and no card an 
         expect.objectContaining(reference),
         expect.objectContaining({ documentId: 'files', generation: 1 }),
       )
-      // A placeholder without button text still has no button.
       await shown(
         placeholder({ action: undefined, label: 'Waiting' }),
         '.inkkit-file[aria-label="Waiting"]',

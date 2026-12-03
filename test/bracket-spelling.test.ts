@@ -1,12 +1,6 @@
 import { literals, note } from './note-harness'
 import { expect, test } from 'vitest'
 
-// Text in plain brackets keeps its spelling when its block is rewritten, as
-// long as the brackets read back as the same text. Where they would turn into
-// a link, a definition, a footnote or a task box, they stay escaped.
-
-// A split encodes the space that starts its second half, which is separate
-// behaviour; these tests compare everything else.
 const withoutEncodedSpace = (text: string) => text.replaceAll('&#x20;', '')
 
 interface Split {
@@ -86,8 +80,6 @@ for (const { name, source, after, saved } of splits)
       expect(root.querySelector('a')).toBeNull()
     }))
 
-// The second half of each split starts with the brackets, so the editor
-// writes them anew, where a definition, link, footnote or task box could form.
 const escaped: Array<[string, string, string, string]> = [
   [
     'a definition',
@@ -182,8 +174,6 @@ test('undo and redo of a split restore the same bytes', () =>
     },
   ))
 
-// A definition inside a block InkKit keeps as source still gives its label a
-// meaning when the document is read again, so the brackets stay escaped.
 const insideLiterals: Array<[string, string]> = [
   ['a quote', 'Intro then \\[S1] more words.\n\n> [S1]: /x\n> <div>y</div>\n'],
   [

@@ -2,7 +2,6 @@ import { test, expect, observe, operation } from './fixtures'
 import type { Page } from '@playwright/test'
 import { generateParagraphs } from '../../playground/generate'
 
-// Loads a note as a host does and waits for it to be drawn.
 async function load(page: Page, text: string) {
   await page.evaluate(
     (text) => window.inkkitPlayground.replaceDocument(text, 'md', 'long'),
@@ -16,8 +15,6 @@ async function load(page: Page, text: string) {
   )
 }
 
-// Puts the caret after `label` at the start of a top-level paragraph, or at
-// the start or end of that paragraph.
 async function caret(page: Page, label: string, at: 'after' | 'start' | 'end') {
   await page.evaluate(
     async ([label, at]) => {
@@ -51,7 +48,6 @@ async function caret(page: Page, label: string, at: 'after' | 'start' | 'end') {
   )
 }
 
-// Milliseconds from the key going down to the frame after it was handled.
 async function timed(page: Page, key: string): Promise<number> {
   await page.evaluate(() => {
     const probe = window as unknown as { keyToFrame?: Promise<number> }
@@ -74,12 +70,10 @@ async function timed(page: Page, key: string): Promise<number> {
   )
 }
 
-// Pastes plain-text Markdown at the caret, as the clipboard does.
 function paste(page: Page, text: string): Promise<void> {
   return page.evaluate((text) => {
     const data = new DataTransfer()
     data.setData('text/plain', text)
-    // The caret has put focus in the editor.
     document.activeElement!.dispatchEvent(
       new ClipboardEvent('paste', {
         clipboardData: data,
@@ -90,8 +84,6 @@ function paste(page: Page, text: string): Promise<void> {
   }, text)
 }
 
-// Pastes through the host's call and returns the milliseconds to the frame
-// after the paste is done.
 function timedPaste(page: Page, text: string): Promise<number> {
   return page.evaluate(async (text) => {
     const start = performance.now()
@@ -165,9 +157,7 @@ test('Enter, Backspace, Delete and paste in a 5,000-paragraph note save exactly 
   expect((await observe(page)).diagnostics).toEqual([])
 })
 
-// Timings vary with the machine, so each is the fastest of several, and each
-// is compared with something measured beside it rather than with a fixed
-// number of milliseconds.
+// Timings vary with the machine, so each is the fastest of several and compared with something measured beside it.
 test('Enter, Backspace, Delete and paste cost what they touch in a long note @preservation', async ({
   page,
   openFixture,
@@ -184,8 +174,8 @@ test('Enter, Backspace, Delete and paste cost what they touch in a long note @pr
       backspace: [],
       delete: [],
     }
-    // Paragraphs away from headings, which every 50th block is.
     for (let run = 0; run < 5; run++) {
+      // Paragraphs away from headings, which every 50th block is.
       const n = Math.floor(size / 2) + run * 20 - 40
       await caret(page, `Paragraph ${n + 2}:`, 'after')
       times.type!.push(await timed(page, 'x'))
@@ -208,24 +198,13 @@ test('Enter, Backspace, Delete and paste cost what they touch in a long note @pr
       type: `${size} paragraphs, fastest ms`,
       description: JSON.stringify(result),
     })
-    // A structural edit costs about what typing a character does in the same
-    // note; validating the whole note would cost many times more.
+    // A structural edit costs about what typing a character does; validating the whole note would cost many times more.
     for (const action of ['enter', 'typeAfter', 'backspace', 'delete'])
       expect(result[action], `${action} at ${size}`).toBeLessThan(
         3 * result.type! + 15,
       )
   }
-  // A paste into the long note may cost more than one into the short note only
-  // by what the frame costs, not by reading the long note again. Validating the
-  // whole note costs about as much as loading it (0.9 to 1.0 times locally, in
-  // Chromium and WebKit), against 0.03 times or less for a paste that reads
-  // only what it pastes. The ratio of the two pastes is too unsteady to tell
-  // them apart: hosted WebKit recorded 227 -> 434 ms, 240 -> 369 ms and
-  // 247 -> 586 ms for the same code. So each run times the three things
-  // together: a paste into the short note, a load of the long note and a
-  // paste into it. A runner that slows down meanwhile slows all three, and
-  // the extra cost of the long paste is set against 0.4 times that load, plus
-  // 100 ms for the frame. The best run decides.
+  // Validating the whole note costs about as much as loading it (0.9 to 1.0 times locally), against 0.03 times or less for a paste that reads only what it pastes, but the ratio of two pastes is too unsteady to tell them apart (hosted WebKit: 227 -> 434 ms, 240 -> 369 ms, 247 -> 586 ms for the same code). So each run times a paste into the short note, a load of the long note and a paste into it together; the long paste's extra cost is set against 0.4 times the load plus 100 ms for the frame, and the best run decides.
   const scores: number[] = []
   const timings: Array<Record<string, number>> = []
   for (let run = 0; run < 5; run++) {

@@ -10,7 +10,6 @@ test('an editor offers Markdown and TXT unless the host chooses', () =>
     ])
     expect(Object.isFrozen(editor.formats)).toBe(true)
     expect(Object.isFrozen(editor.formats[0])).toBe(true)
-    // The list is fixed at mount, so reading it twice gives the same list.
     expect(editor.formats).toBe(editor.formats)
   }))
 
@@ -36,7 +35,6 @@ test('a host that offers one format can load only that format', () =>
         message: "input.format must be one of 'txt'",
       }),
     )
-    // The refused load changed nothing: there is still no document.
     expect(() => editor.snapshot()).toThrow(
       expect.objectContaining({ code: 'not-ready' }),
     )
@@ -90,7 +88,6 @@ test('a format list must name known formats once each', async () => {
           formats,
         } as unknown as EditorOptions),
       ).rejects.toMatchObject({ code: 'invalid-argument' })
-    // A refused mount leaves the root as it was.
     expect(root.childElementCount).toBe(0)
   } finally {
     root.remove()

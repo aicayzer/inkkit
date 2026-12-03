@@ -5,8 +5,6 @@ import {
   type WikiLinkReference,
 } from '../src/core'
 
-// Marfa reads a backslash in a wiki link as an ordinary character, so a link written there
-// opens the same note in both editors.
 const editors: InkKitEditor[] = []
 afterEach(async () => {
   for (const editor of editors.splice(0)) await editor.destroy()
@@ -86,7 +84,6 @@ test('an escaped backslash and an escaped bracket are still CommonMark escapes',
 test('backslashes are plain in the alias and fragment, and before a bracket', async () => {
   const { editor, links } = await open('[[a\\b#c\\d|e\\f]] and [[g\\|h]]\n')
   expect(links()).toEqual(['e\\f', 'h'])
-  // A lone `]` closes nothing, so the backslash and the bracket are both part of the name.
   const source = '[[i\\]j]]\n'
   const bracket = await open(source)
   expect(bracket.links()).toEqual(['i\\]j'])

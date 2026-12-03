@@ -8,22 +8,13 @@ import { InkKitEditor, type ClipboardInput } from '../src/index'
 export interface Session {
   editor: InkKitEditor
   view: EditorView
-  /** Puts the caret just before (`'before'`) or after (`'after'`) the first `text` in the document. */
   caret(text: string, side?: 'before' | 'after'): void
-  /** Presses a key, as a host forwarding native input does. */
   key(key: string, modifiers?: { shiftKey?: boolean }): boolean
-  /** Types one character at a time, as the keyboard does. */
   type(text: string): void
   paste(input: ClipboardInput): Promise<void>
   text(): string
 }
 
-/**
- * Edits `source` through the facade and checks the three things every source
- * edit must keep: the saved Markdown reopens and saves as the same bytes, Undo
- * restores the exact source, and no error reached the host. Returns the saved
- * Markdown.
- */
 export async function edit(
   source: string,
   body: (session: Session) => void | Promise<void>,

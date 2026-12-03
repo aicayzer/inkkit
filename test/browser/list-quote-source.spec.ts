@@ -1,8 +1,7 @@
 import type { Page } from '@playwright/test'
 import { test, expect, observe, operation } from './fixtures'
 
-// Backspace, Tab, Enter and paste run through the browser's key and clipboard
-// events, which jsdom does not reproduce.
+// Backspace, Tab, Enter and paste need the browser's key and clipboard events, which jsdom does not reproduce.
 
 async function open(page: Page, source: string, find: string, after = true) {
   await page.evaluate(

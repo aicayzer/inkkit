@@ -63,7 +63,6 @@ for (const [typed, label] of [
       const { editor, root, errors } = await mount(source)
       if (source) {
         editor.find('TARGET')
-        // The selected placeholder goes when the first character is typed.
       }
       type(editor, typed)
       await settle()
@@ -81,7 +80,6 @@ test('a typed backslash before a wiki link stays text and the link still forms',
   type(editor, '\\[[Note]]')
   await settle()
   expect(links(root)).toEqual(['Note'])
-  // The backslash is typed text, so it is written escaped; both forms read back the same.
   const saved = editor.snapshot().text
   expect(saved).toBe('\\\\[[Note]]\n')
   const reader = await mount(saved)
@@ -155,7 +153,6 @@ test('typing the brackets after the host-chosen link and Undo behave as typing',
   expect(editor.snapshot().text).toBe('[[Note]]\n')
 })
 
-// Text that is not a complete wiki link of the supported syntax stays text.
 for (const [typed, saved] of [
   ['![[Note]]', '!\\[\\[Note]]'],
   ['[[[Note]]', '\\[\\[\\[Note]]'],
@@ -236,8 +233,7 @@ test('brackets typed across a link or a formatting change stay text', async () =
   expect(mixed.editor.snapshot().text).toBe('\\[\\[No**te]]**\n')
 })
 
-// ProseMirror runs input rules from a timer with no delay after a composition
-// ends, over text that is all in the document. That is not typing.
+// ProseMirror runs input rules from a timer with no delay after a composition ends, over text that is all in the document; that is not typing.
 const afterCompositionRules = () =>
   new Promise((resolve) => setTimeout(resolve))
 const viewOf = (editor: InkKitEditor): EditorView =>
@@ -248,7 +244,6 @@ function caretAtEnd(view: EditorView) {
     view.state.tr.setSelection(TextSelection.create(view.state.doc, 1 + end)),
   )
 }
-// A composition that commits `text` at the caret, as the browser reports it.
 function compose(view: EditorView, text: string) {
   view.dom.dispatchEvent(new Event('compositionstart'))
   if (text) {
@@ -299,7 +294,6 @@ test('a composition that commits the closing bracket makes the link', async () =
   await afterCompositionRules()
   expect(links(root)).toEqual(['Note'])
   expect(editor.snapshot().text).toBe('[[Note]]\n')
-  // Another composition, which changes nothing, doesn't change the link.
   compose(view, '')
   await afterCompositionRules()
   expect(editor.snapshot().text).toBe('[[Note]]\n')

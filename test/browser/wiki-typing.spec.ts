@@ -79,7 +79,6 @@ async function afterTarget(page: Page) {
     editor.focus()
   })
   await page.keyboard.press('ArrowRight')
-  // The placeholder stays; the caret is after it.
 }
 
 for (const wikiLinks of ['plain', 'suggest'] as const)

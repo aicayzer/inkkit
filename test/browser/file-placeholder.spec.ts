@@ -61,7 +61,6 @@ test('a placeholder button is reached by Tab, is named by its text and label, an
   await expect(
     page.getByRole('button', { name: 'Load second.png' }),
   ).toHaveCount(1)
-  // The line itself is not a control.
   await expect(
     page.locator('#placeholder-host .inkkit-file[tabindex]'),
   ).toHaveCount(0)
@@ -100,7 +99,6 @@ test('a placeholder button is reached by Tab, is named by its text and label, an
     'second.png',
     'first.png',
   ])
-  // Return and Space belong to the button: neither changed the document.
   expect(await page.evaluate(() => window.placeholderText())).toBe(text)
   await expect(buttons).toHaveCount(2)
 })
@@ -127,8 +125,6 @@ const tokenNames = [
   'button-radius',
 ]
 
-// Mounts one placeholder through the public facade and reads the computed style of its box, line,
-// label, symbol and button, with the button at rest and hovered.
 async function readPlaceholder(
   page: import('@playwright/test').Page,
   css: string,
@@ -254,7 +250,6 @@ test('a placeholder without tokens keeps the look it had before the tokens', asy
     'padding-left': '0px',
     'border-top-width': '0px',
   })
-  // The line is the footer's 0.9em of the 15px editor text, and its symbol and gap follow it.
   expect(rest.line['font-size']).toBe('13.5px')
   expect(parseFloat(rest.line['column-gap'])).toBeCloseTo(13.5 * 0.4, 1)
   expect(rest.line.color).toBe(probes.muted)
@@ -270,12 +265,9 @@ test('a placeholder without tokens keeps the look it had before the tokens', asy
   expect(parseFloat(rest.button['padding-left'])).toBeCloseTo(13.5 * 0.65, 1)
   expect(parseFloat(rest.button['padding-right'])).toBeCloseTo(13.5 * 0.65, 1)
   expect(rest.button['border-top-left-radius']).toBe('999px')
-  // The button at rest is 1.5 lines of text, 0.05em above and below and a 1px border.
   expect(parseFloat(rest.button.height)).toBeCloseTo(13.5 * 1.6 + 2, 0)
-  // Hovering changes only the border, as before.
   expect(hover['background-color']).toBe(probes.code)
   expect(hover['border-top-color']).toBe(probes.muted)
-  // The box still takes the width of its content, not the column's.
   expect(rest.boxDisplay).toBe('inline-flex')
 })
 

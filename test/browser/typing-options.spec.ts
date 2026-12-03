@@ -2,8 +2,7 @@ import type { Page } from '@playwright/test'
 import { controlInputTimers, finishInput } from './timing'
 import { test, expect, observe, operation } from './fixtures'
 
-// Bracket pairing, list continuation and indentation through a real browser's key and input
-// events, which jsdom does not reproduce.
+// Bracket pairing, list continuation and indentation need a real browser's key and input events, which jsdom does not reproduce.
 
 type Mode = 'formatted' | 'source'
 
@@ -63,7 +62,6 @@ for (const mode of ['formatted', 'source'] as const) {
       await page.keyboard.type(' (')
       await saved(page).toBe('a b ()')
       await page.keyboard.press('Backspace')
-      // Markdown drops the space at the end of a formatted note.
       await saved(page).toBe(mode === 'source' ? 'a b ' : 'a b')
       await open(page, 'a bcd e', 'a ', mode, paired)
       await page.keyboard.press('Shift+ArrowRight')
@@ -305,7 +303,6 @@ test.describe('source mode', () => {
     await page.keyboard.press('Shift+Tab')
     await saved(page).toBe('ab\n')
     expect(await focused()).toBe(false)
-    // Back in the source, Tab indents again.
     await open(page, 'ab\n', 'ab', 'source', { indentWidth: 2 })
     await page.keyboard.press('Tab')
     await saved(page).toBe('ab\t\n')

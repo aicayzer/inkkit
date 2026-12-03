@@ -52,7 +52,6 @@ test.each([
   'example.com\n',
   'ftp://example.com',
 ])('refuses %j', (input) => {
-  // Leading and trailing white space is trimmed, so a trailing line break alone is fine.
   expect(normalizeLinkAddress(input)).toBe(
     input === 'example.com\n' ? 'https://example.com' : undefined,
   )

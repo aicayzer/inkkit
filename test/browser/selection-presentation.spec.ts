@@ -11,10 +11,6 @@ declare global {
   }
 }
 
-/**
- * Two editors with a paragraph and a field around them, as a host page might have. These cases
- * read the custom highlight, so the editors keep it unless `drawn` asks for the drawn layer.
- */
 async function mountPage(page: Page, texts: string[], drawn = false) {
   await page.goto('/')
   await page.waitForFunction(() => Boolean(window.inkkitPlayground))
@@ -66,7 +62,6 @@ const painted = (page: Page) =>
 const expectPainted = (page: Page, expected: string[]) =>
   expect.poll(() => painted(page)).toEqual(expected)
 
-/** The colour the painted selection has in the first editor's text. */
 const colour = (page: Page, editor = 0) =>
   page
     .locator(`#editor-${editor} .ProseMirror`)
@@ -75,13 +70,7 @@ const colour = (page: Page, editor = 0) =>
         getComputedStyle(node, '::highlight(inkkit-selection)').backgroundColor,
     )
 
-/**
- * Double-clicks the first word of a paragraph. On a busy machine WebKit sometimes takes the two
- * clicks as separate clicks and leaves a caret, so the browser never selected a word and there is
- * nothing for the editor to paint. The gesture is repeated, after a pause longer than the
- * double-click interval so a retry is not counted as a triple click, until the browser holds a
- * word. What the editor then paints is the assertion.
- */
+/** On a busy machine WebKit sometimes takes the two clicks as separate and leaves a caret: repeat after a pause longer than the double-click interval, until the browser holds a word. */
 async function word(page: Page, editor: number, paragraph = 0) {
   const target = page.locator(`#editor-${editor} .ProseMirror p`).nth(paragraph)
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -167,7 +156,6 @@ test('selecting in one editor and then another paints only the latest selection'
   await expectPainted(page, ['Another'])
   await word(page, 0, 1)
   await expectPainted(page, ['Second'])
-  // A caret placed in an editor shows no selection at all.
   await page.locator('#editor-1 .ProseMirror p').click()
   await expectPainted(page, [])
 })
@@ -183,7 +171,6 @@ test('a native selection outside the editors replaces the painted one', async ({
     'Plain page text',
   )
   await expectPainted(page, [])
-  // Clicking page text without selecting anything also leaves nothing behind.
   await word(page, 1)
   await expectPainted(page, ['Another'])
   await page.locator('#outside').click({ position: { x: 5, y: 5 } })
@@ -268,7 +255,6 @@ test('a host blur with the window resigning keeps the inactive selection until a
     kept: before.kept,
   })
   expect(await colour(page)).toBe(blue)
-  // Returning to the window activates nothing until the host focuses the editor again.
   await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await expect.poll(state).toMatchObject({
     painted: ['First'],
@@ -279,7 +265,6 @@ test('a host blur with the window resigning keeps the inactive selection until a
     painted: ['First'],
     active: [true, false],
   })
-  // The user then selects in the other editor, and nothing of the first remains.
   await page.evaluate(() => {
     window.selectionEditors[0]!.blur()
     window.dispatchEvent(new Event('blur'))
@@ -300,7 +285,6 @@ test('the selection fills only the text, never the margins or the gaps between b
   await page.keyboard.press('ControlOrMeta+a')
   await expectPainted(page, [sentence.replaceAll('\n', '')])
   const surface = page.locator('#editor-0 .ProseMirror')
-  // The surface's own ::selection, which a descendant rule does not reach, is clear too.
   for (const selector of ['', ' p'])
     expect(
       await page
@@ -432,7 +416,6 @@ test('selecting in a read-only editor paints in the active colour and clears whe
   await expectPainted(page, [])
 })
 
-/** The bars each editor's drawn layer shows, and their colour. */
 const bars = (page: Page) =>
   page.evaluate(() =>
     [0, 1].map((index) => {

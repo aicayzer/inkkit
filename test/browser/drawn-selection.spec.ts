@@ -91,7 +91,6 @@ const middle = (line: Line) => ({
   y: (line.top + line.bottom) / 2,
 })
 
-/** Selects from the middle of `from` down by `lines` lines, with one click and the keyboard. */
 async function selectAcross(page: Page, from: Line, lines: number) {
   const start = middle(from)
   await page.mouse.click(start.x, start.y)
@@ -113,20 +112,16 @@ test('a selection over wrapped lines is one bar per line, centred on its text', 
   expect(result.highlighted).toBe(0)
   for (const [index, bar] of result.bars.entries()) {
     const line = wrapped[index]!
-    // As tall as the line, with the spare line height split above and below the text.
     expect(Math.abs(bar.bottom - bar.top - height)).toBeLessThanOrEqual(1)
     expect(
       Math.abs((bar.top + bar.bottom) / 2 - (line.top + line.bottom) / 2),
     ).toBeLessThanOrEqual(1)
   }
-  // The bars of consecutive lines meet, with no gap and no overlap.
   expect(Math.abs(result.bars[1]!.top - result.bars[0]!.bottom)).toBeLessThan(1)
   expect(Math.abs(result.bars[2]!.top - result.bars[1]!.bottom)).toBeLessThan(1)
-  // Whole lines in the middle run edge to edge; the ends stop at the selection.
   expect(Math.abs(result.bars[1]!.left - wrapped[1]!.left)).toBeLessThan(1)
   expect(result.bars[0]!.left).toBeGreaterThan(wrapped[0]!.left + 10)
 
-  // The inactive colour after the editor loses focus, and nothing once collapsed.
   const active = result.bars[0]!.colour
   expect(result.bars.every((bar) => bar.colour === active)).toBe(true)
   await operation(page, 'blur')
@@ -150,7 +145,6 @@ test('text behind an opaque background keeps the engine highlight', async ({
   await page.addStyleTag({
     content: '.inkkit-root { --inkkit-code-background: rgb(240, 240, 240) }',
   })
-  // Select the code text through the DOM; the editor reads the selection back.
   await page.locator('.inkkit-root .ProseMirror pre code').evaluate((code) => {
     // The code controls' labels sit in the same element but aren't editable text.
     const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT, {

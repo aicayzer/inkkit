@@ -281,7 +281,6 @@ test.each([true, false])(
   },
 )
 
-/** Mounts two editors, the second after the first, and an outside paragraph and field. */
 async function withPage(
   run: (page: {
     one: InkKitEditor
@@ -336,7 +335,6 @@ const select = (view: EditorView, from: number, to: number) =>
 const rootOf = (view: EditorView) => view.dom.closest('.inkkit-root')!
 const active = (view: EditorView) =>
   rootOf(view).classList.contains('inkkit-selection-active')
-/** What a user does by dragging across text outside the editors. */
 function selectOutside(node: Node, collapsed = false) {
   const range = document.createRange()
   range.selectNodeContents(node)
@@ -365,7 +363,6 @@ test('a view whose document changes does not take the selection from the focused
     one.focus()
     select(first, 1, 6)
     expect(active(first)).toBe(true)
-    // A background editor given a selection, as a host sync does, leaves the focused one in charge.
     two.loadDocument({
       documentId: 'two',
       format: 'md',
@@ -403,7 +400,6 @@ test('a selection kept while focus is in a host field stays until a selection is
     one.focus()
     select(first, 1, 6)
     field.focus()
-    // Focusing a field moves the document selection into it without selecting anything.
     selectOutside(field.parentElement!, true)
     expect(active(first)).toBe(false)
     expect(paintedText()).toEqual(['First'])
@@ -448,7 +444,6 @@ test('a host blur keeps the selection in the inactive colour until something els
     one.focus()
     select(first, 1, 6)
     const before = one.snapshot()
-    // The window resigns: the host blurs the editor, which also empties the document selection.
     one.blur()
     window.dispatchEvent(new Event('blur'))
     document.dispatchEvent(new Event('selectionchange'))
@@ -457,13 +452,11 @@ test('a host blur keeps the selection in the inactive colour until something els
     expect(active(first)).toBe(false)
     expect(paintedText()).toEqual(['First'])
     expect(one.snapshot()).toEqual(before)
-    // The user returns and selects text outside the editors.
     window.dispatchEvent(new Event('focus'))
     expect(paintedText()).toEqual(['First'])
     selectOutside(outside)
     expect(paintedText()).toEqual([])
     expect(first.state.selection.empty).toBe(false)
-    // Focusing the editor again shows the kept selection as active.
     one.focus()
     select(first, 1, 6)
     expect(active(first)).toBe(true)

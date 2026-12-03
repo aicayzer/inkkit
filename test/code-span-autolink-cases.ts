@@ -1,5 +1,3 @@
-// The marker `x` is selected and replaced by the typed keys, so a case places
-// input without typing container syntax or changing other blocks.
 export const codeSpanAutolinkCases = [
   ['a URL', 'x\n', '`http://x.com`', '`http://x.com`\n'],
   ['a www address', 'x\n', '`www.x.com`', '`www.x.com`\n'],
@@ -66,8 +64,6 @@ export const codeSpanAutolinkCases = [
   ],
 ] as const
 
-// Plain-text paste keeps the backticks as text. A link ends before the
-// backticks after it, so it opens the address that was written.
 export const codeSpanPasteCases = [
   ['a URL', '`http://x.com`', '\\`<http://x.com>\\`\n', 'http://x.com'],
   [
@@ -109,7 +105,6 @@ export const codeSpanPasteCases = [
   ],
 ] as const
 
-// Two addresses between backticks are two links, not one.
 export const codeSpanPasteTwoAddresses = {
   pasted: '`http://a.com`,`http://b.com`',
   saved: '\\`<http://a.com>\\`,\\`<http://b.com>\\`\n',

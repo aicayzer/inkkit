@@ -14,7 +14,6 @@ const cases = [
   {
     name: 'image',
     source: `${intro}![Example](asset:example)\n`,
-    // A loaded document that ends in an image already holds the gap cursor.
     reach: async (page: Page) => operation(page, 'focus'),
   },
   {
@@ -38,8 +37,6 @@ const cases = [
     },
   },
   {
-    // A fence at the top level holds a text caret, not a gap; one inside a callout is
-    // followed by the callout's gap.
     name: 'callout with a fence',
     source: `${intro}> [!note]\n> \`\`\`js\n> const a = 1\n> \`\`\`\n`,
     reach: async (page: Page) => {
@@ -87,16 +84,13 @@ for (const { name, source, reach } of cases) {
     expect(caret.width).toBeLessThanOrEqual(2)
     expect(Math.abs(caret.height - line)).toBeLessThanOrEqual(1.5)
 
-    // Where it is drawn: measured on screen, with the blink paused on its visible half.
     await page.addStyleTag({
       content: '.ProseMirror-gapcursor::after { animation: none !important }',
     })
     await cursor.evaluate((node) =>
       node.scrollIntoView({ block: 'center', behavior: 'instant' }),
     )
-    // ProseMirror scrolls the selection into view a moment later. The whole viewport is
-    // captured, so its pixels and the cursor's rectangle share one origin; keep a capture
-    // only if the cursor stood still while it was taken.
+    // ProseMirror scrolls the selection into view a moment later; keep a capture only if the cursor stood still while it was taken.
     const place = () =>
       cursor.evaluate((node) => {
         const { x, y } = node.getBoundingClientRect()
@@ -165,7 +159,6 @@ for (const { name, source, reach } of cases) {
       type: 'drawn',
       description: JSON.stringify({ origin, drawn, line }),
     })
-    // It sits where the next paragraph would start: below the previous block's margin.
     const above = await cursor.evaluate((node) => {
       const previous = node.previousElementSibling!
       return {
@@ -180,7 +173,6 @@ for (const { name, source, reach } of cases) {
     expect(drawn.width).toBeLessThanOrEqual(3)
     expect(Math.abs(drawn.height - line)).toBeLessThanOrEqual(2)
 
-    // Typing there starts a paragraph and leaves the bytes before it alone.
     await page.keyboard.type('X')
     await expect
       .poll(async () => (await observe(page)).snapshot!.text)

@@ -18,7 +18,6 @@ const list = (ordered: boolean, ...items: RichTextBlock[][]): List => ({
   items: items.map((blocks) => ({ blocks })),
 })
 
-/** A list `levels` deep whose innermost item holds `text`. */
 function deep(levels: number, text: string): List {
   let inner = list(false, [para(text)])
   for (let level = levels - 1; level >= 1; level--)
@@ -26,7 +25,6 @@ function deep(levels: number, text: string): List {
   return inner
 }
 
-/** The items of the innermost list holding `text`. */
 function itemsAround(
   document: RichTextDocument,
   text: string,
@@ -94,7 +92,6 @@ describe('a paste of several lines into a list item makes sibling items', () => 
       ])
       editor.loadDocument(rich(doc(list(true, [para('a')], [para()]))))
       select(editor, 'a', { caret: 'end' })
-      // The caret moves into the empty second item.
       await editor.paste({ text: '\nq\nr' })
       expect(richSnapshot(editor).document).toEqual(
         doc(list(true, [para('a')], [para('q')], [para('r')], [para()])),
@@ -150,7 +147,6 @@ test('a paste or plain insertion the document refuses fails instead of doing not
   withRichEditor({}, async ({ editor }) => {
     editor.loadDocument(rich(doc(para('ab'))))
     select(editor, 'a', { caret: 'end' })
-    // Every edit refused, as the guard refuses one RTF can't hold.
     const behaviour = richTextFormat.richText as { allows: unknown }
     const allows = behaviour.allows
     behaviour.allows = () => false

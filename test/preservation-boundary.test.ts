@@ -62,8 +62,6 @@ for (const spacing of [
   })
 }
 
-// Before a soft break the exposed spaces are kept, with the authored entity
-// retained; at the end of the paragraph they are not saved.
 for (const [place, tail, kept] of [
   [
     'before a soft break',

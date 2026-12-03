@@ -78,7 +78,6 @@ test('a missing link is described, not disabled, and a present one is not @linke
   await expect(missing).not.toHaveAttribute('aria-disabled', /.*/)
   await expect(present).not.toHaveAttribute('aria-description', /.*/)
   await expect(present).not.toHaveAttribute('title', /.*/)
-  // Enter still opens a missing target, so the host can offer to create it.
   await missing.focus()
   await page.keyboard.press('Enter')
   const events = (await operation(page, 'fileEvents')) as {

@@ -32,7 +32,6 @@ test('typing spaces beside an image and formatted text in a table cell saves the
   expect((await observe(page)).snapshot!.text).toBe(saved)
 })
 
-// Each edit lands in the middle of a cell's text, so the arrow key collapses the found text.
 const tables = [
   {
     name: 'a line break in a cell',
@@ -134,7 +133,6 @@ test('repeated Shift-Enter at the start, middle and end of table cells keeps the
   }
   await breakTwice('xx', 0)
   await breakTwice('yy', 0)
-  // After the authored break that ends the cell.
   await breakTwice('rr', 3)
   const saved =
     '| Name | Other |\n| --- | --- |\n| <br /><br />xx<br /><br />yy | rr<br><br /><br /> |\n'

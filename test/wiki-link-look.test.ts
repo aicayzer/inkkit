@@ -26,7 +26,6 @@ async function mount(
   )
   editors.push(editor)
   editor.loadDocument({ documentId: 'note', generation: 1, format: 'md', text })
-  // The element that draws the icon, holding the first character of its link.
   const icons = () => [
     ...root.querySelectorAll<HTMLElement>('.inkkit-wiki-link-lead'),
   ]
@@ -54,7 +53,6 @@ test('a presented link has a decoration-only icon in a paragraph, a heading and 
   expect(icons()).toHaveLength(3)
   for (const icon of icons()) {
     const link = icon.closest('.inkkit-wiki-link')!
-    // The icon is generated content, so the link's text is the label, whole and once.
     expect(icon.textContent).toBe('P')
     expect(link.textContent).toBe('Plan')
     expect(link.childNodes).toHaveLength(2)
@@ -184,11 +182,9 @@ test('a link carries its tint with or without an icon, and a refresh follows the
   expect(present).toHaveLength(3)
   for (const link of present) {
     expect(tintOf(link)).toBe('rgba(0, 0, 255, 0.2)')
-    // A tint is a colour only: the link keeps its one text node and gains no icon.
     expect(link.childNodes).toHaveLength(1)
   }
   expect(icons()).toHaveLength(0)
-  // A missing target is drawn as missing and takes no tint.
   const gone = links().find((link) => link.textContent === 'Gone')!
   expect(gone.getAttribute('data-missing')).toBe('true')
   expect(tintOf(gone)).toBe('')

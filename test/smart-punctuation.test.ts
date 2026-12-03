@@ -6,17 +6,11 @@ import type { EditorView } from '@milkdown/kit/prose/view'
 import { InkKitEditor, InkKitError, type DocumentInput } from '../src/index'
 import { semanticSignature } from '../src/preserve'
 
-// Smart punctuation turns the quote or dash being typed into a curly quote or
-// a dash. It is off by default and applies to nothing already in the note.
-
 interface Session {
   editor: InkKitEditor
   view: EditorView
-  /** Types one character at a time, as keys do. */
   type(text: string): void
-  /** Puts the caret after the first `text`, or at the document's end. */
   caret(text?: string): void
-  /** Saves, then checks that the saved text reopens as the same document. */
   save(): string
 }
 
@@ -499,7 +493,6 @@ describe('Undo', () => {
       expect(s.save()).toBe('say “')
       expect(s.editor.undo(1)).toBe(true)
       expect(s.save()).toBe('say "')
-      // The next Undo removes the typing, with the plain character.
       expect(s.editor.undo(1)).toBe(true)
       expect(s.save()).toBe('say')
     }))
@@ -715,7 +708,6 @@ describe('code and tags inside the block', () => {
 })
 
 describe('a quote that a composition commits', () => {
-  // A composition that commits `text` at the caret, as the browser reports it.
   function compose(s: Session, text: string, composition: boolean) {
     s.view.dom.dispatchEvent(new Event('compositionstart'))
     const { from } = s.view.state.selection

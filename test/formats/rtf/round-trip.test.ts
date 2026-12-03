@@ -35,7 +35,6 @@ const marks: Exclude<RichTextMark['type'], 'link'>[] = [
   'code',
 ]
 
-/** Every mark alone and in pairs, in canonical order, except superscript with subscript. */
 function markCombinations(): RichTextMark[][] {
   const result: RichTextMark[][] = marks.map((type) => [{ type }])
   for (let a = 0; a < marks.length; a++)

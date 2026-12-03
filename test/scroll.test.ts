@@ -1,8 +1,6 @@
 import { expect, test } from 'vitest'
 import { scrollWholePixels } from '../src/scroll'
 
-// Stores positions as whole pixels, rounding to the nearest, as engines with
-// integer scroll offsets do.
 function wholePixelElement(top: number, left = 0, maxTop = 1000) {
   let y = top,
     x = left

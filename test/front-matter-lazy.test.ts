@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { TextSelection as Selection } from '@milkdown/kit/prose/state'
 
-// The YAML reader is a chunk of its own. Each test starts from modules that
-// have not loaded it, and decides when, or whether, it arrives.
+// The YAML reader is a chunk of its own: each test starts from modules that have not loaded it and decides when, or whether, it arrives.
 
 const recipe =
   '---\nmodified: 2024-01-16\ntags:\n  - personal\n  - draft\n---\nPREP TIME: 10 mins\n\nBody text.\n'
@@ -16,7 +15,6 @@ const input = (text: string) => ({
   text,
 })
 
-/** A reader that arrives when `arrive` is called, or fails to load while `options.fail` is set. */
 function chunk(options: { fail?: boolean } = {}) {
   let release!: () => void
   const gate = new Promise<void>((resolve) => (release = resolve))
@@ -41,7 +39,6 @@ function chunk(options: { fail?: boolean } = {}) {
   return { seen, arrive, options }
 }
 
-/** Simulates a composition: ProseMirror reports it through `view.composing`. */
 function compose(view: { dom: HTMLElement }) {
   let composing = true
   Object.defineProperty(view, 'composing', {
@@ -148,7 +145,6 @@ test('front matter shows as source until the reader arrives, then as properties,
       mounted.root.querySelector('.inkkit-literal-markdown')?.textContent,
     ).toContain('modified: 2024-01-16')
 
-    // The caret is in the body, and stays there.
     const body = mounted.view().state.doc.firstChild!.nodeSize + 3
     mounted.select(body)
     const selected = mounted.view().state.selection.from
@@ -161,7 +157,6 @@ test('front matter shows as source until the reader arrives, then as properties,
     expect(mounted.editor.snapshot()).toEqual(before)
     expect(mounted.view().state.selection.from).toBe(selected)
     expect(mounted.changes).toHaveLength(changes)
-    // Any command state sent for the redraw is the one already known.
     expect(mounted.states.slice(states - 1)).toSatisfy((sent: unknown[]) =>
       sent.every((state) => JSON.stringify(state) === JSON.stringify(sent[0])),
     )
@@ -222,7 +217,6 @@ test('a document loaded before the reader arrives draws no card for the old one'
     await arrive()
     expect(mounted.card()).toBeNull()
     expect(mounted.editor.snapshot().text).toBe(plain)
-    // A later document with front matter draws at once: the reader is here.
     mounted.editor.loadDocument(input(recipe))
     expect(mounted.card()?.dataset.state).toBe('properties')
   } finally {
@@ -273,7 +267,6 @@ test('a reader that cannot load leaves the front matter as source and reports an
     expect(error).toBeInstanceOf(InkKitError)
     expect(error!.code).toBe('internal')
     expect(error!.cause).toBeInstanceOf(Error)
-    // The document and the editor are as they were, and typing does not report it again.
     expect(mounted.editor.snapshot()).toMatchObject({
       text: recipe,
       dirty: false,
@@ -295,14 +288,12 @@ test('a reader that failed is tried again for a new document and for a new prefe
     expect(mounted.errors).toHaveLength(1)
     expect(seen.requested).toBe(1)
 
-    // The next document with front matter asks again, and fails again.
     mounted.editor.loadDocument(input(recipe))
     await settle()
     expect(seen.requested).toBe(2)
     expect(mounted.errors).toHaveLength(2)
     expect(mounted.card()).toBeNull()
 
-    // A new preference asks again, and this time the reader arrives.
     options.fail = false
     mounted.editor.setDisplayPreferences({})
     mounted.editor.setDisplayPreferences({ frontMatter: 'properties' })
@@ -344,7 +335,6 @@ test('a failure while drawing the card is reported and leaves the editor usable'
       'internal',
     )
     expect(mounted.card()).toBeNull()
-    // The next transaction draws it.
     view.dispatch = dispatch
     mounted.select(view.state.doc.firstChild!.nodeSize + 2)
     expect(mounted.card()?.dataset.state).toBe('properties')
@@ -368,14 +358,12 @@ test('a reader that arrives during a composition outside the block waits for the
     expect(mounted.card()).toBeNull()
     expect(mounted.root.querySelector('.inkkit-literal-markdown')).toBe(dom)
 
-    // The composition's own transactions do not draw it either.
     const view = mounted.view()
     view.dispatch(view.state.tr.insertText('ni', body))
     view.dispatch(view.state.tr.insertText('nih', body))
     expect(mounted.card()).toBeNull()
     expect(mounted.root.querySelector('.inkkit-literal-markdown')).toBe(dom)
 
-    // When it ends, with nothing else typed, the card follows.
     end()
     await settle()
     expect(mounted.card()?.dataset.state).toBe('properties')
@@ -440,7 +428,6 @@ test('a caret in the front matter when the reader arrives stays there, and the c
     await arrive()
     const selection: Selection = mounted.view().state.selection as Selection
     expect(selection.from).toBe(inside)
-    // The block is the same element, still shown as source for editing.
     expect(mounted.card()).toBeNull()
     expect(mounted.root.querySelector('.inkkit-literal-markdown')).toBe(dom)
 

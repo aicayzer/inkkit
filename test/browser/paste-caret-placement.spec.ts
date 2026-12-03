@@ -2,8 +2,6 @@ import { nextHistoryStep } from './timing'
 import type { Page } from '@playwright/test'
 import { test, expect, observe, operation } from './fixtures'
 
-// Loads `source` and selects the first `selected` after the first `after` in
-// its text, or puts the caret there when `selected` is empty.
 async function caretAfter(
   page: Page,
   source: string,
@@ -39,8 +37,6 @@ async function caretAfter(
   })
 }
 
-// Dispatches a paste whose clipboard holds only `text/plain`, or also the
-// other types given.
 async function pastePlain(
   page: Page,
   text: string,

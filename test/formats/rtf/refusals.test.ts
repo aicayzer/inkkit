@@ -185,7 +185,6 @@ describe('commands for what RTF cannot hold are unavailable', () => {
           view.state.schema.nodes.paragraph!.create(),
         ),
       )
-      // Tab on the deepest item would make a tenth level.
       view.dispatch(
         view.state.tr.setSelection(
           TextSelection.create(view.state.doc, deepest + 2),
@@ -269,8 +268,6 @@ describe('paste into RTF keeps what RTF can hold', () => {
       )
     }))
 
-  // A pasted paragraph that joins the paragraph at the caret takes that paragraph's alignment, as
-  // typed text would; a whole paragraph keeps its own.
   test('styled spans from a word processor keep their marks and alignment', () =>
     withRichEditor({}, async ({ editor }) => {
       editor.loadDocument(rich(doc(para())))

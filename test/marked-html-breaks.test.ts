@@ -5,9 +5,6 @@ import type { Node as ProseNode } from '@milkdown/kit/prose/model'
 import { TextSelection } from '@milkdown/kit/prose/state'
 import type { FormatCommand, InkKitEditor } from '../src/core'
 
-// A `<br>` inside formatting or a link that is a paragraph's only child is a
-// line break, as it is beside other text; only a paragraph holding nothing
-// but the break is a spacer.
 const marks = [
   ['bold', '**', '**'],
   ['italic', '*', '*'],
@@ -106,7 +103,6 @@ for (const [name, open, close] of marks) {
           name === 'link' ? { destination: 'https://example.com' } : undefined,
         ),
       ).toBe(true)
-      // The newly formatted break takes the writer's spelling.
       const applied = `${open}a<br />b${close}\n\nOther &amp; text\n`
       expect(editor.snapshot().text).toBe(applied)
       editor.undo()

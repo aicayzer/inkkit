@@ -50,8 +50,7 @@ const document1 = {
   format: 'md' as const,
 }
 
-// What the browser does for a typed character: the textarea changes first,
-// then reports it.
+// The textarea changes first, then reports it.
 function type(plain: HTMLTextAreaElement, character: string) {
   const at = plain.selectionStart
   plain.dispatchEvent(
@@ -205,8 +204,6 @@ test('a read-only editor refuses typed source', () =>
     expect(editor.snapshot().text).toBe(text)
   }))
 
-// Typing separated by a pause is a separate undo step, as in the formatted
-// editor.
 const pause = () => vi.advanceTimersByTime(600)
 
 test('typing separated by pauses undoes and redoes one step at a time', () =>
@@ -482,7 +479,6 @@ test('undo and redo run through formatted history and source steps in order', ()
     expect(editor.snapshot().text).toBe(withY)
   }))
 
-// A small deterministic generator, so a failure names its seed.
 function random(seed: number) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0
@@ -492,7 +488,6 @@ function random(seed: number) {
   }
 }
 
-// Deterministic seeds make a failure reproducible on a shared runner.
 const seeds = Number(process.env.SOURCE_TYPING_SEEDS) || 60
 
 test('random typing, undo, redo and mode switches keep every view of the text in agreement', async () => {
@@ -546,7 +541,6 @@ test('random typing, undo, redo and mode switches keep every view of the text in
           log.push('paste')
           editor.pasteAsPlainText('P')
         } else {
-          // Undo as far as it goes, then redo the same number of times.
           log.push('roundtrip')
           const before = editor.snapshot().text
           let undone = 0

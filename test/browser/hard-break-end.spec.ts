@@ -106,7 +106,6 @@ for (const ending of ['\n', '\r\n']) {
       await saved(page, broken)
       await caretAfterMatch(page, 'Untouched _after_'.replaceAll('_', ''))
       await saved(page, broken)
-      // A pending trailing break is not part of the saved document.
       await load(page, broken)
       await saved(page, broken)
       if (broken === typed)

@@ -2,9 +2,6 @@ import { controlInputTimers, finishInput } from './timing'
 import type { Page } from '@playwright/test'
 import { test, expect, observe, operation, caretAfterMatch } from './fixtures'
 
-// Smart quotes and dashes follow real key presses in the browser, which jsdom
-// does not reproduce: the keys, the caret, Undo and Backspace.
-
 async function load(page: Page, text: string) {
   await page.evaluate(
     (text) => window.inkkitPlayground.replaceDocument(text, 'md'),
@@ -148,7 +145,6 @@ test('source view types straight characters', async ({ page, openFixture }) => {
   await saved(page).toBe(`Plain "a" it's -- ---`)
 })
 
-// Edit > Undo and the touch gestures arrive as beforeinput events, not keys.
 const historyInput = (page: Page, inputType: 'historyUndo' | 'historyRedo') =>
   page
     .getByRole('textbox', { name: 'Formatted Markdown editor' })
@@ -158,7 +154,6 @@ const historyInput = (page: Page, inputType: 'historyUndo' | 'historyRedo') =>
         cancelable: true,
       })
       editor.dispatchEvent(event)
-      // The editor handles it itself, so the browser has nothing left to do.
       if (!event.defaultPrevented) throw new Error('beforeinput not handled')
     }, inputType)
 
@@ -212,7 +207,6 @@ test('a hyphen already in the note, or typed before the caret moved, stays a hyp
   await saved(page).toBe('a --- b –\n')
 })
 
-// A dead key, as on US International layouts, makes the quote through a composition.
 test('a quote that a dead key makes follows the rules', async ({
   page,
   openFixture,

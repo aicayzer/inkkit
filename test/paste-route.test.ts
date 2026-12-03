@@ -87,7 +87,6 @@ async function settle() {
   for (let i = 0; i < 3; i++) await new Promise((r) => setTimeout(r, 0))
 }
 
-/** The bytes `pasteAsPlainText` saves for `text` over the selected `target`. */
 async function literal(source: string, text: string, mode = 'formatted') {
   let saved = ''
   await session(source, undefined, (editor) => {

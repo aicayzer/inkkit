@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test'
 
-// Date-only control separates history steps without delaying native input or
-// replacing the browser's timers and selection handling.
+// Faking only Date separates history steps without delaying native input or replacing the browser's timers.
 export async function nextHistoryStep(page: Page): Promise<void> {
   const now = await page.evaluate(() => Date.now())
   await page.clock.setFixedTime(now + 501)

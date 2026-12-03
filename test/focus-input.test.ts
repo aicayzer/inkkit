@@ -65,7 +65,6 @@ for (const text of ['Background document', 'Béfore 😀 after\r\n']) {
         cancelable: true,
       }),
     )
-    // This is the browser's native caret movement, after keydown returns.
     const end = node.textContent!.length
     window.getSelection()!.collapse(node, end)
     expect(editor!.textSnapshot().selection).toMatchObject({ from: 1, to: 1 })

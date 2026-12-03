@@ -73,7 +73,6 @@ test.each(['the source surface', 'the diagram store', 'Milkdown'])(
     expect(errors).toHaveLength(1)
     expect(errors[0]).toBeInstanceOf(InkKitError)
     expect(errors[0]).toMatchObject({ code: 'internal', cause: failure })
-    // The editor is destroyed all the same, and a second call does nothing.
     expect(() => editor.snapshot()).toThrow(
       expect.objectContaining({ code: 'destroyed' }),
     )

@@ -6,9 +6,6 @@ import type { EditorView } from '@milkdown/kit/prose/view'
 import { InkKitEditor, InkKitError } from '../src/index'
 import { semanticSignature } from '../src/preserve'
 
-// A block kept as literal Markdown is read again when an edit changes what its
-// text means, and Enter at its end starts a paragraph after it.
-
 type Step =
   | { after: string }
   | { select: string }
@@ -17,8 +14,6 @@ type Step =
   | 'undo'
   | 'redo'
 
-// Runs the steps through the facade and returns what the editor saves, after
-// checking that it reopens as the edited document.
 async function edit(
   source: string,
   steps: Step[],
@@ -98,7 +93,6 @@ const names = (view: EditorView) => {
   return found
 }
 
-// Untouched blocks keep their authored syntax around each edit.
 const around = (block: string, ending = '\n') =>
   `Intro __bold__ and * star.\n\n${block}\n\n* item _one_\n`.replaceAll(
     '\n',
@@ -345,8 +339,6 @@ describe('a blank line typed into a literal block splits it', () => {
 })
 
 test('an edit whose blocks would change other blocks is still refused', async () => {
-  // As a definition, the first block would resolve the reference in the
-  // second, which the editor still shows as literal.
   const source = 'A [^ref] x.\n\nB [y][ref] z.\n'
   const root = document.createElement('div')
   document.body.append(root)

@@ -18,7 +18,6 @@ import type {
 
 type Editor = InkKitEditor<DocumentFormat>
 
-/** The editor's Milkdown context, for tests that dispatch transactions directly. */
 export const ctxOf = (editor: Editor) => editor['editor'].ctx
 
 export interface RichMounted {
@@ -30,7 +29,6 @@ export interface RichMounted {
 
 const directory = join(dirname(fileURLToPath(import.meta.url)), 'fixtures')
 
-/** The golden documents the Swift converter wrote from real RTF files, by name. */
 export const fixtures: Record<string, RichTextDocument> = Object.fromEntries(
   readdirSync(directory)
     .filter((name) => name.endsWith('.json'))
@@ -42,7 +40,6 @@ export const fixtures: Record<string, RichTextDocument> = Object.fromEntries(
     ]),
 )
 
-/** Mounts an editor that offers RTF, Markdown and TXT, runs `run` and destroys it. */
 export async function withRichEditor<T>(
   options: Omit<EditorOptions<DocumentFormat>, 'formats'> & {
     formats?: readonly DocumentFormat[]
@@ -71,7 +68,6 @@ export async function withRichEditor<T>(
 
 let generation = 1000
 
-/** A load of `document` with a new generation. */
 export function rich(document: unknown): RichTextDocumentInput {
   return {
     documentId: 'rtf-document',
@@ -81,7 +77,6 @@ export function rich(document: unknown): RichTextDocumentInput {
   }
 }
 
-/** A Markdown or TXT load with a new generation. */
 export function text(format: 'md' | 'txt', value: string): TextDocumentInput {
   return {
     documentId: `${format}-document`,
@@ -106,14 +101,12 @@ export function para(
   }
 }
 
-/** The RTF snapshot, which the test expects the editor to give. */
 export function richSnapshot(editor: Editor): RichTextDocumentSnapshot {
   const snapshot = editor.snapshot()
   expect(snapshot.format).toBe('rtf')
   return snapshot as RichTextDocumentSnapshot
 }
 
-/** Selects `needle` in the readable text, or puts the caret after it with `caret`. */
 export function select(
   editor: Editor,
   needle: string,
@@ -133,7 +126,6 @@ export function select(
   editor.selectTextRange({ snapshotId: readable.snapshotId, from, to })
 }
 
-/** Types `value` one character at a time, as native input arrives. */
 export function type(editor: Editor, value: string): void {
   const { generation } = editor.commandState()
   for (const character of value)

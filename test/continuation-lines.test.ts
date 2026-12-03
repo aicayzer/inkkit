@@ -39,7 +39,6 @@ const content = (doc: ProseNode) =>
     key === 'id' ? undefined : value,
   )
 
-// Types `text` after the first occurrence of `word`.
 function typeAfter(ctx: Ctx, word: string, text: string) {
   const view = ctx.get(editorViewCtx)
   let at = -1
@@ -51,7 +50,6 @@ function typeAfter(ctx: Ctx, word: string, text: string) {
   view.dispatch(view.state.tr.insertText(text, at))
 }
 
-// [loaded, word typed after, saved]
 const cases: Array<[string, string, string, string]> = [
   ['a list item', '- one\n- two\n  more\n', 'two', '- one\n- twos\n  more\n'],
   [
@@ -150,7 +148,6 @@ for (const [name, source, word, saved] of cases)
       const edited = content(ctx.get(editorViewCtx).state.doc)
       const text = editor.snapshot().text
       expect(text).toBe(saved)
-      // The whole-document path writes the same text as the local one.
       const whole = withoutLocalEdits(new Preservation(ctx, source))
       expect(whole.serialize(ctx.get(editorViewCtx).state.doc)).toBe(saved)
       editor.loadDocument({ ...input, generation: 2, text })
@@ -181,11 +178,7 @@ test('splitting an address on an indented line keeps the indentation', () =>
     expect(editor.snapshot().text).toBe('- one\n  https://a.example/x y\n')
   }))
 
-// A busy machine slows a sample but never speeds one up, so the fastest of
-// many samples is the least disturbed. The sizes are sampled in turn, so a
-// stall slows both. Reading 20,000 spaces takes about 10 times as long as
-// reading 2,000 when time grows linearly and about 100 times when it grows
-// quadratically; the bound lies between.
+// Fastest of many samples, in turn so a stall slows both; reading 20,000 spaces takes about 10 times as long as 2,000 if time grows linearly and about 100 times if quadratically; the bound lies between.
 test('reading a long run of spaces takes time linear in its length', () => {
   const time = (spaces: number) => {
     const raw = `a${' '.repeat(spaces)}b\n  c`

@@ -25,7 +25,6 @@ async function mount() {
   })
   return root.querySelector<HTMLElement>('.ProseMirror')!
 }
-// Alternating input categories, so consecutive events differ and none merge.
 function distinctInputs(surface: HTMLElement, total: number, data?: string) {
   for (let index = 0; index < total; index++)
     surface.dispatchEvent(
@@ -232,7 +231,6 @@ test('records only known preservation refusal reasons and keeps the first recove
     )
   const frozen = editor.diagnosticReport().incident!.tail
   expect(frozen.at(-1)).toEqual(editor.diagnosticReport().events.at(-1))
-  // Repeats of the full tail's last entry merge in the live events only.
   for (let index = 0; index < 5; index++)
     surface.dispatchEvent(
       new InputEvent('beforeinput', {
@@ -339,7 +337,6 @@ test('keys the editor handles itself are recorded as input without the key', asy
   press({ key: 'z', metaKey: true }, true)
   press({ key: 'P', ctrlKey: true }, true)
   press({ key: 'Backspace', isComposing: true }, true)
-  // Backspace and Delete are the same category, so they merge into one event.
   expect(handled().map((event) => [event.input, event.count ?? 1])).toEqual([
     ['delete', 2],
     ['history', 1],
@@ -399,7 +396,6 @@ test('a refused call still records its begin and its refusal', async () => {
 test('a call that records other events while it runs keeps its begin', async () => {
   await mount()
   editor.setDiagnosticsEnabled(true)
-  // An edit runs the preservation check, which records its path during the call.
   editor.insertText('kept', 1)
   expect(
     editor
@@ -422,7 +418,6 @@ test('calls the editor makes to its own methods are not recorded as operations',
     changed() {},
     commandStateChanged: () => {
       published++
-      // A host call made from an editor event is still the host's.
       if (hostReads) editor.headings()
     },
   })
@@ -475,7 +470,6 @@ test('consecutive repeats merge into one event with a count and the latest seque
     operation: 'output',
     count: 3,
   })
-  // Each occurrence is numbered, so the merged range follows the previous event without a gap.
   expect(merged!.sequence - merged!.count! + 1).toBe(enabled!.sequence + 1)
   expect(merged!.elapsedMs).toBeGreaterThanOrEqual(enabled!.elapsedMs)
   editor.textSnapshot()

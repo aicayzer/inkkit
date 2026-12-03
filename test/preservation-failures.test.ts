@@ -699,7 +699,6 @@ test('an internal failure during view dispatch rejects the edit and reports one 
       expect(view.state).toBe(state)
       expect(editor.snapshot()).toEqual(before)
       expect([undoDepth(view.state), redoDepth(view.state)]).toEqual(depths)
-      // Reverting a DOM transaction refreshes the unchanged command state.
       expect(events).toEqual(['command-state'])
       expect(editor.commandState()).toEqual(commands)
       pairing.mockRestore()

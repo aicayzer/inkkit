@@ -13,7 +13,6 @@ interface Line {
   end: number
 }
 
-// A loose line height, as hosts set, and a narrow column so the paragraph wraps.
 async function open(
   page: Page,
   openFixture: (fixture?: string, query?: string) => Promise<void>,
@@ -36,7 +35,6 @@ async function open(
     .evaluate((p) => p.scrollIntoView({ block: 'center', behavior: 'instant' }))
 }
 
-/** The visual lines of the first paragraph, from its characters' rectangles. */
 const lines = (page: Page) =>
   page
     .locator('.inkkit-root .ProseMirror p')
@@ -86,7 +84,6 @@ const surface = (page: Page) =>
     caretColor: getComputedStyle(node).caretColor,
   }))
 
-/** Waits until the bar stands on `line`, at `x` when given. */
 async function expectOn(page: Page, line: Line, x?: number) {
   await expect
     .poll(async () => {
@@ -117,11 +114,7 @@ const lineStart = process.platform === 'darwin' ? 'Meta+ArrowLeft' : 'Home'
 const documentEnd =
   process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End'
 
-/**
- * Which line the engine's own caret is on at a soft wrap: extending to the line start moves
- * only from the end of the upper line. Collapsing back resets the engine's choice, so call this
- * last before a click.
- */
+// Extending to the line start moves the engine's caret only from the end of the upper line, and collapsing back resets its choice, so call this last before a click.
 const engineOnUpperLine = (page: Page) =>
   page.evaluate(() => {
     const selection = getSelection()!
@@ -141,9 +134,7 @@ test('the caret is the height of the text on the first and on wrapped lines', as
   await open(page, openFixture)
   const wrapped = await lines(page)
   expect(wrapped.length).toBeGreaterThanOrEqual(3)
-  // The engine's own caret on a wrapped line would start at the previous line's text. One
-  // click, then arrow keys: quick clicks on neighbouring lines sometimes don't move the selection
-  // on Linux Chromium.
+  // One click, then arrow keys: quick clicks on neighbouring lines sometimes don't move the selection on Linux Chromium.
   await page.mouse.click(
     (wrapped[0]!.left + wrapped[0]!.right) / 2,
     (wrapped[0]!.top + wrapped[0]!.bottom) / 2,
@@ -175,23 +166,19 @@ test('at a soft wrap the caret stands on the line the input chose', async ({
       (first!.left + first!.right) / 2,
       (first!.top + first!.bottom) / 2,
     )
-  // Past the end of the first line: the end of that line, not the start of the next.
   await page.mouse.click(
     box.x + box.width - 4,
     (first!.top + first!.bottom) / 2,
   )
   await expectOn(page, first!)
   expect(await engineOnUpperLine(page)).toBe(true)
-  // Before the start of the second line: the same position, drawn on the second line.
   await page.mouse.click(second!.left - 2, (second!.top + second!.bottom) / 2)
   await expectOn(page, second!, second!.left)
   expect(await engineOnUpperLine(page)).toBe(false)
-  // The line-end command from the middle of the first line.
   await middleOfFirst()
   await page.keyboard.press(lineEnd)
   await expectOn(page, first!)
   expect(await engineOnUpperLine(page)).toBe(true)
-  // Down from the start of the first line lands on the start of the second.
   await middleOfFirst()
   await page.keyboard.press(lineStart)
   await expectOn(page, first!, first!.left)
@@ -216,13 +203,11 @@ test('the engine caret returns where the drawn caret cannot stand in', async ({
   await clickFirstLine()
   await expectOn(page, first!)
 
-  // A range selection.
   await page.keyboard.press('Shift+ArrowRight')
   await expectNative(page)
   await page.keyboard.press('ArrowLeft')
   await expectOn(page, first!)
 
-  // Composition: the input method's marked text keeps the engine caret.
   await page
     .locator('.inkkit-root .ProseMirror')
     .evaluate((node) =>
@@ -240,7 +225,6 @@ test('the engine caret returns where the drawn caret cannot stand in', async ({
     )
   await expectOn(page, first!)
 
-  // An empty block: the engine's caret already matches its line.
   await page.keyboard.press(documentEnd)
   await page.keyboard.press('Enter')
   await expectNative(page)

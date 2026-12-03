@@ -318,8 +318,6 @@ test('a drop and a paste of the same HTML save the same Markdown', async ({
   }
 })
 
-// Drops HTML with the pointer at a fraction of the height of the element the
-// selector names, inside the editor.
 async function dropHTMLOn(
   page: Page,
   html: string,

@@ -266,7 +266,6 @@ describe('alignment', () => {
           { type: 'paragraph', align: 'justify', content: [t('three')] },
         ),
       )
-      // Setting the alignment a paragraph has changes nothing.
       expect(editor.format('alignLeft')).toBe(false)
       expect(editor.undo()).toBe(true)
       expect(editor.commandState().caret.align).toBe('center')

@@ -70,8 +70,6 @@ test('Enter ends pending inline code @preservation', async ({
   expect(observed.snapshot!.text).toBe('Run`ab`\n\ncd now\n')
 })
 
-// An input method keeps the text it is composing in the page until the person
-// commits it, and ProseMirror saves each state as it changes.
 test('composed text under a pending code mark lands in the code once @preservation', async ({
   page,
   openFixture,
@@ -99,7 +97,6 @@ test('composed text under a pending code mark lands in the code once @preservati
   await expect
     .poll(async () => (await observe(page)).snapshot?.text)
     .toBe('Run`abにほcd` now\n')
-  // A second composition after the first one, and a correction.
   for (const composing of ['ん', 'んご']) {
     await session.send('Input.imeSetComposition', {
       text: composing,
@@ -121,9 +118,7 @@ test('composed text under a pending code mark lands in the code once @preservati
   ).toHaveText('abにほcdんe')
 })
 
-// The editor puts the code on composed text as the composition ends, without
-// waiting on a timer, so no key or paste can come first. These hold back
-// timers that name no delay to show that nothing depends on one.
+// The code goes on composed text as the composition ends, without a timer; these hold back timers that name no delay to show nothing depends on one.
 async function composeWithTimerHeld(
   page: Page,
   steps = ['に', 'にほ'],
@@ -171,7 +166,6 @@ for (const [name, keys, saved] of [
     expect((await observe(page)).diagnostics).toEqual([])
   })
 
-// Native input of more than a character, such as dictation, after a composition.
 test('a longer native input right after a composition ends stays in the code @preservation', async ({
   page,
   openFixture,
@@ -189,7 +183,6 @@ test('a longer native input right after a composition ends stays in the code @pr
   expect((await observe(page)).diagnostics).toEqual([])
 })
 
-// An address that the first key completes is in the code, so it is not a link.
 test('an address completed right after a composition is code, not a link @preservation', async ({
   page,
   openFixture,
@@ -211,7 +204,6 @@ test('an address completed right after a composition is code, not a link @preser
   expect((await observe(page)).diagnostics).toEqual([])
 })
 
-// The composition is finished before any other edit, so a paste brings no code.
 test('a paste right after a composition ends does not turn the pasted text into code @preservation', async ({
   page,
   openFixture,

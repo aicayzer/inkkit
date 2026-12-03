@@ -1,10 +1,6 @@
 import { expect, test } from 'vitest'
 import { edit } from './edit-source'
 
-// Text written into a quote or list keeps the gutter the document uses: the
-// quote markers or the indentation that open each line.
-
-// [name, source, text the caret follows, saved after pasting "y\nc" there]
 const pasted: [string, string, string, string][] = [
   ['a quote', '> a\n> - x\n', 'a', '> ay\n> c\n> - x\n'],
   ['a nested quote', '> > a\n> > b\n', 'a', '> > ay\n> > c\n> > b\n'],
@@ -113,8 +109,6 @@ test('a paste for a stale generation changes nothing', async () => {
   ).toBe(source)
 })
 
-// New items in a list that is indented, or numbered with a bracket, take the
-// indentation and the marker of the items beside them.
 type Marker = [first: string, second: string, added: string]
 const markers: Marker[] = [
   ['-', '-', '-'],

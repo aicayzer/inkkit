@@ -12,8 +12,6 @@ interface Session {
   editor: InkKitEditor
   view: EditorView
   errors: Error[]
-  // Saves, reopens the saved text in another editor and returns whether it
-  // reads back the same.
   save: () => { saved: string; same: boolean }
 }
 
@@ -46,8 +44,6 @@ async function session(source: string, run: (session: Session) => void) {
           generation: ++saves,
           text: saved,
         })
-        // The editor keeps spaces typed at the end of a block; the saved
-        // document does not.
         const written = documentOf(main.editor).savedDocument(
           main.view.state.doc,
         )
@@ -67,7 +63,6 @@ async function session(source: string, run: (session: Session) => void) {
   }
 }
 
-// Puts the caret just after the first `text`, or at its start.
 function caret(view: EditorView, text: string, after = true) {
   let found = -1
   view.state.doc.descendants((node, pos) => {
@@ -89,7 +84,6 @@ function expectSaves(s: Session, expected: string) {
   expect(same).toBe(true)
 }
 
-// [what, source, caret after, whether after (or before) it, text, saved]
 const chunks: [string, string, string, boolean, string, string][] = [
   [
     'a URL and a space after other text',
@@ -147,7 +141,6 @@ const chunks: [string, string, string, boolean, string, string][] = [
     '~~x~~',
     'First line\n\nSecond ~~x~~words\n',
   ],
-  // The emphasis rule runs on the closing asterisk, which is not last here.
   [
     'emphasis and a space',
     'Plain words here\n',
@@ -180,7 +173,6 @@ const chunks: [string, string, string, boolean, string, string][] = [
     '# ',
     'First line\n\nSecond # words\n',
   ],
-  // As if the space had been typed after `#`.
   [
     'a heading marker at the start of a block after another block',
     'First line\n\nSecond words\n',
@@ -239,8 +231,6 @@ test('Backspace after a buffered input rule leaves its text as typed', () =>
 const press = (s: Session, key: string) =>
   s.editor.keyDown({ key, code: key }, 1)
 
-// A chunk over a selection replaces it, joining the blocks it spans, and the
-// input rule runs at the joined position.
 test('insertText over a selection across blocks inserts exactly its text', () =>
   session('First words here\n\nSecond words there\n', (s) => {
     let from = -1
@@ -273,7 +263,6 @@ test('insertText after Select All inserts exactly its text', () =>
     expectSaves(s, 'First words here\n\nSecond words there\n')
   }))
 
-// [what, source, caret after, saved after Enter]
 const splits: [string, string, string, string][] = [
   [
     'after a URL in the middle of a line',

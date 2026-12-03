@@ -5,9 +5,6 @@ import { ListItemIndex } from '../src/source-items'
 import { listItemsOf } from '../src/source-typing'
 import { ctxOf } from './editor-access'
 
-// The index finds list items without parsing the whole text each time. Whatever edits came before,
-// it must find what a parse of the whole text finds, on every line that it is asked about.
-
 function seeded(seed: number): () => number {
   let state = seed >>> 0
   return () => {
@@ -100,7 +97,6 @@ describe('the list item index', () => {
               `seed ${seed} step ${step} line ${line} end ${end} text ${JSON.stringify(text)}`,
             ).toEqual(expected)
           }
-          // An edit: a line changed, inserted or removed, or a character typed.
           const all = text.split('\n')
           const at = Math.floor(random() * all.length)
           const kind = random()
@@ -118,8 +114,6 @@ describe('the list item index', () => {
     }
   })
 
-  // Where a multi-line definition or an item that reads differently by a later line is asked
-  // about, in every order of asking, the answer is the whole parse's.
   test.each([
     [
       'a reference definition in an item',
@@ -192,13 +186,11 @@ describe('the list item index', () => {
       const end = text.indexOf('- b') + 3
       index.through(text, end, 0)
       const first = parsed
-      // Up to the line asked about, and the line after it.
       expect(first).toBeLessThanOrEqual(end + 600)
       parsed = 0
       const edited = text.slice(0, end) + '\n- ' + text.slice(end)
       const again = index.through(edited, end + 3, 0)
       expect(again.has(text.indexOf('- b'))).toBe(true)
-      // The list and the block after it, not the note before it.
       expect(parsed).toBeLessThan(700)
     } finally {
       await editor.destroy()

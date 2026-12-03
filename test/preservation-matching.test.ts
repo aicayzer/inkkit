@@ -23,7 +23,6 @@ const kinds = [
   (i: number, w: string) => `Unresolved ${i} ${w} [x][missing]\nnext line`,
 ]
 
-// Every block mentions "word" only when it is one of the `changed` ones.
 function mixedSource(blocks: number, changed: number, ending: string): string {
   const every = blocks / changed
   return (
@@ -39,7 +38,6 @@ function mixedSource(blocks: number, changed: number, ending: string): string {
   )
 }
 
-// Heading form, IDs and delimiter markers are presentation; saved bytes are checked separately.
 const shape = (doc: ProseNode) =>
   JSON.stringify(doc.toJSON(), (key, value) =>
     key === 'id' || key === 'marker' || key === 'form' ? undefined : value,
@@ -103,7 +101,6 @@ for (const [blocks, changed, ending] of [
 
 const authored = (i: number) => `__Block ${i}__ [link](/keep/${i})`
 
-// Saves `after` against `before` and checks that the result reopens to `after`.
 function saveAs(
   ctx: Ctx,
   before: string,
@@ -121,7 +118,6 @@ const join = (blocks: string[]) => blocks.join('\n\n') + '\n'
 
 test('changing, inserting and deleting hundreds of distinct blocks retains every untouched block', () => {
   const before = Array.from({ length: 1500 }, (_, i) => authored(i))
-  // Spacing the three kinds of change apart keeps each one unambiguous.
   const after = before.flatMap((block, i) =>
     i % 9 === 0
       ? [block.replace('Block', 'Edited')]
@@ -196,14 +192,12 @@ test('typing in a block keeps its own source when a neighbour was deleted', () =
 
 test('an edited block keeps its own source beside inserted and deleted blocks', () =>
   withEditor('x\n', (editor) => {
-    // The deleted block comes first.
     saveAs(editor.ctx, '__alpha__ one\n\n__beta__ two\n', '__beta__ two!\n')
     saveAs(
       editor.ctx,
       'start\n\n__bold__ para\n\n+ one\n+ two\n\nend\n',
       'start\n\n+ one\n+ two!\n\nend\n',
     )
-    // A new block next to an edited one, with a deletion in the same gap.
     saveAs(
       editor.ctx,
       '# Top\n\n_Note 3_ text [l](/3)\n\n<div>\nhtml\n</div>\n\nend\n',
@@ -220,8 +214,6 @@ test('an edited block keeps its own source beside inserted and deleted blocks', 
 
 test('swapping two adjacent lists and editing both still saves', () =>
   withEditor('x\n', (editor) => {
-    // Pairing one list by resemblance leaves the other in canonical form, where
-    // it would merge with its neighbour unless it takes another marker.
     saveAs(
       editor.ctx,
       '- item one\n- item two\n\n* star one\n* star two\n\nEnd\n',
@@ -239,7 +231,6 @@ test('moved blocks are rewritten canonically while everything between them keeps
   ;[after[100], after[900]] = [after[900]!, after[100]!]
   const run = after.splice(600, 5)
   after.splice(300, 0, ...run)
-  // A moved block has no source to retain once it leaves its place.
   const moved = new Set(run)
   const expected = after.map((block) =>
     moved.has(block) ? block.replaceAll('__', '**') : block,
@@ -348,7 +339,6 @@ test('block correspondence pairs unchanged blocks with themselves and never an u
       expect(position).toBeGreaterThan(previous)
       previous = position
       if (before[position] !== after[index])
-        // Only blocks that no longer exist anywhere can stand in for each other.
         expect([
           after.includes(before[position]!),
           before.includes(after[index]!),
@@ -372,7 +362,6 @@ const typedBefore = (marker: string) => (text: string) =>
   text.slice(0, text.lastIndexOf(marker)) +
   ' typed' +
   text.slice(text.lastIndexOf(marker))
-// Each template uses syntax that differs from InkKit's canonical form.
 const distinctBlocks: Array<[(i: number) => string, Edited['edit']]> = [
   [(i) => `__Bold ${i}__ para`, typed],
   [(i) => `_Note ${i}_ text [link](/l/${i})`, typedBefore(' [link]')],
@@ -391,7 +380,6 @@ const repeatedBlocks: Array<[() => string, Edited['edit']]> = [
   [() => '> _echo_', typed],
 ]
 
-// Deletions beside edits, inserts, moves and repeated blocks, with either line ending.
 function randomEdit(seed: number) {
   const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32
   const pick = <T>(list: T[]) => list[Math.floor(random() * list.length)]!
@@ -477,8 +465,6 @@ describe('random edits keep every unchanged block and the authored syntax of edi
       const nodes = blocks(saved)
       expect(nodes).toHaveLength(after.length)
       const ending = source.includes('\r\n') ? '\r\n' : '\n'
-      // Which copy of a repeated block was kept, inserted or moved is ambiguous,
-      // and a moved block is rewritten by design.
       const ambiguous = after.some(
         (block) =>
           block.moved ||
@@ -492,7 +478,6 @@ describe('random edits keep every unchanged block and the authored syntax of edi
       const inserted = after.some((block) => block.origin === undefined)
       after.forEach((block, index) => {
         if (ambiguous || block.origin === undefined) return
-        // A new block that resembles a deleted one can take its place.
         if (block.edited && inserted) return
         const node = nodes[index]!.position!
         expect(

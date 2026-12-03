@@ -46,7 +46,6 @@ const reference = createLowlight(common)
 
 type Span = [from: number, to: number, className: string]
 
-// Independent of src/highlight.ts: what a full recompute over the document gives.
 function expected(doc: ProseNode): Span[] {
   const found: Span[] = []
   doc.descendants((node, pos) => {
@@ -169,7 +168,6 @@ test('exhausting the budget leaves later code plain until it is edited', () => {
   const tr = view.state.tr.replaceWith(0, view.state.doc.content.size, blocks)
   const serialize = editor.ctx.get(serializerCtx)
   const unchangedSource = serialize(tr.doc)
-  // Two completed blocks consume the budget before the third starts.
   vi.mocked(performance.now).mockImplementation(() =>
     calls.count >= 2 ? highlightBudget + 1 : 0,
   )
@@ -470,8 +468,6 @@ test('an edit in a block of many colors at the length limit matches a full recom
   expect(actual(view).length).toBeGreaterThan(256)
 })
 
-// Every number and comma in `1,1,1` has its own color, so a block within the
-// length limit still holds thousands of decorations.
 async function colorfulBlock(characters: number) {
   const host = document.createElement('div')
   document.body.append(host)
@@ -490,7 +486,6 @@ async function colorfulBlock(characters: number) {
   const view = editor.ctx.get(editorViewCtx)
   expect(actual(view).length).toBe(characters)
   return {
-    // Milliseconds for one edit in the block; a second edit puts it back.
     edit(): number {
       const start = performance.now()
       view.dispatch(view.state.tr.insertText('2', 3))
@@ -505,11 +500,7 @@ async function colorfulBlock(characters: number) {
   }
 }
 
-// A busy machine slows a sample but never speeds one up, so the fastest of
-// many samples is the least disturbed. The sizes are sampled in turn, so a
-// stall slows both. One edit takes about 10 times as long in the large block
-// as in the small one when time grows linearly (4800 / 400 is 12) and about
-// 100 times when it grows quadratically; the bound lies between.
+// Fastest of many samples (a busy machine only slows one), sampled in turn so a stall slows both; one edit takes about 10 times as long in the large block when time grows linearly (4800 / 400 is 12) and about 100 times when quadratically; the bound lies between.
 test('one edit in a block of many colors takes time linear in its size', async () => {
   vi.restoreAllMocks()
   const smallSize = 400

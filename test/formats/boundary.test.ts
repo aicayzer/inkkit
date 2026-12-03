@@ -7,7 +7,6 @@ import { expect, test } from 'vitest'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 
-/** Modules that only Markdown may reach: parsing, source preservation and HTML import. */
 const markdownOnly = [
   /^src\/preserve[^/]*\.ts$/,
   /^src\/dialect\.ts$/,
@@ -15,8 +14,7 @@ const markdownOnly = [
   /^src\/paste-html\.ts$/,
 ]
 
-/** The repository modules `file` loads at run time. Type-only imports are erased first, as the
- *  build erases them, so only what runs counts. */
+/** The modules `file` loads at run time: type-only imports are erased, as the build erases them. */
 async function runtimeImports(file: string): Promise<string[]> {
   const source = await readFile(file, 'utf8')
   const { code } = await transformWithOxc(source, file)
@@ -46,7 +44,6 @@ async function runtimeImports(file: string): Promise<string[]> {
     })
 }
 
-/** Every module reachable from `entry`, with the chain that first reaches it. */
 async function importGraph(entry: string): Promise<Map<string, string[]>> {
   const start = resolve(root, entry)
   const chains = new Map<string, string[]>([[start, [start]]])
@@ -65,7 +62,6 @@ async function importGraph(entry: string): Promise<Map<string, string[]>> {
   )
 }
 
-/** The chains by which `entry` reaches a module only Markdown may use. */
 async function markdownReached(entry: string): Promise<string[][]> {
   const graph = await importGraph(entry)
   return [...graph]
@@ -73,7 +69,6 @@ async function markdownReached(entry: string): Promise<string[][]> {
     .map(([, chain]) => chain)
 }
 
-// Each handler that is not Markdown, and every module it reaches.
 for (const entry of ['src/formats/text.ts', 'src/formats/rich-text.ts'])
   test(`${entry} reaches no Markdown parsing or preservation`, async () => {
     expect(await markdownReached(entry)).toEqual([])
@@ -84,7 +79,6 @@ test('the import graph check finds Markdown modules where they are reached', asy
   const files = reached.map((chain) => chain.at(-1))
   expect(files).toContain('src/preserve.ts')
   expect(files).toContain('src/dialect.ts')
-  // A chain names how the module is reached, starting at the entry.
   expect(reached[0]![0]).toBe('src/formats/markdown.ts')
 })
 

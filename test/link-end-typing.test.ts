@@ -43,8 +43,6 @@ function load(text: string): number {
   return generation
 }
 
-// Selects `length` characters from `offset` characters into the first text
-// node holding `text`.
 function select(text: string, offset: number, length = 0) {
   let found = -1
   view.state.doc.descendants((node, pos) => {
@@ -63,7 +61,6 @@ function select(text: string, offset: number, length = 0) {
 
 const after = (text: string) => select(text, text.length)
 
-// Types one character at a time, as keystrokes arrive.
 function type(text: string, at: number) {
   for (const character of text)
     expect(editor.insertText(character, at)).toBe(true)
@@ -71,7 +68,6 @@ function type(text: string, at: number) {
 
 const links = () => [...root.querySelectorAll('a')].map((a) => a.textContent)
 
-// The saved text, which must reopen as the document the editor shows.
 function saved(): string {
   const text = editor.snapshot().text
   reader.loadDocument({
@@ -89,7 +85,6 @@ function saved(): string {
   return text
 }
 
-// [what, source, caret after, typed, saved, link text shown]
 const ends: [string, string, string, string, string, string][] = [
   [
     'an inline link',
@@ -256,7 +251,6 @@ test('text typed over the end of a link stays in the link', () => {
   select('docs', 2, 2)
   type('XY', at)
   expect(saved()).toBe('See [doXY](docs) now\n')
-  // Moving the caret away and back ends the link at its edge again.
   select('now', 0)
   after('doXY')
   type('z', at)

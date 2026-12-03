@@ -236,7 +236,6 @@ for (const imageDrops of ['refuse', 'host'] as const)
         text: 'Before\r\n',
       })
       if (surface === 'formatted')
-        // The text that came with the image is refused with it.
         expect(results.withText).toEqual({
           errors: ['image-unsupported'],
           prevented: true,

@@ -15,7 +15,6 @@ function nested(depth: number): unknown {
   return block
 }
 
-/** Each validation rule of the Swift model, with the first bad path the message names. */
 const invalid: Record<string, [document: unknown, message: string]> = {
   'not an object': [[], 'input.document: must be an object'],
   'version 2': [

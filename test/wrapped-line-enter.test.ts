@@ -1,9 +1,6 @@
 import { expect, test } from 'vitest'
 import { edit } from './edit-source'
 
-// Enter at the end of a wrapped line starts a paragraph or item with the
-// next line, without a character reference for the line break.
-
 for (const ending of ['\n', '\r\n'])
   for (const [name, source, saved] of [
     [

@@ -84,8 +84,7 @@ test.each([
   },
 )
 
-// A backslash is an ordinary character in a wiki link, as it is in Marfa. Only a file embed
-// escapes with it.
+// A backslash is an ordinary character in a wiki link, as in Marfa; only a file embed escapes with it.
 test.each([
   ['[[x\\]]', 'x\\', null, 'x\\'],
   ['[[bad\\q]]', 'bad\\q', null, 'bad\\q'],
@@ -324,7 +323,6 @@ test('a backslash before a wiki link is text, and a backslash can end a name', (
       { raw: '[[Two]]', target: 'Two', label: 'Two' },
     ])
     const doc = editor.ctx.get(editorViewCtx).state.doc
-    // The backslash stays as text before the link; `\\\\` is still CommonMark's escaped backslash.
     expect(doc.firstChild!.firstChild!.text).toBe('\\')
     expect(doc.firstChild!.child(2).text).toBe(' and ')
     expect(preservation.serialize(doc)).toBe(source)
@@ -616,7 +614,6 @@ test.each([
       expect(wikiTexts(editor)).toEqual(links)
       const source = `Before.\r\n\r\n${line}\r\n`
       expect(preservation.serialize(view.state.doc)).toBe(source)
-      // An edit in the same paragraph keeps every bracket as written.
       view.dispatch(
         view.state.tr.insertText('!', view.state.doc.content.size - 1),
       )

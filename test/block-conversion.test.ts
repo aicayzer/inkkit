@@ -77,7 +77,6 @@ async function open<T>(
   }
 }
 
-/** Puts the caret `offset` characters into the first text that contains `find`. */
 function caret(view: EditorView, find: string, offset = 0) {
   let at: number | undefined
   view.state.doc.descendants((node, pos) => {
@@ -91,7 +90,6 @@ function caret(view: EditorView, find: string, offset = 0) {
   )
 }
 
-/** Selects the whole of the textblock that holds the caret. */
 function selectBlock(view: EditorView) {
   const { $from } = view.state.selection
   view.dispatch(
@@ -109,7 +107,6 @@ function codeTexts(view: EditorView): string[] {
   return found
 }
 
-/** The saved text reopens as the document the edit produced. */
 function expectReopens({ ctx, view, text }: Session) {
   const reopened = ctx.get(parserCtx)(text())
   expect(semanticSignature(reopened)).toBe(semanticSignature(view.state.doc))
@@ -235,7 +232,6 @@ test('a paragraph in a quote, callout or list item keeps its own spelling withou
       '> A <!--n-->\n> __B__ _c_\n',
       '> ```\n> A <!--n-->\n> __B__ _c_\n> ```\n',
     ],
-    // A lazy line has no quote marker.
     ['> A <!--n-->\n__B__ _c_\n', '> ```\n> A <!--n-->\n> __B__ _c_\n> ```\n'],
     [
       '> [!NOTE]\n> A <!--n-->\n> __B__ _c_\n',
@@ -249,7 +245,6 @@ test('a paragraph in a quote, callout or list item keeps its own spelling withou
   await open('- A <!--n-->\n  __B__ _c_\n- next\n', (session) => {
     caret(session.view, 'A')
     session.editor.format('codeBlock')
-    // A list item's first block stays a paragraph, so nothing changes.
     expect(codeTexts(session.view)).toEqual([])
   })
   await open('- first\n\n  A <!--n-->\n  __B__ _c_\n', (session) => {
@@ -396,7 +391,6 @@ test('a code line turns into a heading that keeps its characters', async () => {
   ).toEqual({ text: '## Title \\<!--x-->\n', code: [] })
 })
 
-/** Puts the caret at the start (`-1`) or end (`1`) of the `index`th top-level block. */
 function edge(view: EditorView, index: number, dir: -1 | 1) {
   let pos = 0
   for (let i = 0; i < index; i++) pos += view.state.doc.child(i).nodeSize
@@ -439,7 +433,6 @@ test('joining a paragraph or heading into code keeps it as source', async () => 
       expect(session.errors, markdown).toEqual([])
       expect(session.text(), markdown).toBe(saved)
       expectReopens(session)
-      // The caret is where the two blocks met.
       expect(session.view.state.selection.from).toBe(5)
     })
   }
@@ -537,10 +530,7 @@ test('Backspace at the start of a heading after code lowers the heading first', 
     expect(session.errors).toEqual([])
   }))
 
-// A busy machine slows a sample but never speeds one up, so the fastest of
-// several samples is the least disturbed. Converting 8 times as many
-// paragraphs takes about 8 times as long when time grows linearly and 64
-// times when it grows quadratically; the bound lies between.
+// Fastest of several samples (a busy machine only slows one); 8 times the paragraphs takes about 8 times as long if linear, 64 if quadratic.
 test(
   'converting many paragraphs takes time linear in their number',
   () =>

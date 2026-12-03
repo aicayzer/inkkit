@@ -230,7 +230,6 @@ for (const key of ['Enter', 'Tab']) {
     const original = 'Untidy   text\r\n\r\n'
     await mount(page, original)
     await caretAtEnd(page)
-    // A real Enter creates the empty line; retain its exact snapshot as the undo target.
     await page.keyboard.press('Enter')
     const before = await saved(page)
     await page.keyboard.type('/h')
@@ -374,7 +373,6 @@ for (const [name, text, format, source] of [
     if (name === 'code block') await root(page).locator('pre').click()
     if (name === 'table cell') await root(page).locator('th').first().click()
     if (name === 'front matter') {
-      // Front matter is preserved source; editing it uses the source surface.
       await page.evaluate(() =>
         (window as unknown as SuggestionWindow).suggestionEditor.setEditingMode(
           'source',
@@ -641,8 +639,7 @@ for (const query of ['/', '/zzzz'] as const) {
           'aria-valid-attr-value',
         ],
       })
-      // A scoped axe run asks for manual review of popup targets. Verify that
-      // exact reference above and retain every other incomplete finding.
+      // A scoped axe run asks for manual review of popup targets: verify that one reference above and keep every other incomplete finding.
       const incomplete = result.incomplete.filter(
         (finding) =>
           !(

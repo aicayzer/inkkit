@@ -78,7 +78,6 @@ for (const ending of ['\n', '\r\n'])
       expect(host.editor.redo()).toBe(true)
       expect(host.editor.snapshot().text).toBe(saved)
       await check(host, `[[${tableRaw}]]`)
-      // Adapter callbacks already ran during dispatch, before any reopen.
       expect(
         host.resolved.every((reference) => reference.raw === `[[${tableRaw}]]`),
       ).toBe(true)

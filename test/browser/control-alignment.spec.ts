@@ -1,9 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { test, expect } from './fixtures'
 
-// The geometry a person sees: an icon sits in the middle of its button, and a
-// task checkbox sits level with the first line of its text. The checkbox is a
-// pseudo-element, so its box comes from computed style.
+// The task checkbox is a pseudo-element, so its box comes from computed style.
 
 const table = ['| A | B |', '| - | - |', '| 1 | 2 |', '| 3 | 4 |', ''].join(
   '\n',
@@ -72,7 +70,6 @@ test('the code block Copy button holds its icon in the middle and the file Open 
   const open = page.getByRole('button', { name: /^Open Document/ })
   await expect(open).toHaveCount(1)
   await expectCentered(open, 'file Open button')
-  // The icon sits level with the name's line.
   const level = await open.evaluate((element) => {
     const label = element
       .closest('.inkkit-file')!
@@ -87,16 +84,13 @@ test('the code block Copy button holds its icon in the middle and the file Open 
   ).toBeLessThanOrEqual(1)
 })
 
-// Where the first line of a task item's text sits, and where its checkbox is,
-// both measured from the top of the item.
 async function geometry(item: Locator) {
   return item.evaluate((li) => {
     const item = li.getBoundingClientRect()
     const box = getComputedStyle(li, '::before')
     const paragraph = li.querySelector(':scope > p')!
     const style = getComputedStyle(paragraph)
-    // A line box is the line height; `normal` is measured on a probe that
-    // has the paragraph's font.
+    // A line box is the line height; `normal` is measured on a probe with the paragraph's font.
     let line = parseFloat(style.lineHeight)
     if (Number.isNaN(line)) {
       const probe = document.createElement('div')
@@ -107,7 +101,6 @@ async function geometry(item: Locator) {
       probe.remove()
     }
     const top = paragraph.getBoundingClientRect().top
-    // The box of the first text, when there is some.
     const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT)
     const text = walker.nextNode()
     let glyph: number | null = null
@@ -175,7 +168,6 @@ for (const size of [12, 15, 18, 24]) {
         content: `#editor { --inkkit-font-size: ${size}px; --inkkit-line-height: ${lineHeight}; }`,
       })
       await setDocument(page, tasks)
-      // Enter after the last item makes an empty task item.
       await page
         .locator('li[data-item-type="task"] p', { hasText: 'Last' })
         .click()
@@ -204,14 +196,12 @@ test('a checkbox follows the first line of an item typed into an empty task', as
   const empty = items.nth(1)
   const at = await geometry(empty)
   expect(Math.abs(at.checkbox - at.line)).toBeLessThanOrEqual(1)
-  // The break provides the empty line's font metrics. This is a geometry
-  // proxy; it does not measure the painted caret.
+  // The break gives the empty line's font metrics; a geometry proxy, not the painted caret.
   expect(at.caret).not.toBeNull()
   expect(Math.abs(at.caret! - at.checkbox)).toBeLessThanOrEqual(1.5)
   await page.keyboard.type('x')
   const typed = await geometry(empty)
   expect(Math.abs(typed.checkbox - typed.line)).toBeLessThanOrEqual(1)
-  // The text's own box is centered within 1.5px of the checkbox.
   expect(typed.glyph).not.toBeNull()
   expect(Math.abs(typed.glyph! - typed.checkbox)).toBeLessThanOrEqual(1.5)
 })

@@ -14,8 +14,6 @@ type Step =
   | { paste: string }
   | 'undo'
 
-// Runs steps as a person would, then returns what the editor saves. The
-// saved text must reopen as the document the steps made.
 async function edit(source: string, steps: Step[]): Promise<string> {
   const root = document.createElement('div')
   document.body.append(root)
@@ -62,8 +60,6 @@ async function edit(source: string, steps: Step[]): Promise<string> {
   }
 }
 
-// Puts the caret after `text`, or at the start or end of the textblock that
-// starts with it.
 function caret(view: EditorView, text: string, at: 'after' | 'start' | 'end') {
   let found = -1
   view.state.doc.descendants((node, pos) => {
@@ -152,8 +148,6 @@ test.each<[string, Step[], string]>([
 )
 
 test('an edit in a note that ends with an empty paragraph keeps its authored syntax', async () => {
-  // The writer drops an empty paragraph at the end of a document, which made
-  // the edited blocks of such a note lose their authored syntax.
   const authored = 'Some __bold__ words\n\nEnd _here_\n'
   expect(
     await edit(authored, [

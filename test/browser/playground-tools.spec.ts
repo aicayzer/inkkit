@@ -112,7 +112,6 @@ test('the status line leaves an error after the next valid edit @playground-tool
 }) => {
   await openFixture('images', '&adapter=reject')
   await operation(page, 'startImagePaste')
-  // The paste has reported its error and inserted its placeholder.
   await operation(page, 'finishImagePaste')
   expect((await observe(page)).diagnostics.length).toBeGreaterThan(0)
   // Refreshes the controls now instead of when the refresh timer fires: the

@@ -34,13 +34,11 @@ async function run(
 
 const input = { documentId: 'setext', generation: 1, format: 'md' as const }
 
-// What a reopened document must keep: structure, text, marks and targets.
 const content = (doc: ProseNode) =>
   JSON.stringify(doc.toJSON(), (key, value) =>
     key === 'id' ? undefined : value,
   )
 
-// Saves, then reopens the saved text and checks that it reads as the edit.
 function reopens(editor: InkKitEditor, ctx: Ctx): string {
   const edited = content(ctx.get(editorViewCtx).state.doc)
   const text = editor.snapshot().text

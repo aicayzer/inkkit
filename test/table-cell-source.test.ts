@@ -18,15 +18,11 @@ const images: ImageAdapter = {
 interface Session {
   editor: InkKitEditor
   view: EditorView
-  /** Places the caret at an offset into the first text node containing `text`. */
   at(text: string, offset?: number): void
-  /** Places the caret at the start of a cell's content. */
   cell(row: number, column: number): void
   type(text: string): void
 }
 
-/** Edits `text` through the editor, then checks that the saved Markdown reopens and saves identically,
- *  and that Undo restores the exact source. */
 async function edit(
   text: string,
   body: (session: Session) => void,

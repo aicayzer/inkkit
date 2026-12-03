@@ -73,7 +73,6 @@ function blocks(view: EditorView): string[] {
   return names
 }
 
-/** Position of the nth standalone image block. */
 function imageBlock(view: EditorView, index = 0): number {
   const found: number[] = []
   view.state.doc.descendants((node, pos) => {
@@ -123,7 +122,6 @@ test.each(Object.entries(roundTrips))(
     }),
 )
 
-// From the MAPP corpus: wiki embeds, a cell embed and text beside embeds.
 const embeds = `# Embedded files
 
 ![[Recording 1.m4a]]

@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test'
 
 const moduleUrl = `/@fs${process.cwd()}/src/core.ts`
 
-// A host that lists a scheme gets Mod-click on that link, and only for that editor.
 test('linkSchemes opens a listed scheme on a Mod-click, not an unlisted one, and keeps each editor apart', async ({
   page,
 }) => {
@@ -54,7 +53,6 @@ test('linkSchemes opens a listed scheme on a Mod-click, not an unlisted one, and
     a: ['things:///add?title=x'],
     b: ['message:%3Cx@h%3E'],
   })
-  // An unmodified click opens nothing and leaves the page where it is.
   await page.locator('#a').getByRole('link', { name: 'Things a' }).click()
   expect(page.url()).not.toContain('things:')
 })

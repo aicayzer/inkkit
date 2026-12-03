@@ -5,11 +5,8 @@ import { TextSelection } from '@milkdown/kit/prose/state'
 import { InkKitEditor } from '../src/editor'
 import { crossCheck } from '../src/preserve'
 
-// Typing in a block of many inline nodes with no space between them tests the
-// text beside each node only at the junction it adds, so the cost of an edit
-// does not grow with the cube of the number of nodes.
+// Many inline nodes with no space between them: the cost of an edit must not grow with the cube of the node count.
 
-/** The fastest of a few edits typed at the end of one paragraph of `unit`s. */
 async function fastestEdit(unit: string, count: number, samples = 3) {
   const root = document.createElement('div')
   document.body.append(root)
@@ -51,12 +48,7 @@ async function fastestEdit(unit: string, count: number, samples = 3) {
   }
 }
 
-// Each node still reads the rest of the block once, so the cost is near
-// quadratic; reading the whole block again for every junction made it near
-// cubic. Measured on an M4 Pro, 125 to 2,000 emphasis nodes took 177 to 214
-// times as long before the fix and about 90 times as long after it, and 500 to
-// 4,000 addresses took 98 to 104 and about 25 times as long. The limits sit
-// between, with room above the fixed ratios for a loaded runner.
+// Each node still reads the rest of the block once, so the cost is near quadratic; reading the whole block for every junction made it near cubic. The limits sit between, with room for a loaded runner.
 for (const [name, unit, small, large, limit] of [
   ['emphasis and commas', '*a*,', 125, 2000, 160],
   ['addresses', 'a@b.', 500, 4000, 80],

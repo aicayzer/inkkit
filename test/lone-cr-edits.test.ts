@@ -1,8 +1,6 @@
 import { expect, test } from 'vitest'
 import { edit } from './edit-source'
 
-// An edited block keeps the line ending the document uses, a lone CR too.
-
 for (const [name, source, find, type, saved] of [
   [
     'a paragraph',

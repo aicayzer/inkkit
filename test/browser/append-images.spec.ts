@@ -59,7 +59,6 @@ test('appendImages adds images below a long document without moving focus, scrol
           selection: `${selection.anchorNode?.textContent}:${selection.anchorOffset}`,
         }
       }
-      // The person is working in the top of the document.
       editor.find('Line 3')
       editor.focus()
       root.scrollTop = 120
@@ -68,7 +67,6 @@ test('appendImages adds images below a long document without moving focus, scrol
       const first = editor.appendImages([{ reference: 'a.png', alt: 'A' }])
       await drawn()
       const whileEditing = measure()
-      // Focus is on another control: appending must not take it.
       button.focus()
       const second = editor.appendImages([{ reference: 'b.png', alt: 'B' }])
       await drawn()

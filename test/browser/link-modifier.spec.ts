@@ -1,7 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { test, expect, observe, operation } from './fixtures'
 
-// Mod is Command on Apple platforms and Control elsewhere, as in keymaps.
 const source =
   '[Site](https://example.com/a)\n\n[[Travel plan]]\n\n[Blanked](javascript:alert(1))\n\n[Empty]()\n'
 
@@ -42,7 +41,6 @@ async function expectOpens(
   await wiki.click({ modifiers: [mod] })
   expect(await wikiOpens(page)).toBe(1)
 
-  // A link whose address the renderer blanked is never handed to the host.
   await site.click({ modifiers: [mod] })
   await page.getByRole('link', { name: 'Blanked' }).click({ modifiers: [mod] })
   await page.getByRole('link', { name: 'Empty' }).click({ modifiers: [mod] })
@@ -92,8 +90,7 @@ test('Mod follows the platform the page reports', async ({
   openFixture,
   browserName,
 }) => {
-  // Report the platform other than the one the test runs on, so both rules run
-  // on every machine.
+  // Report the other platform, so both rules run on every machine.
   const apple = process.platform !== 'darwin'
   test.skip(
     !apple && browserName === 'chromium',
@@ -123,7 +120,6 @@ test('holding Mod over the editor shows the link cursor', async ({
   await expect.poll(() => cursor(site)).not.toBe('pointer')
   await expect.poll(() => cursor(wiki)).not.toBe('pointer')
 
-  // Focus stays on a host control outside the editor root.
   await page.locator('#fixture').focus()
   await site.hover()
   await page.keyboard.down('ControlOrMeta')
@@ -133,19 +129,15 @@ test('holding Mod over the editor shows the link cursor', async ({
   await page.keyboard.up('ControlOrMeta')
   await expect.poll(() => cursor(site)).not.toBe('pointer')
 
-  // Pressed outside the editor, Mod shows the cursor once the pointer enters.
   await page.mouse.move(1, 1)
   await page.keyboard.down('ControlOrMeta')
   await expect.poll(() => cursor(site)).not.toBe('pointer')
   await site.hover()
   await expect.poll(() => cursor(site)).toBe('pointer')
-  // Leaving the editor forgets the key, so a key released elsewhere cannot
-  // leave the cursor behind.
   await page.mouse.move(1, 1)
   await expect.poll(() => cursor(site)).not.toBe('pointer')
   await page.keyboard.up('ControlOrMeta')
 
-  // Focus in the editor, Mod pressed with the caret in text.
   await site.click()
   await page.keyboard.down('ControlOrMeta')
   await expect.poll(() => cursor(site)).toBe('pointer')
@@ -190,22 +182,19 @@ for (const editable of [true, false])
           }
         ).navigationProbe,
     )
-    // A cancelled default action cannot schedule a navigation or a new tab.
     expect(probe.prevented).toEqual(Array<boolean>(9).fill(true))
     expect(probe.stayed).toBe(true)
     expect(navigations).toEqual([])
     expect(openedPages).toEqual([])
     expect(page.url()).toBe(url)
     expect(page.context().pages()).toHaveLength(1)
-    // An editor with nothing to edit opens on a plain click, never a blanked address.
     expect((await observe(page)).lastResult).toBe(
       editable ? null : 'https://example.com/a',
     )
     if (!editable) expect((await observe(page)).snapshot!.text).toBe(source)
   })
 
-// A wiki link takes focus when clicked, so the key reaches neither it nor
-// the text; a Markdown link leaves the caret in the text.
+// A wiki link takes focus when clicked, so the key reaches neither it nor the text.
 for (const [name, expected] of [
   ['Site', source.replace('Site', 'SiZte')],
   ['Travel plan', source],
@@ -302,7 +291,6 @@ test('a link the pointer rests on says how to open it, outside the document', as
   await expect(hint(page)).toBeVisible()
   await expect(hint(page)).toHaveText(/^(⌘|Ctrl)-click to open$/)
   await expect(hint(page)).toHaveAttribute('role', 'tooltip')
-  // It is not part of the text, and it leaves the markup untouched.
   expect(
     await page.locator('#editor .ProseMirror .inkkit-link-hint').count(),
   ).toBe(0)

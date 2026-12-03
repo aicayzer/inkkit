@@ -40,15 +40,12 @@ async function saves(editor: InkKitEditor, expected: string) {
   await session(expected, async (reopened) => {
     const other = await reopened.clipboardSnapshot('document')
     expect(other.text).toBe(clipboard.text)
-    // The serializer may change the link's source form, but not its content.
     const semanticHTML = (html: string) =>
       html.replace(/ data-inkkit-link-form="[^"]*"/g, '')
     expect(semanticHTML(other.html)).toBe(semanticHTML(clipboard.html))
   })
 }
 
-// A space typed at the end of a block is not saved, so the link keeps its
-// authored form.
 for (const source of [
   'Start (www.example.com)\n',
   'Start \\[a](http://x.com)\n',
@@ -91,8 +88,7 @@ for (const text of [
           : text === ' **literal** http://x.com'
             ? 'Start \\*\\*literal\\*\\* http://x.com\n'
             : `Start${text}\n`
-      // The editor keeps the pasted end space, which is not saved, so only
-      // the saved text can match a reopened copy.
+      // The editor keeps the pasted end space but it is not saved, so only saved text can match a reopened copy.
       if (text.endsWith(' ')) expect(editor.snapshot().text).toBe(expected)
       else await saves(editor, expected)
       editor.undo()

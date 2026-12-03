@@ -1,8 +1,6 @@
 import type { Page } from '@playwright/test'
 import { test, expect, observe, operation } from './fixtures'
 
-// Loads `source` and selects the first `selected` after the first `after` in
-// its text, or puts the caret there when `selected` is empty.
 async function caretAfter(
   page: Page,
   source: string,
@@ -37,8 +35,6 @@ async function caretAfter(
   })
 }
 
-// Dispatches a paste whose clipboard holds only `text/plain`, or also the
-// other types given.
 async function pastePlain(
   page: Page,
   text: string,
@@ -100,7 +96,6 @@ test('typing after a paste over a selection keeps the pasted text', async ({
   for (const [other, saved] of [
     [{}, 'Keep that and text.\n'],
     [{ 'text/html': '<em>that</em>' }, 'Keep *that and* text.\n'],
-    // Metadata that is not VS Code's pastes as plain text.
     [{ 'vscode-editor-data': 'not JSON' }, 'Keep that and text.\n'],
   ] as const) {
     await caretAfter(page, 'Keep this text.\n', 'Keep ', 'this')

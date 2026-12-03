@@ -72,7 +72,6 @@ test('a file reference carries its embed as written, escapes and table pipes inc
     expect(raws(files)).toEqual(written)
     expect(files[0]!.target).toBe('a_b.png')
 
-    // An edit beside the embeds keeps their text, and so their raw form.
     expect(editor.find('Edit', 1)).toBe(true)
     expect(editor.insertText('Changed', 1)).toBe(true)
     expect(editor.snapshot().text).toContain(written[0])

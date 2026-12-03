@@ -29,7 +29,6 @@ test('optional wiki/files preserve source, resolve offline kinds and route host 
     .locator('.inkkit-file')
     .filter({ has: page.locator('img[alt="Photo"]') })
     .last()
-  // A picture that loads is bare: Open is on its context menu, not a button.
   await expect(photo.getByRole('button')).toHaveCount(0)
   await page.getByRole('button', { name: 'Open Archive', exact: true }).click()
   await photo.dispatchEvent('contextmenu', { clientX: 12, clientY: 20 })

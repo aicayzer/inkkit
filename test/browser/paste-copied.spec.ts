@@ -17,7 +17,6 @@ async function load(page: Page, source: string) {
   await page.locator('.ProseMirror.editor').click()
 }
 
-// Dispatches a copy event and returns what the editor wrote to it.
 async function copy(page: Page): Promise<{ text: string; html: string }> {
   return page.evaluate(() => {
     const data = new DataTransfer()

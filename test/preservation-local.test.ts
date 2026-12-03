@@ -17,8 +17,6 @@ import { withEditor } from './harness'
 import { withoutTypedEndBlanks } from '../src/source'
 import { blocks, definitions, snippets } from './preservation-documents'
 
-// Saves `doc` twice: as typing does, and with local validation disabled, which
-// serializes and reopens the whole document.
 function compare(local: Preservation, full: Preservation, doc: ProseNode) {
   const fast = localEditsOf(local, doc)
   let whole: string | Error
@@ -30,7 +28,6 @@ function compare(local: Preservation, full: Preservation, doc: ProseNode) {
   return { fast, whole }
 }
 
-// What a reopened document must keep: structure, text, marks and targets.
 const reopen = (doc: ProseNode) =>
   JSON.stringify(doc.toJSON(), (key, value) =>
     [
@@ -181,8 +178,6 @@ test(
           }
           const before = doc
           doc = tr.doc
-          // The editor saves its document without the spaces an edit leaves
-          // at the end of a block; the facade does that itself.
           const saving = withoutTypedEndBlanks(doc, local.baseline)
           const { fast, whole } = compare(local, full, saving)
           if (fast === undefined) continue
@@ -217,11 +212,9 @@ test(
       ])
         expect(kinds.get(kind), kind).toBeGreaterThan(10)
     }),
-  // Longer runs with more seeds.
   Math.max(120_000, Number(process.env.PRESERVATION_LOCAL_SEEDS ?? 600) * 100),
 )
 
-// Applies `edit` to the loaded document and saves it both ways.
 function edited(
   ctx: Ctx,
   source: string,
@@ -242,7 +235,6 @@ function edited(
   }
 }
 
-// Position just after the first occurrence of `text` in the document.
 function after(doc: ProseNode, text: string): number {
   let found = -1
   doc.descendants((node, pos) => {
@@ -340,9 +332,7 @@ test.each([
   }),
 )
 
-// The list must be long for local validation to matter, and the whole-document
-// save it is compared with is the slow path, so this takes seconds on a slow
-// runner.
+// The list must be long for local validation to matter, and the whole-document save it is compared with is the slow path.
 test(
   'typing in one item of a long CRLF task list validates that item alone',
   () =>
@@ -407,7 +397,6 @@ test('a deletion that would start a nested list in an item is refused', () =>
     expect(saved).toThrow(PreservationError)
   }))
 
-// The position at the start of the textblock that holds `text`.
 function blockStart(doc: ProseNode, text: string): number {
   let found = -1
   doc.descendants((node, pos) => {
@@ -504,7 +493,6 @@ test('an edit in a CRLF list keeps the continuation lines of other items', () =>
     expect(whole).toBe(source.replace('one', 'one!').replace('End', 'End!'))
   }))
 
-// The blocks a move reorders among themselves.
 const movable = new Set([
   'doc',
   'bullet_list',
@@ -514,8 +502,6 @@ const movable = new Set([
   'footnote_definition',
 ])
 
-// Swaps two neighbors in the note, a list, a quote, a callout or a footnote,
-// as a block move does, and returns the blocks it carried.
 function swap(
   doc: ProseNode,
   tr: Transform,
@@ -542,8 +528,6 @@ function swap(
   return carried
 }
 
-// Each top-level block's source in `text`, when it reads as `count` blocks,
-// and the text after the last.
 function blockSources(
   ctx: Ctx,
   text: string,
@@ -560,10 +544,7 @@ function blockSources(
   }
 }
 
-// The serializer moves are compared with: by default this one without the
-// record of moved blocks, which is every other edit's path. Set
-// INKKIT_PRESERVE_REFERENCE to a copy of another version's `preserve.ts`,
-// such as `main`'s, to compare with that.
+// The serializer moves are compared with: this one without the record of moved blocks, unless INKKIT_PRESERVE_REFERENCE names a copy of another version's `preserve.ts`.
 const reference = process.env.INKKIT_PRESERVE_REFERENCE
   ? (
       (await import(
@@ -574,8 +555,7 @@ const reference = process.env.INKKIT_PRESERVE_REFERENCE
     ).Preservation
   : Preservation
 
-// Each seed saves its note a dozen times, with and without the record of
-// moves, so this test has its own smaller default sample.
+// Each seed saves its note a dozen times, so this test has its own smaller default sample.
 const seeds = Number(process.env.PRESERVATION_STRUCTURAL_SEEDS ?? 300)
 
 test(
@@ -597,7 +577,6 @@ test(
           { length: 3 + Math.floor(random() * 10) },
           (_, i) => pick(blocks)(i),
         )
-        // Copies of a block, in another spelling or the same.
         if (random() < 0.3)
           parts.push(
             pick(['__same__', '**same**', '   same', '- same', '* same']),
@@ -615,8 +594,6 @@ test(
         own.baseline.forEach((node, _, index) => original.set(node, index))
         const authored = blockSources(ctx, source, own.baseline.childCount)
         let doc = own.baseline
-        // The last move, which Undo can take back while nothing has changed
-        // since. Undo restores the nodes the move took out of place.
         let undo: { after: ProseNode; steps: Step[] } | undefined
         for (let step = 0; step < 6; step++) {
           const tr = new Transform(doc)
@@ -631,7 +608,6 @@ test(
               if (!nodes) continue
               moved = true
               for (const node of nodes) carried.add(node)
-              // Sometimes another block goes in the same step.
               if (random() < 0.3 && tr.doc.childCount > 2) {
                 const removed = Math.floor(random() * tr.doc.childCount)
                 let at = 0
@@ -640,7 +616,6 @@ test(
                 tr.delete(at, at + tr.doc.child(removed).nodeSize)
               }
             } else if (action < 0.7 && doc.childCount > 1) {
-              // A whole block deleted, or replaced by a new paragraph.
               const removed = Math.floor(random() * doc.childCount)
               let at = 0
               for (let child = 0; child < removed; child++)
@@ -701,7 +676,6 @@ test(
             saved = error as Error
           }
           let expected: string | Error
-          // The reference's own paths are compared by the test above.
           const crossChecking = crossCheck.enabled
           crossCheck.enabled = false
           try {
@@ -715,10 +689,6 @@ test(
           if (typeof expected !== 'string') continue
           compared++
           expect(saved, label).toBeTypeOf('string')
-          // A block of the loaded note that no move carried and no edit
-          // reached keeps its own source, or is written as saving without
-          // moves writes it, such as a list given another marker so that it
-          // doesn't join its neighbor.
           const mine = blockSources(ctx, saved as string, doc.childCount)
           const theirs = blockSources(ctx, expected, doc.childCount)
           if (!mine || !theirs || !authored) continue
@@ -727,8 +697,6 @@ test(
             const from = original.get(node)
             if (from === undefined) return
             if (carried.has(node)) {
-              // A carried block keeps its source unless that would read
-              // differently where it stands.
               carriedBlocks++
               if (mine.blocks[index] === authored.blocks[from]) keptSource++
               return
@@ -738,8 +706,6 @@ test(
                 theirs.blocks[index],
               )
           })
-          // The text after the note's last block stays as it was while that
-          // block ends the note, including after Undo puts it back.
           if (
             doc.lastChild === own.baseline.lastChild &&
             mine.tail !== authored.tail
@@ -747,7 +713,6 @@ test(
             expect(mine.tail, `${label}, end`).toBe(theirs.tail)
         }
       }
-      // About five saves compared and four checked block by block per seed.
       expect(compared).toBeGreaterThan(seeds * 3)
       expect(checked).toBeGreaterThan(seeds * 2.5)
       expect(keptSource / carriedBlocks).toBeGreaterThan(0.9)

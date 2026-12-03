@@ -256,16 +256,13 @@ test('the language and Copy stay visible and operable with the caret outside the
       await expect(control).toHaveCSS('pointer-events', 'auto')
     }
   }
-  // Pointer away and the caret in another block: both controls still show.
   await caretAfterMatch(page, 'Before')
   await page.mouse.move(0, 0)
   await shown()
-  // The caret in the block, then out again, changes neither.
   await caretAfterMatch(page, 'café')
   await shown()
   await caretAfterMatch(page, 'After')
   await shown()
-  // Copy keeps its label, and Tab reaches it from the language control.
   await expect(copy).toHaveAttribute('aria-label', 'Copy')
   await language.focus()
   await page.keyboard.press('Tab')
@@ -286,7 +283,6 @@ test('the language and Copy stay visible and operable with the caret outside the
   await page.keyboard.press('Escape')
   await expect(language).toBeFocused()
   await shown()
-  // Copy works without the caret in the block.
   await caretAfterMatch(page, 'After')
   await page.mouse.move(0, 0)
   await copy.click()

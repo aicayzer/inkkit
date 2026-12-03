@@ -10,8 +10,6 @@ import { generateParagraphs } from '../playground/generate'
 // Far less than the note, and more than the few blocks an edit touches.
 const LIMIT = 10_000
 
-// Loads a long note and returns how many characters preservation reads and
-// writes for each action, which must not grow with the note.
 async function measure(
   source: string,
   actions: Array<
@@ -55,8 +53,6 @@ async function measure(
   }
 }
 
-// Puts the caret just after `text`, which starts a paragraph, or at the
-// start or end of that paragraph.
 const caretAfter = (
   view: EditorView,
   text: string,
@@ -110,15 +106,12 @@ const press =
 test('Enter, Backspace and Delete in a long note read only the blocks they change', async () => {
   const source = generateParagraphs(5000)
   const { work, saved } = await measure(source, [
-    // A split, then typing elsewhere, which must not read the note again.
     press('Paragraph 2500', 'after', 'Enter'),
     type('Paragraph 2300:', ' typed'),
-    // A new empty paragraph, and text typed into it.
     press('Paragraph 2700:', 'end', 'Enter'),
     (editor) => {
       expect(editor.insertText('New', 1)).toBe(true)
     },
-    // Joins at the start and the end of a paragraph.
     press('Paragraph 2900:', 'start', 'Backspace'),
     press('Paragraph 3110:', 'end', 'Delete'),
     type('Paragraph 4000:', ' more'),

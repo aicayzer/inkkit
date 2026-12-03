@@ -2,9 +2,6 @@ import { literals, note } from './note-harness'
 import { expect, test } from 'vitest'
 import { startsHTMLBlock } from '../src/html-syntax'
 
-// An HTML block is shown as source without the outline other preserved
-// Markdown has, and is saved as written.
-
 const quiet = (root: HTMLElement) =>
   root.querySelectorAll('.inkkit-literal-markdown.inkkit-html-source').length
 

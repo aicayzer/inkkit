@@ -29,7 +29,6 @@ const commands: readonly TableCommand[] = [
 const aligned = '| a | b |\n|:--|--:|\n| 1 | 2 |\n| 3 | 4 |\n'
 const plain = '| a | b |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |\n'
 
-/** Puts the caret in a cell of the table, as a click there would. */
 function caret(editor: InkKitEditor, row: number, column: number) {
   const view = ctxOf(editor).get(editorViewCtx)
   let pos = -1
@@ -65,7 +64,6 @@ test.each([
           expect(editor.table(command), command).toBe(false)
         }
         expect(editor.snapshot()).toEqual(before)
-        // The rest of the header row's commands still apply.
         for (const command of ['addRowAfter', 'addColumnBefore'] as const) {
           expect(available(editor, command), command).toBe(true)
         }
@@ -159,7 +157,6 @@ test.each([
       expect(lines[4]).toBe('| 3 | 4 |')
       load(editor, written)
       expect(editor.snapshot().text).toBe(written)
-      // And before the first body row, just under the header.
       load(editor, text)
       caret(editor, 1, 0)
       expect(editor.table('addRowBefore')).toBe(true)

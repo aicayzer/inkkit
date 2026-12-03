@@ -13,14 +13,11 @@ import { gfmAutolinkLiteral } from 'micromark-extension-gfm-autolink-literal'
 import { InkKitEditor } from '../src/editor'
 import { isSafeLinkTarget, isScriptAddress } from '../src/link-safety'
 
-// A mounted editor that tests paste and drop into.
-
 export interface Session {
   editor: InkKitEditor
   view: EditorView
   ctx: Ctx
   errors: string[]
-  /** The codes of the same errors, in the same order. */
   codes: string[]
 }
 
@@ -61,7 +58,6 @@ export async function withEditor<T>(
 }
 
 let generation = 0
-/** Loads `text` and returns the generation it was loaded as. */
 export function load(session: Session, text = ''): number {
   session.errors.length = 0
   session.codes.length = 0
@@ -74,8 +70,6 @@ export function load(session: Session, text = ''): number {
   return generation
 }
 
-/** Addresses that HTML import refuses, in a GitHub Flavored Markdown or
- *  strict CommonMark reading of the Markdown, or one with raw HTML off. */
 export function unsafeAddresses(markdown: string): string[] {
   const found: string[] = []
   const visit = (node: Nodes) => {

@@ -4,14 +4,7 @@ import { TextSelection } from '@milkdown/kit/prose/state'
 import type { InkKitError } from '../src/types'
 import { load, unsafeAddresses, withEditor } from './paste-session'
 
-// HTML that holds a loose list item is wrapped in a list before it is
-// inserted. Pasting it at every caret of every kind of block must never throw
-// an internal error, and must land or be refused exactly as it did before
-// wrapping was made safe, except where that threw. The expected outcomes in
-// `fixtures/paste-wrapped-runs.json` were recorded by running this file with
-// RECORD_PASTE_OUTCOMES=<path> against `src/html-import.ts` and
-// `src/preserve-inline.ts` as they were at the merge base `ea1126b`, whose
-// internal errors are recorded as `error:internal` and are not compared.
+// Each caret must give the outcome in `fixtures/paste-wrapped-runs.json`: the saved bytes, or `error:<codes>`. An `error:internal` entry is never compared. RECORD_PASTE_OUTCOMES=<path> writes this run's outcomes to <path>.
 
 const table = '<table><tr><td>a</td></tr></table>'
 const refused = '<a href="javascript:alert(1)">'

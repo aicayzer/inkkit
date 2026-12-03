@@ -1,10 +1,6 @@
 import { expect, test } from 'vitest'
 import { InkKitEditor } from '../src/core'
 
-// iOS predictive text ends most typed sentences with a space. A block that an
-// edit reaches saves without spaces and tabs at the end of its text, instead
-// of writing them as `&#x20;` or `&#x9;`, while the editor keeps showing them.
-
 async function session(
   source: string,
   run: (editor: InkKitEditor, changes: string[]) => void | Promise<void>,
@@ -34,7 +30,6 @@ async function session(
   }
 }
 
-// Places the caret after the `occurrence`th `text` in the readable text.
 function caretAfter(editor: InkKitEditor, text: string, occurrence = 1): void {
   const snapshot = editor.textSnapshot()
   let at = -1
@@ -53,7 +48,6 @@ function type(editor: InkKitEditor, text: string): void {
   expect(editor.insertText(text, editor.snapshot().generation)).toBe(true)
 }
 
-// The saved text reopens as itself, in a fresh editor, with nothing to save.
 async function reopens(text: string, readable?: string): Promise<void> {
   const root = document.body.appendChild(document.createElement('div'))
   const editor = await InkKitEditor.mount(root, {
@@ -89,18 +83,15 @@ for (const ending of ['\n', '\r\n']) {
       const saved = lines('# Shopping list\n\nMilk and bread.\n')
       const snapshot = editor.snapshot()
       expect(snapshot).toMatchObject({ text: saved, dirty: true, revision: 1 })
-      // The editor keeps the space and the caret after it.
       expect(editor.textSnapshot().text).toBe('Shopping list\nMilk and bread. ')
       expect(editor.textSnapshot().selection).toMatchObject({
         from: 'Shopping list\nMilk and bread. '.length,
       })
       await reopens(saved, 'Shopping list\nMilk and bread.')
-      // Typing on continues after the space.
       type(editor, 'Eggs. ')
       expect(editor.snapshot().text).toBe(
         lines('# Shopping list\n\nMilk and bread. Eggs.\n'),
       )
-      // Typing joins one undo step, and Undo returns the loaded bytes.
       expect(editor.undo()).toBe(true)
       expect(editor.snapshot()).toMatchObject({ text: source, dirty: false })
       expect(editor.redo()).toBe(true)
@@ -118,8 +109,6 @@ for (const ending of ['\n', '\r\n']) {
     await session(source, (editor, changes) => {
       caretAfter(editor, 'Two.')
       type(editor, ' ')
-      // The text is what was loaded, so there is nothing to save: the
-      // revision counts the edit, and no change is sent.
       expect(editor.snapshot()).toMatchObject({
         text: source,
         dirty: false,
@@ -202,7 +191,6 @@ for (const ending of ['\n', '\r\n']) {
       )
       expect(editor.snapshot().text).toBe(saved)
       await reopens(saved)
-      // A table edit keeps the bytes of the cells it does not reach.
       caretAfter(editor, 'c')
       type(editor, 'c ')
       const table = saved.replace('| c |', '| cc |')
@@ -219,7 +207,6 @@ for (const ending of ['\n', '\r\n']) {
       expect(editor.snapshot().text).toBe(
         lines('Parax\n\n- item&#x9;\n\n# Head&#x20;\n'),
       )
-      // Undo returns the loaded block, whose own end spaces stay.
       expect(editor.undo()).toBe(true)
       expect(editor.snapshot()).toMatchObject({ text: source, dirty: false })
       expect(editor.redo()).toBe(true)
@@ -251,7 +238,6 @@ for (const ending of ['\n', '\r\n']) {
       editor.keyDown({ key: 'Enter', shiftKey: true }, 1)
       expect(editor.snapshot().text).toBe(lines('Run\n\nAfter\n'))
       type(editor, ' ')
-      // Spaces after the pending break go with it.
       expect(editor.snapshot().text).toBe(lines('Run\n\nAfter\n'))
       type(editor, 'now ')
       const saved = lines('Run \\\n&#x20;now\n\nAfter\n')

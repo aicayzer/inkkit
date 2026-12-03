@@ -4,8 +4,6 @@ import { test, expect, observe, operation } from './fixtures'
 
 const axePath = createRequire(import.meta.url).resolve('axe-core')
 
-// Escaped pipes, a pipe in code, a link with a title, a hidden author comment
-// and a row written without padding.
 const lines = [
   'Intro',
   '',
@@ -59,7 +57,6 @@ async function visible(locator: Locator) {
   )
 }
 
-/** Drags a grip by the mouse to a point, in steps, as a person would. */
 async function drag(page: Page, grip: Locator, to: { x: number; y: number }) {
   const box = (await grip.boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
@@ -88,7 +85,6 @@ test('a table draws with borders, padding and no controls until it is used', asy
   })
   expect(style.padding).toBeGreaterThanOrEqual(6)
   await expect(page.locator('.inkkit-table-controls')).toBeHidden()
-  // Vue came in with Milkdown's table block, which InkKit no longer uses.
   expect(warnings.filter((text) => /vue|feature flag/i.test(text))).toEqual([])
 })
 
@@ -313,8 +309,6 @@ test('axe reports nothing on a table with a menu open', async ({
   expect(findings).toEqual([])
 })
 
-// After a control returns focus to the text, typing goes into one cell; it
-// never replaces a selected row or column.
 const grid =
   '| A | B | C |\n| - | - | - |\n| a | b | c |\n| d | e | f |\n| g | h | i |\n'
 
@@ -327,12 +321,10 @@ async function openGrid(page: Page, openFixture: () => Promise<void>) {
   await expect(page.locator('.inkkit-table-block td')).toHaveCount(9)
 }
 
-/** Clicks at the end of a cell's text, as a person placing the caret. */
 async function caretAtEnd(page: Page, row: number, column: number) {
   const box = (await cell(page, row, column).locator('p').boundingBox())!
   await page.mouse.click(box.x + box.width - 1, box.y + box.height / 2)
-  // These command tests move focus programmatically. Establish the clicked
-  // caret first so that blur cannot overtake the queued selectionchange.
+  // These tests move focus programmatically: establish the clicked caret first so blur cannot overtake the queued selectionchange.
   const text = (await cell(page, row, column).textContent())!
   await expect
     .poll(async () => {
@@ -468,9 +460,6 @@ test('typing after a keyboard move or a drag goes into the moved row', async ({
   )
 })
 
-// Undo and redo restore the selection each step recorded; the controls never
-// record a selected row or column, so a key typed after either lands in one
-// cell.
 const undoCases: [
   string,
   (page: Page) => Promise<void>,

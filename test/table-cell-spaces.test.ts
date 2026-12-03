@@ -61,7 +61,6 @@ const parsed = (markdown: string) =>
     doc: editor.ctx.get(editorViewCtx).state.doc.toJSON(),
   }))
 
-/** The trimmed source of each cell, row by row, skipping the delimiter row. */
 function cells(markdown: string): string[][] {
   return markdown
     .split('\n')
@@ -74,7 +73,6 @@ function cells(markdown: string): string[][] {
     )
 }
 
-// Each case is the authored cell source and the source it must save as.
 const cases: [string, string][] = [
   ['Tiny ![a](s.png)', 'Tiny ![a](s.png)'],
   ['![a](s.png) tiny', '![a](s.png) tiny'],
@@ -202,8 +200,6 @@ async function typed(
     body(editor, view)
     expect(errors).toEqual([])
     const saved = editor.snapshot().text
-    // The editor keeps spaces typed at the end of a cell; the saved document
-    // does not.
     const edited = cellTexts(documentOf(editor).savedDocument(view.state.doc))
     editor.loadDocument({
       documentId: 'cells',
@@ -212,8 +208,7 @@ async function typed(
       text: saved,
     })
     expect(editor.snapshot().text).toBe(saved)
-    // Whitespace typed at a mark boundary may reopen outside the mark, which the
-    // editor's own preservation check already treats as the same document.
+    // Whitespace typed at a mark boundary may reopen outside the mark, which the preservation check already treats as the same document.
     expect(cellTexts(ctx.get(editorViewCtx).state.doc)).toEqual(edited)
     return saved
   } finally {
@@ -222,7 +217,6 @@ async function typed(
   }
 }
 
-/** Places the caret at an offset into the text node that contains `text`, or beside the nth image. */
 function caret(
   view: EditorView,
   at:
@@ -351,7 +345,6 @@ test('a space typed after a URL at the end of a table cell is not saved, so the 
   expect(
     await typed(table, (_editor, view) => {
       caret(view, { text: 'see', offset: 3 })
-      // A typed URL becomes a bare link, then the space ends it.
       view.dispatch(
         view.state.tr.insertText(
           ' https://example.com',

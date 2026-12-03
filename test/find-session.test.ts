@@ -65,7 +65,6 @@ test('next and previous wrap, and the handler hears only changes', () =>
     }
     expect(session.previous()).toBe(true)
     expect(session.state().current).toBe(4)
-    // Stepping reports each distinct position once, with no intermediate states.
     expect(states.map((state) => state.current)).toEqual([1, 2, 3, 4, 1, 4])
     expect(session.find('cat')).toBe(true)
     expect(session.state().current).toBe(4)
@@ -80,7 +79,6 @@ test('a new query starting in the middle chooses by direction', () =>
     expect(session.find('cats', { direction: 'previous' })).toBe(true)
     expect(position(session)).toEqual([1, 1])
     expect(session.find('t', { direction: 'previous' })).toBe(true)
-    // The last match that ends before the selection, wrapping to the last overall.
     const { total, current } = session.state()
     expect(current).toBeGreaterThan(0)
     expect(current).toBeLessThanOrEqual(total)
@@ -278,7 +276,6 @@ test('a direction other than next, previous or omitted is refused and changes no
     expect(session.state()).toEqual(before)
     expect(editor.textSnapshot().selection).toEqual(selection)
     expect(states).toHaveLength(count)
-    // Omitted, null (as a web view bridge sends it) and the two names still work.
     expect(session.find('cat', {})).toBe(true)
     expect(
       session.find('cat', { direction: null } as unknown as {

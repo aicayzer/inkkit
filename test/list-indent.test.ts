@@ -4,17 +4,11 @@ import { editorViewCtx } from '@milkdown/kit/core'
 import { TextSelection } from '@milkdown/kit/prose/state'
 import { InkKitEditor, type KeyInput } from '../src/index'
 
-// `indent` and `outdent` are keymap names that default to Tab and Shift-Tab. They act only on a
-// list item in formatted mode that can be edited, and they run after the table keys.
-
 interface Session {
   editor: InkKitEditor
   errors: Error[]
-  /** Puts the caret `offset` characters into the first text block that holds `text`. */
   caret(text: string, offset?: number): void
-  /** A key through the facade, under generation 1. */
   key(key: string, init?: Omit<KeyInput, 'key'>): boolean
-  /** A real DOM key event on the editor, as the platform sends it. */
   dom(key: string, init?: KeyboardEventInit): boolean
   text(): string
 }

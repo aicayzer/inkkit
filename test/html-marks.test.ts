@@ -24,11 +24,8 @@ interface Session {
   states: CaretState[]
   generation(): number
   load(text: string, format?: 'md' | 'txt'): void
-  /** Selects `word`, or puts the caret `caret` characters into it. */
   select(word: string, caret?: number): void
-  /** Types `text` one character at a time, as a keyboard would. */
   type(text: string): void
-  /** Saves, reopens the saved bytes, and checks they read back as shown. */
   reopens(): string
 }
 
@@ -112,7 +109,6 @@ async function open(
   }
 }
 
-/** The text each mark covers, as `name:text`, in document order. */
 function marked(doc: ProseNode): string[] {
   const found: string[] = []
   doc.descendants((node) => {
@@ -133,8 +129,6 @@ function literals(doc: ProseNode): number {
   return count
 }
 
-// Each loads formatted, saves byte for byte and reopens with the same marks.
-// Several of these loaded as literal blocks before the marks existed.
 const formatted: Array<[string, string, string[]]> = [
   ['underline', 'Before <u>under</u> after\n', ['underline:under']],
   [
@@ -238,13 +232,10 @@ for (const [name, source, expected] of formatted)
       ).toEqual(expected.filter((entry) => !entry.endsWith(': ')))
       expect(editor.snapshot().text).toBe(source)
       expect(reopens()).toBe(source)
-      // The writer's own form of the document is stable too.
       const canonical = await roundTrip(source.replace(/^\uFEFF/, ''))
       expect(await roundTrip(canonical)).toBe(canonical)
     }))
 
-// These show their tags as source in formatted text, byte for byte, beside an
-// edit elsewhere and an edit in the same block. An HTML block stays literal.
 const literal: Array<[string, string]> = [
   ['uppercase tags', '<U>upper</U>'],
   ['an attribute', '<u class="x">styled</u>'],
@@ -275,7 +266,6 @@ for (const [name, block] of literal)
       const htmlBlock = name === 'an HTML block'
       load(source)
       expect(literals(view.state.doc)).toBe(htmlBlock ? 1 : 0)
-      // A pair that can pair beside tags that can't is still marked.
       if (!pairing.has(name)) expect(marked(view.state.doc)).toEqual([])
       expect(editor.snapshot().text).toBe(source)
       select('me', 2)
@@ -283,7 +273,6 @@ for (const [name, block] of literal)
       expect(editor.snapshot().text).toBe(source.replace('me', 'me!'))
       reopens()
       if (htmlBlock) return
-      // Typing at the end of the block keeps its tags as written.
       const last = view.state.doc.lastChild!
       view.dispatch(
         view.state.tr.setSelection(
@@ -399,7 +388,6 @@ test('a mark toggled across existing marks reopens, and undo and redo restore th
         ),
       ),
     )
-    // Subscript replaces superscript, which it excludes.
     editor.format('subscript')
     expect(editor.snapshot().text).toBe(both.replaceAll('sup>', 'sub>'))
     editor.format('underline')
@@ -445,7 +433,6 @@ test('typing inside, at either edge and deleting keep the authored source', () =
     load(source)
     select('this', 4)
     editor.insertText('Y', generation())
-    // Inclusive at its end, as bold is.
     expect(editor.snapshot().text).toBe(source.replace('this', 'thisY'))
     reopens()
     load(source)
@@ -483,7 +470,6 @@ test('typed tags become the mark, unless the text is code or the tag is not exac
     editor.undo()
     load('Type here\n')
     select('here', 4)
-    // Buffered text applies the rule that its end completes.
     editor.insertText(' H<sub>2</sub>', generation())
     expect(marked(view.state.doc)).toEqual(['subscript:2'])
     expect(editor.snapshot().text).toBe('Type here H<sub>2</sub>\n')
@@ -662,8 +648,6 @@ test('an address inside a mark stays bare, and so does the mark beside new neigh
     expect(
       link.marks.find((mark) => mark.type.name === 'link')!.attrs.form,
     ).toBe('literal')
-    // A space typed against the tag changes nothing inside the pair, which
-    // emphasis delimiters could not promise.
     const source = 'a<u>b &amp; c</u>d\n'
     load(source)
     select('a', 1)

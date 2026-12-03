@@ -25,8 +25,7 @@ const text = async (page: Page) => (await observe(page)).snapshot!.text
 const selectedImage = (page: Page) =>
   page.locator('.inkkit-image-block.ProseMirror-selectednode')
 
-/** Waits until the page stops scrolling. WebKit reveals a typed caret a frame or more after the
- *  keystroke, so a point measured before then is no longer over the same content when it is used. */
+/** Waits until the page stops scrolling: WebKit reveals a typed caret a frame or more after the keystroke. */
 async function scrollSettled(page: Page) {
   await page.evaluate(
     () =>
@@ -47,8 +46,6 @@ async function scrollSettled(page: Page) {
   )
 }
 
-/** Puts a real caret in the paragraph holding `content`, at its start or end, and waits until the
- *  editor has read it. */
 async function caretIn(page: Page, content: string, side: 'start' | 'end') {
   const line = page.locator('.ProseMirror p', { hasText: content })
   await scrollSettled(page)
@@ -92,7 +89,6 @@ test('typing after clicking beside an image writes a paragraph below it', async 
   expect(await text(page)).toBe(
     'Before\n\n![Fixture](images/native.png)\n\nTyped\n\nAfter\n',
   )
-  // The text lands on its own line, below the card.
   const card = (await page.locator('.inkkit-image-block').boundingBox())!
   const typed = (await page
     .locator('.ProseMirror p', { hasText: 'Typed' })
@@ -351,7 +347,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
         controls: element.querySelectorAll('button').length,
       }
     })
-    // The card is exactly the picture: no border, padding or caption row.
     expect(layout.border).toBe('0px')
     expect(layout.padding).toBe('0px0px')
     expect(layout.radius).not.toBe('0px')
@@ -380,7 +375,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const corner = card.locator('.inkkit-file-actions')
     await page.mouse.move(0, 0)
     await expect(corner).toHaveCSS('opacity', '0')
-    // The name is plain text beside the icon, which has no text of its own.
     expect(await button.textContent()).toBe('')
     expect(
       await card
@@ -405,7 +399,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
       body: await card.screenshot(),
       contentType: 'image/png',
     })
-    // The icon is level with the name and ends the card's first row.
     const level = await card.evaluate((element) => {
       const icon = element
         .querySelector('.inkkit-file-open')!

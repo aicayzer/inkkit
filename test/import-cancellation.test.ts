@@ -81,7 +81,6 @@ for (const route of ['files', 'html'] as const) {
         if (cancellation === 'read-only') editor.setEditable(false)
         if (cancellation === 'destroy') await editor.destroy()
         expect(context.signal.aborted).toBe(true)
-        // The host can finish saving even if its adapter never answers.
         await rejection
         if (cancellation !== 'destroy') {
           expect(editor.commandState().pending).toBe(false)

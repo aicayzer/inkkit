@@ -1,4 +1,3 @@
-// Literal paste keeps the delimiters visible; the address uses a reopenable form.
 export const autolinkRefusalCases = [
   ['**', '\\*\\*<http://x.com>\\*\\*'],
   ['*', '\\*<http://x.com>\\*'],

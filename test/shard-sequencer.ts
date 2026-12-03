@@ -1,9 +1,7 @@
 import { BaseSequencer } from 'vitest/node'
 import type { TestSpecification } from 'vitest/node'
 
-// The default sharding hashes file paths, which left one shard with more than
-// half of the slow preservation suites. Dealing the files out in name order
-// spreads those neighbours across the shards.
+// The default sharding hashes file paths, which left one shard with over half of the slow preservation suites; dealing files out in name order spreads those neighbours.
 export default class ShardSequencer extends BaseSequencer {
   override async shard(files: TestSpecification[]) {
     const { index, count } = this.ctx.config.shard!

@@ -101,7 +101,6 @@ const menu = (target: Element, init: MouseEventInit = {}) => {
   return event
 }
 
-// The test setup reports a Mac, so Mod is Command.
 test('in an editor that can be edited, a plain click only places the caret and Mod-click opens', async () => {
   const { anchor, wiki, seen } = await mount()
   for (const target of [anchor('plain link'), wiki('Shown')]) {
@@ -128,7 +127,6 @@ test('in an editor that cannot be edited, a plain click opens, and turning editi
     'https://example.com/a',
   ])
   expect(seen.wiki).toHaveLength(2)
-  // A secondary button, and an unopenable address, open nothing.
   click(anchor('plain link'), { button: 2 })
   click(anchor('bad'))
   click(anchor('empty'))
@@ -199,7 +197,6 @@ test('a link the pointer rests on shows the hint, outside the document, and it g
   expect(hint(root)?.textContent).toBe('⌘-click to open')
   surface.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
   expect(hint(root)).toBeNull()
-  // The copy and the saved text never carry it.
   hover(anchor('plain link'))
   rested()
   expect((await editor.clipboardSnapshot()).html).not.toContain('click to open')
@@ -240,7 +237,6 @@ test('no hint where it would mislead: read-only, Mod held, touch, no handler, no
   hover(anchor('empty'))
   rested()
   expect(hint(root)).toBeNull()
-  // A link that moves the pointer away before the delay never shows it.
   hover(anchor('plain link'))
   vi.advanceTimersByTime(300)
   hover(root.querySelector('p')!)
@@ -256,7 +252,6 @@ test('no hint where it would mislead: read-only, Mod held, touch, no handler, no
   hover(none.anchor('plain link'))
   rested()
   expect(hint(none.root)).toBeNull()
-  // A wiki link opens through its adapter, so it needs no link handler.
   hover(none.wiki('Shown'))
   rested()
   expect(hint(none.root)).not.toBeNull()

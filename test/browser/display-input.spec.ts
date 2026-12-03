@@ -1,12 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { EditorOptions, InkKitEditor } from '../../src/core'
 
-/**
- * The display options draw numbers and controls inside the editor's own DOM. These cases drive
- * real keyboard, pointer and clipboard input, and compare what the document saves with the
- * options on and off, because the options are presentation and must not change any edit.
- */
-
 const moduleUrl = `/@fs${process.cwd()}/src/core.ts`
 
 declare global {
@@ -21,7 +15,6 @@ async function mount(
   page: Page,
   text: string,
   options: EditorOptions = {},
-  /** A host clipboard whose write stays pending until the test releases it. */
   deferredClipboard = false,
 ): Promise<void> {
   await page.goto('/')
@@ -63,7 +56,6 @@ async function mount(
   )
 }
 
-/** Loads another document into the mounted editor, which starts with every section open. */
 const reload = (page: Page, text: string) =>
   page.evaluate((text) => {
     window.displayEditor.loadDocument({
@@ -80,7 +72,6 @@ const saved = (page: Page) =>
 const find = (page: Page, text: string) =>
   page.evaluate((text) => window.displayEditor.find(text), text)
 
-/** The caret as the document has it: the text before it in its block, and the block's text. */
 const caret = (page: Page) =>
   page.evaluate(() => {
     const selection = getSelection()!
@@ -88,7 +79,6 @@ const caret = (page: Page) =>
     const closest = (
       node instanceof Element ? node : node?.parentElement
     )?.closest('p,h1,h2,h3,h4,h5,h6,pre')
-    // A numbered block also holds the gutter, which is not part of its text.
     const block = closest?.matches('pre')
       ? (closest.querySelector(':scope > code') ?? closest)
       : closest
@@ -108,7 +98,6 @@ const toggle = (page: Page, name: string) =>
 
 const fence = '```\none\ntwo\nthree\n```\n'
 
-// What a person does at the edges of a line: each starts from a caret before `two`, or after `one`.
 const lineEdits: [string, string, (page: Page) => Promise<void>][] = [
   [
     'Backspace at a line start',
@@ -164,7 +153,6 @@ async function edited(
   // Where the caret ended up decides what the next keystroke does, so type once more.
   await page.keyboard.type('Z')
   const text = await saved(page)
-  // The keys reached the editor: the typed letter is in the saved text.
   expect(text).toContain('Z')
   return { text, caret: await caret(page) }
 }
@@ -249,7 +237,6 @@ test('composition at a numbered line start saves what it does without numbers', 
   expect(await compose(true)).toBe(off)
 })
 
-/** What the editor paints for the selection: the highlighted text and the drawn bars. */
 const painted = (page: Page) =>
   page.evaluate(() => ({
     ranges: Array.from(CSS.highlights.get('inkkit-selection') ?? [], (range) =>
@@ -266,7 +253,6 @@ const painted = (page: Page) =>
 const hasPainting = ({ ranges, bars }: { ranges: string[]; bars: unknown[] }) =>
   ranges.length + bars.length > 0
 
-/** Selects `text` the way a person or a host does: a double click on it, or a text range. */
 async function select(page: Page, how: 'double click' | 'range', text: string) {
   if (how === 'range') {
     await page.evaluate((text) => {
@@ -286,7 +272,6 @@ async function select(page: Page, how: 'double click' | 'range', text: string) {
       document.querySelector('#display-editor .ProseMirror')!,
       NodeFilter.SHOW_TEXT,
       {
-        // The gutter's hidden copy of each code line is layout, not text to select.
         acceptNode: (node) =>
           node.parentElement?.closest('.inkkit-code-gutter')
             ? NodeFilter.FILTER_REJECT
@@ -305,9 +290,7 @@ async function select(page: Page, how: 'double click' | 'range', text: string) {
     return null
   }, text)
   await page.evaluate(() => window.displayEditor.focus())
-  // On a busy machine WebKit sometimes takes the two clicks as separate clicks and leaves a caret.
-  // Repeat the gesture, after a pause longer than the double-click interval so a retry is not a
-  // triple click, until the browser holds the word.
+  // On a busy machine WebKit sometimes takes the two clicks as separate and leaves a caret: repeat after a pause longer than the double-click interval, until the browser holds the word.
   for (let attempt = 0; attempt < 5; attempt++) {
     await page.mouse.dblclick(point!.x, point!.y)
     if (
@@ -316,13 +299,11 @@ async function select(page: Page, how: 'double click' | 'range', text: string) {
       break
     await page.waitForTimeout(700)
   }
-  // The browser selected the word before the editor is asked what it paints for it.
   await expect
     .poll(() => page.evaluate(() => getSelection()!.toString()))
     .toBe(text)
 }
 
-// A preference that replaces DOM under a painted selection leaves the same selection painted.
 for (const drawn of [false, true])
   for (const how of ['double click', 'range'] as const)
     for (const [name, text, selected, turn] of [
@@ -372,11 +353,7 @@ for (const drawn of [false, true])
 
 const outline = '# One\n\nHidden\n\n# Two\n'
 
-// Keys that delete, by what each platform binds them to. The browser decides, so a key is only
-// asserted to act where its binding is documented: Shift+Delete is Cut off macOS, the emacs
-// Control keys and the Alt and Meta word and line deletions are macOS bindings, and Linux and
-// Windows put word deletion on Control. A key outside its platform's list is still pressed, and
-// the folded text must stay as it was, which is the property that matters.
+// The browser decides what a key does, so a key is asserted to act only where its binding is documented; outside that the key is still pressed and the folded text must stay as it was.
 const mac = process.platform === 'darwin'
 const forward = [
   'Delete',
@@ -396,7 +373,7 @@ const backward = [
   'Meta+Backspace',
   'Control+h',
 ]
-/** Keys that delete on every platform, so Linux CI runs at least these two. */
+// Keys that delete on every platform, so Linux CI runs at least these two.
 const everywhere = new Set(['Delete', 'Backspace'])
 const bound = new Set(
   mac
@@ -433,11 +410,8 @@ for (const [keys, place] of [
       }
       const before = await caret(page)
       await page.keyboard.press(key)
-      // Whatever the key did, the folded paragraph is exactly as it was.
       expect(await saved(page)).toBe(outline)
       if (!bound.has(key)) return
-      // A key the platform binds to a deletion that reaches the hidden text opens the section
-      // instead, or at least moves the caret: it is never inert.
       const opened =
         (await toggle(page, 'Fold section One').count()) === 1 &&
         (await toggle(page, 'Fold section One').getAttribute(
@@ -485,10 +459,7 @@ test('Shift+Delete after a folded heading opens the section and keeps its text',
   )
 })
 
-// A selection from partway into a folded heading to partway into the next one, with the hidden
-// paragraph between. Every input reaches it only after the section has opened, so each acts on
-// text the person can see.
-/** Waits for the browser to paint twice, which is long enough for a section that opened to be shown. */
+// Two frames are long enough for a section that opened to be shown.
 const frame = (page: Page) =>
   page.evaluate(
     () =>
@@ -515,13 +486,11 @@ async function reaching(page: Page, source = reachSource, deferred = false) {
       { focus: true },
     )
   })
-  // The selection that reached the hidden text opened the section in the same update.
   await expect(page.getByText('Hidden words')).toBeVisible()
   await expect(toggle(page, 'Fold section One')).toHaveAttribute(
     'aria-expanded',
     'true',
   )
-  // A section that opened has not been seen until a paint, and no edit changes it before then.
   await frame(page)
 }
 
@@ -629,11 +598,8 @@ test('a deferred cut deletes the range it captured, not whatever is selected whe
   await expect
     .poll(() => page.evaluate(() => !!window.releaseClipboard))
     .toBe(true)
-  // Select All while the host clipboard write is pending.
   await page.keyboard.press('ControlOrMeta+a')
   await page.evaluate(() => window.releaseClipboard!())
-  // Only the captured range went, the text and diagram it held having been shown when it was
-  // captured; the Select All did not widen it.
   await expect.poll(() => saved(page)).toBe('Intro\n\n# Oo\n\ntail\n')
 })
 
@@ -646,11 +612,9 @@ test('a deferred cut does not delete folded text when the section folds again be
     .poll(() => page.evaluate(() => !!window.releaseClipboard))
     .toBe(true)
   await page.keyboard.press('ControlOrMeta+a')
-  // The person folds the section again with everything selected, which leaves it folded.
   await toggle(page, 'Fold section One').click()
   await expect(page.getByText('Hidden words')).toBeHidden()
   await page.evaluate(() => window.releaseClipboard!())
-  // The captured range covers the folded text without covering its section, so nothing goes.
   await expect.poll(() => saved(page)).toBe(diagramSource)
   await expect(page.getByText('Hidden words')).toBeVisible()
 })
@@ -703,7 +667,6 @@ test('a composition over a selection that reaches folded text replaces the shown
     selectionEnd: 2,
   })
   await session.send('Input.insertText', { text: '日本' })
-  // The section was open before the first deletion, so nothing opened or re-rendered mid-way.
   expect(await saved(page)).toBe('Intro\n\n# O日本o\n\ntail\n')
 })
 
@@ -740,7 +703,6 @@ test('arrow keys move past a folded paragraph and leave the section folded', asy
   await page.keyboard.press('End')
   expect(await caret(page)).toMatchObject({ block: 'One', before: 'One' })
   await page.keyboard.press('ArrowDown')
-  // The caret passed the hidden paragraph and is in the next visible block, with the section closed.
   expect(await caret(page)).toMatchObject({ block: 'Two', collapsed: true })
   await expect(toggle(page, 'Unfold section One')).toHaveAttribute(
     'aria-expanded',
@@ -749,7 +711,6 @@ test('arrow keys move past a folded paragraph and leave the section folded', asy
   await page.keyboard.press('ArrowUp')
   expect(await caret(page)).toMatchObject({ block: 'One', collapsed: true })
   await expect(toggle(page, 'Unfold section One')).toBeVisible()
-  // Typing lands where the caret is shown, not in hidden content.
   await page.keyboard.type('!')
   expect(await saved(page)).toBe('# One!\n\nhidden words\n\n# Two\n\ntail\n')
 })
@@ -763,7 +724,6 @@ test('an arrow key that would select a hidden rule opens the section instead', a
   await page.locator('.ProseMirror h1').first().click()
   await page.keyboard.press('End')
   await page.keyboard.press('ArrowDown')
-  // The rule is selected, which a person must see, so the section is open.
   await expect(toggle(page, 'Fold section One')).toHaveAttribute(
     'aria-expanded',
     'true',
@@ -772,7 +732,6 @@ test('an arrow key that would select a hidden rule opens the section instead', a
   expect(await saved(page)).toBe(source)
 })
 
-// The same keystrokes, pointer and typing across headings, with the option off and on.
 const source = 'Intro text\n\n# One heading\n\nbody one\n\n## Sub\n\nbody two\n'
 test('headings take the same keys, drags and typing whether or not they can fold', async ({
   page,
@@ -780,8 +739,7 @@ test('headings take the same keys, drags and typing whether or not they can fold
   const run = async (foldHeadings: boolean) => {
     await mount(page, source, { display: { foldHeadings } })
     const steps: unknown[] = []
-    // The editor reads the browser's selection a moment after each event, so let it settle
-    // before the next one, as a person's pace does.
+    // The editor reads the browser's selection a moment after each event, so let it settle before the next.
     const settle = () => page.waitForTimeout(60)
     const press = async (key: string) => {
       await page.keyboard.press(key)
@@ -797,7 +755,6 @@ test('headings take the same keys, drags and typing whether or not they can fold
     await settle()
     await press('ArrowRight')
     await note()
-    // Across the boundary below a paragraph and into a heading, then back.
     await press('ArrowDown')
     await note()
     await press('ArrowLeft')
@@ -807,7 +764,6 @@ test('headings take the same keys, drags and typing whether or not they can fold
     await note()
     await press('ArrowRight')
     await note()
-    // A drag from the body into the heading above, then typing over it.
     const body = (await page.getByText('body one').boundingBox())!
     const heading = (await page
       .locator('.ProseMirror h1, .ProseMirror h2')
@@ -822,7 +778,6 @@ test('headings take the same keys, drags and typing whether or not they can fold
     await settle()
     await type('Q')
     await note()
-    // Typing and Backspace at both ends of a heading.
     await type('A')
     await press('Home')
     await type('B')
@@ -835,7 +790,6 @@ test('headings take the same keys, drags and typing whether or not they can fold
     return steps
   }
   const off = await run(false)
-  // The keys reached the editor: they changed what it saved.
   expect(off.at(-1)).not.toBe(source)
   expect(await run(true)).toEqual(off)
 })
@@ -854,7 +808,6 @@ test('a heading is named by its own text, and the control by the same text', asy
   )
   const control = toggle(page, 'Fold section One')
   await expect(control).toHaveAttribute('aria-expanded', 'true')
-  // The control is beside the heading, not inside it, and nothing hides it from assistive technology.
   const placement = await page.evaluate(() => {
     const button = document.querySelector('[data-inkkit-heading-toggle]')!
     const h1 = document.querySelector('.ProseMirror h1')!
@@ -871,14 +824,12 @@ test('a heading is named by its own text, and the control by the same text', asy
     hiddenFromTree: false,
     parentIsHeading: false,
   })
-  // Folding changes the control's name and state, never the heading's name.
   await control.click()
   await expect(heading).toHaveAccessibleName('One')
   await expect(toggle(page, 'Unfold section One')).toHaveAttribute(
     'aria-expanded',
     'false',
   )
-  // A comment that is shown is part of what the heading says, so the control's name follows it.
   await page.evaluate(() => window.displayEditor.setCommentsVisible(true))
   await expect(
     page.locator('[data-inkkit-heading-toggle]').first(),
@@ -927,7 +878,6 @@ test('a heading control is placed beside the first line, and the first heading k
     .first()
     .boundingBox())!
   const heading = (await page.locator('.ProseMirror h1').boundingBox())!
-  // The control centres on the heading's first line.
   expect(
     Math.abs(control.y + control.height / 2 - (heading.y + heading.height / 2)),
   ).toBeLessThan(3)
@@ -946,12 +896,10 @@ test('a private comment block under a folded heading stays out of print and out 
   await expect(memo).toBeHidden()
   await expect(page.getByText('visible', { exact: true })).toBeHidden()
   await page.emulateMedia({ media: 'print' })
-  // Print shows what folding hid, and still not the comment.
   await expect(page.getByText('visible', { exact: true })).toBeVisible()
   await expect(memo).toBeHidden()
   await expect(page.getByText('private memo')).toBeHidden()
   await page.emulateMedia({ media: 'screen' })
-  // Showing comments does not show one through a fold.
   await page.evaluate(() => window.displayEditor.setCommentsVisible(true))
   await expect(memo).toBeHidden()
   await toggle(page, 'Unfold section One').click()
@@ -975,7 +923,6 @@ test('a rendered diagram folds with its block and returns when the section opens
   await expect(page.locator('.ProseMirror pre')).toBeHidden()
   await toggle(page, 'Unfold section One').click()
   await expect(preview.locator('svg')).toBeVisible()
-  // Print shows the rendered diagram of a folded section too.
   await toggle(page, 'Fold section One').click()
   await expect(preview).toBeHidden()
   await page.emulateMedia({ media: 'print' })
@@ -998,7 +945,6 @@ test('moving a folded heading keeps it folded', async ({ page }) => {
   await expect(page.getByText('Intro', { exact: true })).toBeHidden()
   await expect(page.getByText('Body', { exact: true })).toBeHidden()
   await expect(page.getByText('Two', { exact: true })).toBeVisible()
-  // Undo and redo of the move keep the fold on the heading.
   for (const [step, text, body] of [
     ['undo', 'Intro\n\n# One\n\nBody\n\n# Two\n', 'Body'],
     ['redo', '# One\n\nIntro\n\nBody\n\n# Two\n', 'Body'],
@@ -1013,8 +959,6 @@ test('moving a folded heading keeps it folded', async ({ page }) => {
   }
 })
 
-// A section that a selection opened has not been seen until the browser has painted it, so the
-// input that opened it cannot also change it.
 const secret = '# One\n\nsecret phrase\n\n# Two\n'
 
 async function folded(page: Page) {
@@ -1023,7 +967,7 @@ async function folded(page: Page) {
   await expect(page.getByText('secret phrase')).toBeHidden()
 }
 
-/** Double clicks the last letter of the heading, where Chromium also selects the line break. */
+// Chromium also selects the line break after the last letter.
 async function doubleClickHeadingEnd(page: Page) {
   const point = await page.evaluate(() => {
     const heading = document.querySelector('.ProseMirror h1')!
@@ -1044,7 +988,7 @@ const isOpen = (page: Page) =>
     .first()
     .getAttribute('aria-expanded')
 
-/** Stops the browser's frames reaching the page, so a section that opened stays unpainted. */
+// Stops the browser's frames reaching the page, so a section that opened stays unpainted.
 const freezeFrames = (page: Page) =>
   page.evaluate(() => {
     window.requestAnimationFrame = () => 0
@@ -1064,7 +1008,6 @@ for (const [name, press] of heldKeys) {
     await freezeFrames(page)
     await doubleClickHeadingEnd(page)
     await press(page)
-    // Whatever the engine selected, the hidden paragraph is whole and still between its headings.
     expect(await saved(page)).toContain('\n\nsecret phrase\n\n# Two')
   })
 
@@ -1072,7 +1015,6 @@ for (const [name, press] of heldKeys) {
     page,
   }) => {
     await folded(page)
-    // Count the frames between the end of the click and the key.
     await page.evaluate(() => {
       const state = { frames: 0, atClick: -1, atKey: -1 }
       ;(window as unknown as { gate: typeof state }).gate = state
@@ -1119,7 +1061,6 @@ for (const [name, press] of heldKeys) {
     await expect(page.getByText('secret phrase')).toBeVisible()
     await frame(page)
     await press(page)
-    // What the person saw selected is what the key changed.
     expect(await saved(page)).not.toBe(secret)
   })
 }
@@ -1174,11 +1115,9 @@ test('a composition that starts at the heading end and reaches the hidden text l
       { focus: true },
     )
   })
-  // The caret is at the end of the heading, so the section is still folded.
   await expect(page.getByText('secret phrase')).toBeHidden()
   await freezeFrames(page)
   const session = await page.context().newCDPSession(page)
-  // The composition replaces the heading's tail and the paragraph after it, in the same input.
   await session.send('Input.imeSetComposition', {
     text: '日',
     selectionStart: 1,
@@ -1244,7 +1183,6 @@ test('a backward find between two folded matches opens only the match it lands o
     'aria-expanded',
     'false',
   )
-  // Section Two never opened on the way.
   expect(
     await page.evaluate(
       () => (window as unknown as { opened: string[] }).opened,
@@ -1267,7 +1205,6 @@ test('clicking a visible footnote reference does not open an earlier folded one'
     'aria-expanded',
     'false',
   )
-  // The caret went to the definition.
   expect(
     await page.evaluate(
       () =>

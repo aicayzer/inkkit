@@ -1,8 +1,6 @@
 import { test, expect, observe, caretAfterMatch } from './fixtures'
 
-// Milkdown could not build a callout whose last paragraph is a lone HTML break, so the note loaded
-// without it and the first keystroke saved over it. The callout now loads formatted; the unit
-// tests in test/parse-failure.test.ts force the failure for every kind of block.
+// The unit tests in test/parse-failure.test.ts force the failure for every kind of block.
 const callout = '> [!NOTE]\n> Body\n>\n> <br />\n'
 
 for (const [name, source, at, saved] of [

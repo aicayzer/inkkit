@@ -2,9 +2,6 @@ import { literals, note } from './note-harness'
 import { expect, test } from 'vitest'
 import { TextSelection } from '@milkdown/kit/prose/state'
 
-// Inline HTML and text in plain brackets keep their block formatted: the tags
-// show as their source and the brackets as text, and both save as written.
-
 test('a list item with an HTML tag keeps the list formatted', () =>
   note(
     '- In <name> the row moves\n- Next item\n- Last\n',

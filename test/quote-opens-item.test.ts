@@ -1,9 +1,7 @@
 import { expect, test } from 'vitest'
 import { edit } from './edit-source'
 
-// A list item that opens with a quote or callout holds an empty first
-// paragraph, because the schema needs one. Lifting a block out of the quote
-// must not leave it to be written as a `<br />` line.
+// A list item that opens with a quote or callout holds an empty first paragraph the schema needs; lifting a block out must not write it as a `<br />` line.
 
 for (const [name, source, saved] of [
   ['a bullet item', '- > a\n  >\n  > b\n', '- a\n  > b\n'],

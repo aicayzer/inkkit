@@ -1,8 +1,6 @@
 import { expect, test } from 'vitest'
 import { edit } from './edit-source'
 
-// An Obsidian comment on its own line stays on one line unless it holds one.
-
 test('pasting a one-line comment keeps it on one line', async () => {
   expect(
     await edit('a\n\nb\n', async (session) => {

@@ -14,7 +14,6 @@ export interface Note {
   reopen(): string
 }
 
-/** Opens `source` in a mounted editor, runs `run` on it and tears it down. */
 export async function note(
   source: string,
   run: (note: Note) => Promise<void> | void,

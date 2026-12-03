@@ -32,7 +32,6 @@ const range = (editor: InkKitEditor, text: string): TextRange => {
   expect(from).toBeGreaterThanOrEqual(0)
   return { snapshotId: snapshot.snapshotId, from, to: from + text.length }
 }
-// Reopens the saved bytes in a fresh editor and checks they read back the same.
 async function reopens(text: string) {
   await run(text, (editor) => {
     expect(editor.snapshot().text).toBe(text)

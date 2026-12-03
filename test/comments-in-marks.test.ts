@@ -37,8 +37,7 @@ async function run(
 
 const input = { documentId: 'marks', generation: 1, format: 'md' as const }
 
-// What a reopened document must keep. A reference link's record of its
-// authored text is refreshed on reopening.
+// A reference link's record of its authored text is refreshed on reopening.
 const content = (doc: ProseNode) =>
   JSON.stringify(doc.toJSON(), (key, value) =>
     key === 'id' || key === 'referenceContent' ? undefined : value,
@@ -55,7 +54,6 @@ function typeAfter(ctx: Ctx, word: string, text: string) {
   view.dispatch(view.state.tr.insertText(text, at))
 }
 
-// The marks on the text on each side of the comment.
 function marksBeside(doc: ProseNode): string[][] {
   const found: string[][] = []
   doc.descendants((node) => {
@@ -66,7 +64,6 @@ function marksBeside(doc: ProseNode): string[][] {
   return found
 }
 
-// [name, delimiters before, delimiters after, mark, element]
 const marks: Array<[string, string, string, string, string]> = [
   ['emphasis', '*', '*', 'emphasis', 'em'],
   ['emphasis with underscores', '_', '_', 'emphasis', 'em'],

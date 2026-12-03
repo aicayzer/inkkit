@@ -37,8 +37,6 @@ function expectRGB(actual: number[], expected: number[]) {
     expect(Math.abs(actual[index]! - expected[index]!)).toBeLessThanOrEqual(1)
 }
 
-// Capture the actual SVG handed to the image decoder; the native URL function
-// still runs, and the test reads pixels from the returned PNG as well.
 const exportDiagram = (page: Page, kind: 'printable' | 'clipboard') =>
   page.evaluate(async (kind) => {
     const createURL = URL.createObjectURL.bind(URL)
@@ -89,8 +87,6 @@ const exportDiagram = (page: Page, kind: 'printable' | 'clipboard') =>
           .getAttribute('transform')!
           .match(/translate\(([\d.]+)[,\s]+([\d.]+)\)/)!
         const viewBox = svg.getAttribute('viewBox')!.split(/\s+/).map(Number)
-        // The first half occupies the right side. This point is inside the
-        // slice, away from its edge and percentage label.
         const x = ((Number(center[1]) + 30) * canvas.width) / viewBox[2]!
         const y = (Number(center[2]) * canvas.height) / viewBox[3]!
         const slicePixel = [

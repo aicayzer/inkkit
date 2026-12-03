@@ -4,9 +4,7 @@ import { appendFileSync } from 'node:fs'
 import { afterAll, afterEach, expect } from 'vitest'
 import { crossCheck } from '../src/preserve'
 
-// Every save that does not take the whole-document path is saved through it
-// too, and must give the same bytes or the same refusal. Set
-// INKKIT_CROSS_CHECK=0 to time the suite without it.
+// Every save that avoids the whole-document path is also saved through it and must give the same bytes or refusal; INKKIT_CROSS_CHECK=0 times the suite without it.
 crossCheck.enabled = process.env.INKKIT_CROSS_CHECK !== '0'
 afterEach(() => {
   const differences = crossCheck.differences.splice(0)

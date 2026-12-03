@@ -5,7 +5,6 @@ import { AllSelection } from '@milkdown/kit/prose/state'
 import type { InkKitEditor } from '../src/core'
 import { ctxOf } from './editor-access'
 
-// The differential algorithms also have to save through the facade hosts use.
 export function expectFacadeSave(
   editor: InkKitEditor,
   source: string,
@@ -21,8 +20,7 @@ export function expectFacadeSave(
     text: source,
   })
   const view = ctxOf(editor).get(editorViewCtx)
-  // This substitutes a complete generated document. Select it deliberately,
-  // so deleting a comment is not mistaken for a caret edit beside hidden text.
+  // Select the substituted document deliberately, so deleting a comment is not mistaken for a caret edit beside hidden text.
   view.dispatch(view.state.tr.setSelection(new AllSelection(view.state.doc)))
   view.dispatch(
     view.state.tr.replaceWith(0, view.state.doc.content.size, doc.content),

@@ -1,8 +1,7 @@
 import type { Page } from '@playwright/test'
 import { test, expect, observe, operation } from './fixtures'
 
-// Typing a fence and joining blocks run through the browser's keyboard and
-// input events, which jsdom does not reproduce.
+// Typing a fence and joining blocks need the browser's keyboard and input events, which jsdom does not reproduce.
 
 async function open(page: Page, source: string) {
   await operation(page, 'replaceSource', { text: source })
@@ -12,7 +11,6 @@ async function open(page: Page, source: string) {
   await operation(page, 'commentsVisible', { visible: true })
 }
 
-// Readable offsets leave comments out; `find` is the readable text to put the caret before or after.
 async function caret(page: Page, find: string, after = false) {
   await operation(page, 'textSnapshot')
   const { snapshotId, text } = (await observe(page)).lastResult as {

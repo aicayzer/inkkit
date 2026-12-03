@@ -70,7 +70,6 @@ const apply = (page: Page, theme: string, scheme: string) =>
     { theme, scheme },
   )
 
-// Read actual painted colors, including translucent surfaces and selections.
 const colors = (page: Page) =>
   page.locator('#editor').evaluate((root) => {
     const canvas = document.createElement('canvas')

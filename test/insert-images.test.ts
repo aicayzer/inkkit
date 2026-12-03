@@ -27,7 +27,6 @@ interface Harness {
   view: () => EditorView
   changed: ReturnType<typeof vi.fn>
   text: () => string
-  /** Position `offset` characters into the first text node containing `find`. */
   at: (find: string, offset?: number) => number
   select: (anchor: number, head?: number) => void
 }
@@ -82,8 +81,6 @@ async function run(
   }
 }
 
-/** Inserts at the current selection and expects the images after `block`, with the source around
- *  them and the selection's text untouched. */
 function placesAfter(
   { editor, text, view }: Pick<Harness, 'editor' | 'text' | 'view'>,
   expected: string,
@@ -106,7 +103,6 @@ test('a caret in a table cell inserts the image inline and leaves the other cell
     )
     expect(view().state.selection.$head.parent.type.name).toBe('paragraph')
     expect(view().state.selection.$head.node(-1).type.name).toBe('table_cell')
-    // The caret is after the image, so typing continues in the cell.
     editor.insertText('!', 1)
     expect(text()).toContain('| two![A](a.png)! |')
   }))
@@ -284,7 +280,6 @@ test.each([
   'a caret or selection in %s places the images after it and splits nothing',
   (_name, source, find, expected) =>
     run(source, (harness) => {
-      // A caret rests inside a comment only while comments are revealed.
       harness.editor.setCommentsVisible(true)
       harness.select(harness.at(find, 1))
       placesAfter(harness, expected)
@@ -315,8 +310,6 @@ test('availability is true in a cell, and an image after the table still goes be
     expect(text()).toBe(`${table}\nAfter\n\n![A](a.png)\n`)
   }))
 
-// `appendImages` adds to the end of a document the person is not editing. Whatever the document ends
-// with, the bytes before the insert stay as they were.
 test.each([
   ['an empty document', '', '![A](a.png)\n\n![B](b.png)\n'],
   ['a paragraph', 'Text\n', 'Text\n\n![A](a.png)\n\n![B](b.png)\n'],

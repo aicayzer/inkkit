@@ -373,7 +373,6 @@ for (const [name, before, after] of [
     expect((await observe(page)).snapshot!.text).toBe(after)
     await operation(page, 'undo')
     expect((await observe(page)).snapshot!.text).toBe(before)
-    // The saved text opens again as the same document.
     await page.evaluate(
       (text) => window.inkkitPlayground.replaceDocument(text, 'md'),
       after,

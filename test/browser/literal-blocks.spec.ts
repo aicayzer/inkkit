@@ -1,10 +1,6 @@
 import { test, expect, observe, caretAfterMatch } from './fixtures'
 import type { Page } from '@playwright/test'
 
-// Blocks kept as literal Markdown, edited with a person's keyboard: Enter at
-// the end of one starts a paragraph, and removing what made one literal, or
-// typing a blank line into one, reads it again as the blocks its text holds.
-
 async function load(page: Page, text: string) {
   await page.evaluate(
     (text) => window.inkkitPlayground.replaceDocument(text, 'md', 'literal'),
@@ -18,7 +14,6 @@ async function saves(page: Page, expected: string) {
     .poll(async () => (await observe(page)).snapshot?.text)
     .toBe(expected)
   expect((await observe(page)).diagnostics).toEqual([])
-  // The saved note reopens as it was edited.
   await load(page, expected)
   expect((await observe(page)).diagnostics).toEqual([])
 }
@@ -123,7 +118,6 @@ test('an HTML block is shown as quiet source, other preserved Markdown keeps its
   expect(html.color).toBe('rgba(0, 0, 0, 0)')
   expect(other.color).not.toBe('rgba(0, 0, 0, 0)')
   expect(html.font).toBe(other.font)
-  // The list and the table are formatted, and the tags in them are text.
   await expect(page.locator('.inkkit-root li')).toHaveCount(1)
   await expect(page.locator('.inkkit-root table')).toHaveCount(1)
   await expect(

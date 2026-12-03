@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test'
 import { test, expect, observe, operation } from './fixtures'
 
-// The fixture draws an icon for the target `Pictured` only, in rgb(200, 30, 30).
 const source = [
   '# [[Pictured]]',
   '',
@@ -31,7 +30,6 @@ const look = (page: Page, name: string) =>
     .first()
     .evaluate((link) => {
       const style = getComputedStyle(link)
-      // The icon is generated content before the first character of the lead element.
       const lead = link.querySelector('.inkkit-wiki-link-lead')
       const drawn = lead && getComputedStyle(lead, '::before')
       const first = lead && document.createRange()
@@ -49,7 +47,6 @@ const look = (page: Page, name: string) =>
               text: lead.textContent,
               width: Number.parseFloat(drawn!.width),
               height: Number.parseFloat(drawn!.height),
-              // From the link's edge to its first character: the icon and the gap.
               advance:
                 first!.getClientRects()[0]!.left -
                 lead.getBoundingClientRect().left,
@@ -80,22 +77,18 @@ test('the default look is unchanged, and an icon is a masked square before the t
   expect(pictured.line).toBe('none')
   expect(missing).toMatchObject({ line: 'underline', lineStyle: 'dashed' })
   expect(pictured.icon).toMatchObject({
-    // The first character sits in the element that draws the icon.
     text: 'P',
     colour: 'rgb(200, 30, 30)',
     display: 'inline-block',
   })
   expect(pictured.icon!.mask).toContain('data:image/svg+xml')
-  // The picture is 0.9em square, with 0.3em before the text.
   expect(pictured.icon!.width).toBeCloseTo(pictured.font * 0.9, 0)
   expect(pictured.icon!.height).toBeCloseTo(pictured.font * 0.9, 0)
   expect(pictured.icon!.advance).toBeCloseTo(pictured.font * 1.2, 0)
-  // The icon is not part of the link's name or text.
   await expect(
     page.getByRole('link', { name: 'Pictured', exact: true }),
   ).toHaveCount(3)
   expect((await observe(page)).snapshot!.text).toBe(source)
-  // Hovering underlines it as before.
   const hovered = page
     .locator('.ProseMirror > p .inkkit-wiki-link')
     .filter({ hasText: 'Pictured' })
@@ -139,7 +132,6 @@ test('a host sets the look through variables, and can hide the icon @linked-file
   })
   expect(pictured.icon!.width).toBeCloseTo(20, 0)
   expect(pictured.icon!.advance).toBeCloseTo(24, 0)
-  // A missing link keeps its dashed line, and takes the thickness too.
   expect(await look(page, 'Missing note')).toMatchObject({
     line: 'underline',
     lineStyle: 'dashed',
@@ -193,7 +185,6 @@ test('a host sets the line style, cursor and missing line through variables @lin
     lineColor: 'rgb(9, 8, 7)',
   })
   expect((await look(page, 'Plain')).lineColor).not.toBe('rgb(9, 8, 7)')
-  // Forced colors keep a missing link's line unlike a found one's, whatever the host sets.
   await page.emulateMedia({ forcedColors: 'active' })
   expect((await look(page, 'Plain')).lineStyle).toBe('solid')
   expect((await look(page, 'Missing note')).lineStyle).toBe('dashed')
@@ -222,7 +213,6 @@ test('the icon stays on the first line of its first word, however the text wraps
       const all = document.createRange()
       all.selectNodeContents(link)
       return {
-        // One box means the icon and the first character are on one line.
         leadBoxes: lead.getClientRects().length,
         iconToCharacter: first.left - lead.getBoundingClientRect().left,
         firstTop: first.top,
@@ -242,7 +232,6 @@ test('the icon stays on the first line of its first word, however the text wraps
       font * 1.2,
       0,
     )
-    // The word is not split after its first character.
     expect(
       Math.abs(placed.firstTop - placed.secondTop),
       `filler ${filler}`,
@@ -254,8 +243,7 @@ test('the icon paints its shape, not the box it is drawn in @linked-files', asyn
   page,
   openFixture,
 }) => {
-  // The fixture's icon is a square at the middle of its box, half its width and height. An engine
-  // that ignores the mask paints the whole box, and WebKit does that for an inline element.
+  // An engine that ignores the mask paints the whole box, and WebKit does that for an inline element.
   await open(
     page,
     openFixture,
@@ -301,7 +289,6 @@ test('the icon paints its shape, not the box it is drawn in @linked-files', asyn
     },
     [shot.toString('base64'), clip.width, clip.height] as const,
   )
-  // The square is 20px, 10px inside the 40px box, and nothing is painted in the gap after it.
   expect(painted.right - painted.left).toBeGreaterThanOrEqual(19)
   expect(painted.right - painted.left).toBeLessThanOrEqual(21)
   expect(painted.bottom - painted.top).toBeGreaterThanOrEqual(19)
@@ -339,7 +326,6 @@ test('the icon takes no caret step and leaves the drawn selection as it was @lin
       range: { snapshotId: readable.snapshotId, from: 0, to: 0 },
       options: { focus: true },
     })
-    // Extends over the text, the link and the text after it, to the end of the line.
     for (let step = 0; step < 9; step++)
       await page.keyboard.press('Shift+ArrowRight')
     await expect.poll(at).toBe('0-17')
@@ -359,7 +345,6 @@ test('the icon takes no caret step and leaves the drawn selection as it was @lin
   expect(pictured.stops).toEqual(plain.stops)
   expect(new Set(pictured.stops).size).toBeGreaterThan(3)
   expect(pictured.count).toBe(plain.count)
-  // The icon adds no text for the selection to draw, so the bars are those of a link without one.
   expect(pictured.bar).toBeCloseTo(plain.bar, 1)
   expect((await observe(page)).snapshot!.text).toBe(
     'Go [[Pictured|Same label]] on.\n',
@@ -376,7 +361,6 @@ test('print and the pointer cue leave the icon alone @linked-files', async ({
   expect(printed).toMatchObject({ display: 'none' })
   expect(printed!.advance).toBeCloseTo(0, 0)
   await page.emulateMedia({ media: 'screen' })
-  // Held Mod makes links open on click, and the icon shows the same pointer.
   await page.evaluate(() =>
     document
       .querySelector('.inkkit-root')!
@@ -393,7 +377,6 @@ test('print and the pointer cue leave the icon alone @linked-files', async ({
       ).cursor,
     ])
   expect(cursors).toEqual(['pointer', 'pointer'])
-  // The focus ring surrounds the icon with the text.
   await page
     .locator('.ProseMirror > p .inkkit-wiki-link')
     .filter({ hasText: 'Pictured' })
@@ -459,7 +442,6 @@ test('a host fills links with a background, and a tint mixes in by its strength 
   openFixture,
 }) => {
   await open(page, openFixture, text, pills)
-  // Without a strength, every link has the plain background and the tint is not used.
   for (const name of names)
     expect(await fill(page, name), name).toEqual({
       pixel: [200, 200, 200, 255],
@@ -470,7 +452,6 @@ test('a host fills links with a background, and a tint mixes in by its strength 
   await page.addStyleTag({
     content: '.inkkit-root { --inkkit-wiki-link-tint-strength: 100% }',
   })
-  // A tinted link takes its tint; a link without one, and a missing link, keep the background.
   expect((await fill(page, 'Pictured')).pixel).toEqual([30, 60, 200, 255])
   expect((await fill(page, 'Tinted')).pixel).toEqual([30, 60, 200, 255])
   expect((await fill(page, 'Plain')).pixel).toEqual([200, 200, 200, 255])
@@ -479,12 +460,10 @@ test('a host fills links with a background, and a tint mixes in by its strength 
     content: '.inkkit-root { --inkkit-wiki-link-tint-strength: 50% }',
   })
   expect((await fill(page, 'Tinted')).pixel).toEqual([115, 130, 200, 255])
-  // A missing link keeps its dashed look under a fill.
   expect(await look(page, 'Missing note')).toMatchObject({
     line: 'underline',
     lineStyle: 'dashed',
   })
-  // A tint with no background of the host's own mixes over nothing.
   await page.addStyleTag({
     content: `.inkkit-root {
       --inkkit-wiki-link-background: transparent;
@@ -515,7 +494,6 @@ test('a tint may name a variable, which is read where the link is drawn @linked-
     }`,
   )
   expect((await fill(page, 'Seen')).pixel).toEqual([1, 2, 3, 255])
-  // A variable the page does not define leaves the link its plain background.
   await page.addStyleTag({ content: '.inkkit-root { --link-seen: initial }' })
   expect((await fill(page, 'Seen')).pixel).toEqual([200, 200, 200, 255])
 })
@@ -544,9 +522,7 @@ test('a pill that wraps keeps its padding and corners on each line @linked-files
       breakStyle:
         getComputedStyle(link).getPropertyValue('box-decoration-break') ||
         getComputedStyle(link).getPropertyValue('-webkit-box-decoration-break'),
-      // The box of the first line starts a padding before its first character.
       lead: range.getClientRects()[0]!.left - boxes[0]!.left,
-      // The box of the last line ends a padding after its last character.
       trail:
         boxes.at(-1)!.right -
         range.getClientRects().item(range.getClientRects().length - 1)!.right,

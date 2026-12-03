@@ -30,7 +30,6 @@ export const operation = (
     async ({ name, args }) => window.inkkitPlayground.operation(name, args),
     { name, args },
   )
-// Puts the caret at the end of the next match of `text`.
 export async function caretAfterMatch(page: Page, text: string) {
   expect(await operation(page, 'find', { text })).toBe(true)
   await page.keyboard.press('ArrowRight')

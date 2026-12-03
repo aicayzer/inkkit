@@ -1,8 +1,6 @@
 import type { Page } from '@playwright/test'
 import { test, expect, observe, operation } from './fixtures'
 
-// Selects `length` characters from `offset` characters after the start of
-// `marker` in the readable text.
 async function caret(page: Page, marker: string, offset: number, length = 0) {
   await operation(page, 'textSnapshot')
   const readable = (await observe(page)).lastResult as {
@@ -30,7 +28,6 @@ async function saved(page: Page): Promise<string> {
   return observed.snapshot!.text
 }
 
-// [what, source, offset into `a b`, saved]
 const formatted: [string, string, number, string][] = [
   ['strong', 'See **[a b](u)** now\n', 1, 'See **[aX b](u)** now\n'],
   ['emphasis', 'See _[a b](u)_ now\n', 3, 'See _[a b](u)X_ now\n'],
@@ -59,7 +56,6 @@ for (const [name, source, offset, expected] of formatted)
     expect(await saved(page)).toBe(expected)
   })
 
-// [what, source, marker, typed, saved, link texts shown]
 const ends: [string, string, string, string, string, string[]][] = [
   [
     'an inline link',
@@ -121,7 +117,6 @@ test('text typed over a selected link label stays in the link @preservation', as
   await page.keyboard.type('user guide')
   expect(await saved(page)).toBe('See [user guide](docs) now\n')
   expect(await links(page)).toEqual(['user guide'])
-  // A caret moved back to the end leaves the link there again.
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('ArrowLeft')
   await page.keyboard.type('s')

@@ -2,8 +2,6 @@ import { expect, test } from 'vitest'
 import { InkKitEditor } from '../src/index'
 import { isSafeLinkTarget } from '../src/link-safety'
 
-// The address a rendered link carries, and so what Mod-click hands the host,
-// follows the same list as HTML import and print.
 const addresses: [string, boolean][] = [
   ['https://example.com/a', true],
   ['HTTP://example.com/b', true],
@@ -46,7 +44,6 @@ test('rendered links keep only addresses on InkKit’s list, and only those open
         return safe ? address : ''
       }),
     )
-    // The test setup reports a Mac, so Mod is Command.
     for (const anchor of anchors)
       anchor.dispatchEvent(
         new MouseEvent('click', {
@@ -94,7 +91,6 @@ test('a copied link whose address is not kept pastes back as its text', async ()
   }
 })
 
-// `linkSchemes` adds schemes for one editor. It leaves pasted and printed HTML as strict as before.
 const hostLinks = [
   ['things:///add?title=One', 'things'],
   ['Message:%3Cid@host%3E', 'message'],
@@ -228,7 +224,6 @@ test('format(link) takes a listed scheme, and still refuses the others and contr
         '',
       ])
         refused(listed.editor, destination)
-      // Without the option, behaviour is unchanged.
       refused(plain.editor, 'things:///add')
       expect(plain.editor.snapshot().text).toBe('Open here\n')
       expect(
@@ -336,7 +331,6 @@ test('two editors on one page keep their own schemes', () =>
         'obsidian://open',
       ])
       expect(hrefs(none.root)).toEqual(['', '', ''])
-      // Loading and copying in one editor does not change the other.
       const copies = await Promise.all(
         [one, two, none].map(({ editor }) => editor.clipboardSnapshot()),
       )
@@ -353,7 +347,6 @@ test('two editors on one page keep their own schemes', () =>
       expect(() =>
         two.editor.format('link', { destination: 'things:///x' }),
       ).toThrow(expect.objectContaining({ code: 'invalid-argument' }))
-      // Destroying one leaves the other's policy in place.
       await one.editor.destroy()
       expect(hrefs(two.root)).toEqual([
         '',

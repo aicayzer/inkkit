@@ -14,7 +14,6 @@ async function select(page: Page, text: string) {
   })
 }
 
-// The word's pixels, so a test can tell whether the selection shows.
 async function pixels(page: Page, word: string) {
   const clip = await page
     .locator('#editor .ProseMirror p')
@@ -56,8 +55,7 @@ for (const available of [true, false])
     await expect
       .poll(async () => (await pixels(page, 'words')).equals(unselected))
       .toBe(false)
-    // The drawn layer paints it with or without the API, not the engine, which would also
-    // fill the margins beside the text.
+    // The drawn layer paints it with or without the API; the engine would also fill the margins beside the text.
     expect(
       await page.evaluate(() => ({
         bars: document.querySelector('#editor .inkkit-selection-layer')

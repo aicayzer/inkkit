@@ -47,8 +47,6 @@ test('Enter, typing and Backspace in a long task list keep validation bounded an
       )
       action(() => editor.keyDown({ key: 'Backspace' }, 1))
       action(() => editor.keyDown({ key: 'Backspace' }, 1))
-      // The joined text follows the existing strong-marked word without
-      // changing its authored delimiters or any neighbouring task marker.
       const joined = source.replace(
         '+ [ ] Item 2500 café 😀 __kept__.',
         '+ [ ] Item 2500 café 😀 __kept__.Added 雪',

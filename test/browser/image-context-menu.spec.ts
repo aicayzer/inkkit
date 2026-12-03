@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test'
 
 const moduleUrl = `/@fs${process.cwd()}/src/core.ts`
 
-// A visible 40 x 40 square, so the image has a size to click.
 const pixel =
   'data:image/svg+xml,' +
   encodeURIComponent(

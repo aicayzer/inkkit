@@ -60,14 +60,12 @@ test('discarding an undone step leaves redo with nothing and keeps the document 
     expect(editor.commandState().commands.redo).toBe(true)
     const changes = log.changes
     expect(editor.discardUndone()).toBe(true)
-    // Nothing about the document moved, and no change was announced.
     expect(editor.snapshot()).toEqual(undone)
     expect(log.changes).toBe(changes)
     expect(editor.commandState().commands.redo).toBe(false)
     expect(log.states.at(-1)!.commands.redo).toBe(false)
     expect(editor.redo()).toBe(false)
     expect(editor.snapshot().text).toBe(undone.text)
-    // The steps before it are still there.
     expect(editor.commandState().commands.undo).toBe(true)
     expect(editor.undo()).toBe(true)
     expect(editor.snapshot().text).toBe('Start\n')
@@ -85,7 +83,6 @@ test('discarding drops every undone step, and a later undo and redo behave norma
     expect(editor.undo()).toBe(true)
     expect(editor.discardUndone()).toBe(true)
     expect(editor.redo()).toBe(false)
-    // New content after the discard is an ordinary step with its own undo and redo.
     editor.insertText(' appended', 1)
     const after = editor.snapshot().text
     expect(after).toContain('appended')
@@ -121,7 +118,6 @@ test('it is refused like an edit: stale generation, read-only and composition', 
       expect.objectContaining({ code: 'read-only' }),
     )
     editor.setEditable(true)
-    // The refused calls left redo available.
     expect(editor.redo()).toBe(true)
   }))
 

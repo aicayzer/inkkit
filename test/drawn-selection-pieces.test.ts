@@ -6,7 +6,6 @@ function document(blocks: number): { root: HTMLElement; texts: Text[] } {
   const texts: Text[] = []
   for (let i = 0; i < blocks; i++) {
     const block = window.document.createElement(i % 10 === 0 ? 'h2' : 'p')
-    // A block with a control has a child before its text, as a heading with a fold button does.
     if (i % 10 === 0) block.append(window.document.createElement('span'))
     const text = window.document.createTextNode(`Block ${i}`)
     block.append(text)
@@ -41,7 +40,6 @@ test('a range reads only the text it covers, wherever it starts in the document'
 test('a range that starts at an element covers the text from that element', () => {
   const { root, texts } = document(30)
   const range = window.document.createRange()
-  // After the control in the first heading, the way a heading's painted range starts.
   range.setStart(root.children[10]!, 1)
   range.setEnd(texts[12]!, 3)
   expect([...textPieces(range)].map((piece) => piece.toString())).toEqual([

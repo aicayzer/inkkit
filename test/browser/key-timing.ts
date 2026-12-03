@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test'
 
-/** Trusted browser keydown through the following frame, including editor work. */
 export async function keyToFrame(page: Page, key: string): Promise<number> {
   await page.evaluate(() => {
     const probe = window as unknown as { keyToFrame: Promise<number> }
