@@ -125,6 +125,17 @@ export class PasteController {
           props: {
             handleDOMEvents: {
               paste: (view, event) => {
+                // ProseMirror skips handlePaste while composing, except on Android, so the browser would insert the clipboard unchecked.
+                if (view.composing && view.editable && !androidKeyboard()) {
+                  event.preventDefault()
+                  options.onError?.(
+                    new InkKitError(
+                      'composition',
+                      'Finish composing text before pasting.',
+                    ),
+                  )
+                  return true
+                }
                 // ProseMirror parses the clipboard before asking handlePaste, and this controller then imports it again itself.
                 this.claimed = claimsPaste(view, event) !== false
                 queueMicrotask(() => {
@@ -1080,6 +1091,8 @@ export function imagesRefused(): InkKitError {
     'The images were not inserted because no image adapter is configured.',
   )
 }
+const androidKeyboard = () => /Android \d/.test(navigator.userAgent)
+
 function claimsPaste(
   view: EditorView,
   event: ClipboardEvent,
