@@ -13,7 +13,7 @@ const limit = 4
 const suffix =
   'Put the reason in the pull request or an issue, or delete the comment.'
 
-const slashKinds = /\.(?:[cm]?[jt]sx?|css|swift)$/
+const slashKinds = /\.(?:[cm]?[jt]sx?|css|jsonc|swift)$/
 const hashKinds = /\.(?:ya?ml|sh|bash|py)$/
 
 export function isChecked(path) {

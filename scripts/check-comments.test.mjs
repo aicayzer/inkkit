@@ -221,6 +221,12 @@ const cases = [
     'const s = `\n* see %123\n`',
     [],
   ],
+  [
+    'a TODO in a wrangler config',
+    'site/wrangler.jsonc',
+    '@@ TODO',
+    ['site/wrangler.jsonc:1'],
+  ],
   ['a generated file', 'site/src/routeTree.gen.ts', '@@ TODO', []],
   ['a built file', 'dist/a.js', '@@ TODO', []],
   ['Markdown', 'a.md', '<!-- TODO -->\n@@ TODO', []],
