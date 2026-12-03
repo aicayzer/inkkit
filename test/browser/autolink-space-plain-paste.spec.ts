@@ -77,7 +77,6 @@ for (const eol of ['\n', '\r\n'])
         await caret(page, punctuation)
         await page.keyboard.press('Space')
         expect((await observe(page)).diagnostics).toEqual([])
-        // A space at the end of the block is not saved.
         const spaced = middle ? `${body} after` : body
         expect((await observe(page)).snapshot!.text).toBe(
           `${prefix}${spaced}${suffix}`,
@@ -91,8 +90,7 @@ for (const eol of ['\n', '\r\n'])
         await roundTrip(page, saved)
       })
 
-// Use the browser's actual clipboard and paste event. A host routes a literal
-// paste to pasteAsPlainText because the ordinary paste command imports Markdown.
+// Real clipboard and paste event; a host routes a literal paste to pasteAsPlainText because the ordinary paste imports Markdown.
 async function copyForPaste(page: Page, text: string, literal: boolean) {
   await page.evaluate(
     ({ text, literal }) => {

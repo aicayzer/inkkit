@@ -255,8 +255,7 @@ describe('the largest list start', () => {
       )
     }))
 
-  // CommonMark list numbers have at most nine digits, so only a document built some other way
-  // can start above the bound.
+  // CommonMark list numbers have at most nine digits, so only another kind of document can start above the bound.
   test('Markdown to RTF lowers a larger start and reports it', () =>
     withRichEditor({}, ({ editor }) => {
       editor.loadDocument(text('md', '1. big\n'))

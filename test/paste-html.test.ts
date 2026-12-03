@@ -704,8 +704,6 @@ test('Markdown source keeps authored link addresses unchanged', async () => {
   ).toContain('[run](javascript:run)')
 })
 
-// HTML in the shape InkKit writes to the clipboard: its visible content with
-// the Markdown it was copied from in an attribute.
 const withMarkdown = (markdown: string, inner: string) =>
   `<div data-inkkit-markdown="${markdown
     .replace(/&/g, '&amp;')
@@ -762,7 +760,6 @@ test('Markdown copied with its HTML keeps references only where the HTML importe
       })
     ).markdown,
   ).toBe('[docs][D] and [more][D]\n\n[D]: https://example.com/\n')
-  // Definitions no link uses are not shown, so they are not kept.
   expect(
     (
       await pasted({
@@ -812,7 +809,6 @@ test('raw HTML copied with its HTML is kept only where the HTML shows it as sour
       })
     ).markdown,
   ).toBe('Text [a][]\n\n<div>block</div>\n\n[a]: https://a.test\n')
-  // A reference written in literal source is not a link the HTML shows.
   expect(
     (
       await pasted({
@@ -917,8 +913,6 @@ test('a table with Markdown beside it pastes as the same table without it', asyn
   ).toBe((await pasted({ html: `<div>${table}</div>` })).markdown)
 })
 
-// A drop or an editor-level HTML insert reaches the schema's parse rules
-// without the paste importer.
 async function dropped(html: string, wikiLinks = false): Promise<string> {
   const root = document.createElement('div')
   document.body.append(root)

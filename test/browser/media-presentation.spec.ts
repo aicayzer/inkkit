@@ -18,7 +18,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
         window.inkkitPlayground.replaceDocument(`![${name}](Archive)\n`, 'md'),
       longName,
     )
-    // Host typography must not collapse the card's own control.
     await page.addStyleTag({
       content: '#editor { max-width: 240px; --inkkit-font-size: 19px; }',
     })
@@ -44,7 +43,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(layout.labelOverflow).toBe('ellipsis')
     expect(layout.overflow).toBe(false)
     expect(layout.control.right).toBeLessThanOrEqual(layout.card.right)
-    // The icon stays in the corner after a truncated name.
     expect(layout.control.left).toBeGreaterThanOrEqual(layout.label.right - 1)
     await open.focus()
     await page.keyboard.press('Enter')

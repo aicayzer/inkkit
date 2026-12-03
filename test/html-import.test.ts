@@ -14,12 +14,6 @@ import type { InkKitError } from '../src/types'
 import { isSafeLinkTarget, isScriptAddress } from '../src/link-safety'
 import { semanticSignature } from '../src/preserve'
 
-// HTML pasted or dropped into the editor must save as Markdown that reads back
-// as the structure that was inserted, both in InkKit and in the GitHub
-// Flavored Markdown reading that other apps use, which must hold no address
-// that HTML import refuses.
-
-// An image the test host cannot import is reported, but the paste proceeds.
 const refusals = (session: Session) =>
   session.errors.filter((error) => !/image is unavailable/.test(error))
 
@@ -34,7 +28,6 @@ async function insert(
 ): Promise<{ text: string; doc: Node }> {
   load(session, initial)
   if (initial)
-    // Between two paragraphs, at the end of the first.
     session.view.dispatch(
       session.view.state.tr.setSelection(
         TextSelection.create(
@@ -43,20 +36,17 @@ async function insert(
         ),
       ),
     )
-  // A refused paste rejects; a refused drop reports through the error event.
   if (via === 'paste')
     await session.editor
       .paste({ text: 'text', html })
       .catch((error: InkKitError) => session.errors.push(error.message))
   else await drop(session, html)
-  // The editor keeps spaces at the end of a block; the saved document does not.
   return {
     text: session.editor.snapshot().text,
     doc: documentOf(session.editor).savedDocument(session.view.state.doc),
   }
 }
 
-/** Drops HTML on the editor as a browser does, and waits for the import. */
 async function drop(session: Session, html: string, files: File[] = []) {
   const event = new Event('drop', { bubbles: true, cancelable: true })
   const data: Record<string, string> = {
@@ -471,7 +461,6 @@ test('HTML comments in pasted or dropped web pages are left out', async () => {
   })
 })
 
-// A small deterministic generator, so a failure names a reproducible seed.
 function random(seed: number) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0
@@ -560,7 +549,6 @@ function generate(next: () => number): string {
   ).join('')
 }
 
-// The generated HTML holds images, which need an adapter to be pasted at all.
 const pastedImages = {
   presentation: () => undefined,
   importImage: async () => ({ reference: 'images/photo.png' }),
@@ -578,11 +566,8 @@ test('generated HTML with InkKit metadata and untidy text reads back as inserted
           const result = await insert(session, html, via, initial)
           const label = `seed ${seed} ${via}: ${html}\n${result.text}`
           saved.push(result.text)
-          // A test drop lands at the start, so only an empty note compares.
           if (via === 'drop' && !initial) expect(saved[1], label).toBe(saved[0])
-          // Into an empty document the content always lands. Beside other
-          // text, where its first and last blocks merge with what is there,
-          // the editor may instead refuse the edit and keep the document.
+          // Into an empty document the content always lands; beside other text the editor may refuse the edit and keep the document.
           if (initial && refusals(session).length) {
             expect(result.text, label).toBe(initial)
             continue
@@ -606,8 +591,6 @@ test('Markdown typed or pasted as Markdown source keeps its text', async () => {
     load(session)
     await session.editor.paste({ text: source, markdown: source })
     expect(session.errors).toEqual([])
-    // The tags show as source in a formatted paragraph, whose new link is
-    // written as the writer spells it.
     expect(session.editor.snapshot().text).toBe(
       source.replace(
         `<b>x</b> ${script}`,
@@ -739,7 +722,6 @@ test("InkKit's own copied and dragged HTML imports as the same structure", async
       '[^1]: The note.',
     ])
       expect(pasted).toContain(part)
-    // Ordinary copy leaves comments out.
     expect(names(session.view.state.doc)).not.toContain('comment_inline')
 
     const container = document.createElement('div')
@@ -754,8 +736,6 @@ test("InkKit's own copied and dragged HTML imports as the same structure", async
       new Event('paste') as ClipboardEvent,
     )
     expect(session.errors).toEqual([])
-    // Dragged HTML keeps what it shows: comments arrive as their text and a
-    // footnote definition that does not show its label as its body.
     const dragged = session.view.state.doc
     expect(names(dragged)).not.toContain('comment_inline')
     expect(names(dragged)).not.toContain('footnote_definition')
@@ -771,10 +751,6 @@ test("InkKit's own copied and dragged HTML imports as the same structure", async
   })
 })
 
-// A list item pasted beside a table, a paragraph or in a cell is wrapped in a
-// list. Each paste must land, or be refused with a code, and the result must
-// save and reopen as the same bytes. `paste-wrapped-runs.test.ts` pastes the
-// same shapes at every caret and compares them with the merge base.
 test('loose list items pasted beside tables and paragraphs land and reopen the same', async () => {
   const table = '<table><tr><td>a</td></tr></table>'
   const inputs = [

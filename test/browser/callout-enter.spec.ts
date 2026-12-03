@@ -4,7 +4,6 @@ import { test, expect, observe, operation } from './fixtures'
 const editor = (page: Page) =>
   page.getByRole('textbox', { name: 'Formatted Markdown editor', exact: true })
 
-// Places the caret before or after `marker` in the readable text.
 async function caret(page: Page, marker: string, after: boolean) {
   await operation(page, 'textSnapshot')
   const readable = (await observe(page)).lastResult as {
@@ -18,7 +17,6 @@ async function caret(page: Page, marker: string, after: boolean) {
   })
 }
 
-// The block outline of the document, with each callout's paragraphs inside it.
 const outline = (page: Page) =>
   editor(page).evaluate((root) => {
     const describe = (element: Element): string => {
@@ -38,7 +36,6 @@ const outline = (page: Page) =>
     return [...root.children].map(describe).join(' ')
   })
 
-// [what, source, caret marker, caret after it, keys, saved, outline]
 const edits: [string, string, string, boolean, string[], string, string][] = [
   [
     'Enter at the end of an untitled callout',
@@ -106,7 +103,6 @@ const edits: [string, string, string, boolean, string[], string, string][] = [
   [
     'Enter in an empty first paragraph of a callout',
     '> [!NOTE]\n> <br />\n>\n> b\n',
-    // The empty paragraph shows no text; its place is just before `b`'s line.
     '\nb',
     false,
     ['Enter', 'x'],
@@ -170,7 +166,6 @@ const edits: [string, string, string, boolean, string[], string, string][] = [
   [
     'Enter in an empty code block in the middle of a callout',
     '> [!NOTE]\n> a\n>\n> ```\n> ```\n>\n> b\n',
-    // The empty code block shows no text; its place is just before `b`'s line.
     '\nb',
     false,
     ['Enter', 'x'],
@@ -279,7 +274,6 @@ test('Enter in a folded callout opened by its button stays inside it @preservati
   expect(await outline(page)).toBe('CAUTION(p p)')
 })
 
-// [what, source, caret before, saved, outline]
 const backspaces: [string, string, string, string, string][] = [
   [
     'lifts the first paragraph out of a callout below a paragraph',

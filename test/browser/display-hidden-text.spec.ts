@@ -1,13 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { EditorOptions, InkKitEditor } from '../../src/core'
 
-/**
- * A fold hides text, and a section that a selection opened has not been seen until a frame has
- * been painted with it. No edit changes either, and each refusal reports `hidden-text`. These
- * cases drive the real input routes in the browser: keys, paste, drop, cut and formatting, and the
- * gate that lets a painted section be edited.
- */
-
 const moduleUrl = `/@fs${process.cwd()}/src/core.ts`
 const source = '# One\n\nsecret phrase\n\n# Two\n'
 
@@ -66,7 +59,6 @@ const errors = (page: Page) => page.evaluate(() => window.hiddenErrors)
 const toggle = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true })
 
-/** Two frames, which is long enough for a section that opened to have been painted and shown. */
 const frames = (page: Page) =>
   page.evaluate(
     () =>
@@ -75,20 +67,17 @@ const frames = (page: Page) =>
       ),
   )
 
-/** Stops the browser's frames reaching the page, so a section that opened stays unpainted. */
 const freezeFrames = (page: Page) =>
   page.evaluate(() => {
     window.requestAnimationFrame = () => 0
   })
 
-/** The first section folded, so `secret phrase` is hidden. */
 async function folded(page: Page, options: EditorOptions = {}) {
   await mount(page, { display: { foldHeadings: true }, ...options })
   await toggle(page, 'Fold section One').click()
   await expect(page.getByText('secret phrase')).toBeHidden()
 }
 
-/** Selects `secret`, which opens the section, and returns focus to the editor. */
 const selectSecret = (page: Page) =>
   page.evaluate(() => {
     const editor = window.hiddenEditor
@@ -223,7 +212,6 @@ test('turning the opened heading into a paragraph keeps its former body protecte
   const result = await page.evaluate(() => {
     const editor = window.hiddenEditor
     const snapshot = editor.textSnapshot()
-    // From inside the heading to inside the hidden text, so the section opens.
     editor.selectTextRange({
       snapshotId: snapshot.snapshotId,
       from: snapshot.text.indexOf('One') + 1,
@@ -291,7 +279,6 @@ test.describe('formatting', () => {
     await folded(page, { keymap: { bold: ['Mod-b'] } })
     await page.evaluate(() => window.hiddenEditor.focus())
     await page.keyboard.press('ControlOrMeta+a')
-    // The selection covers the folded section whole, so the section is still folded.
     await expect(page.getByText('secret phrase')).toBeHidden()
     const result = await page.evaluate(() => {
       try {
@@ -303,9 +290,7 @@ test.describe('formatting', () => {
     })
     expect(result).toBe('hidden-text')
     expect(await saved(page)).toBe(source)
-    // The refusal opened the section, so the person sees what the formatting reached.
     await expect(page.getByText('secret phrase')).toBeVisible()
-    // The same holds for a section that is folded again.
     await toggle(page, 'Fold section One').click()
     await expect(page.getByText('secret phrase')).toBeHidden()
     await page.keyboard.press('ControlOrMeta+a')
@@ -341,7 +326,6 @@ test('a refused cut writes nothing to the clipboard', async ({ page }) => {
   expect(await errors(page)).toEqual(['hidden-text'])
 })
 
-// Every DOM input route reports the refusal through `events.error` and consumes the input.
 const routes: [string, EditorOptions, (page: Page) => Promise<unknown>][] = [
   ['typing', {}, (page) => page.keyboard.type('x')],
   ['Backspace', {}, (page) => page.keyboard.press('Backspace')],
@@ -375,8 +359,6 @@ const routes: [string, EditorOptions, (page: Page) => Promise<unknown>][] = [
       }),
   ],
   [
-    // A drag that moves the selected text deletes it from where it was, so the drop is an edit of
-    // that text. A drop of other content only places blocks beside the hidden text.
     'a drop that moves the selected text',
     {},
     async (page) => {

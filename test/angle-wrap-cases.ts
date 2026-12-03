@@ -1,5 +1,4 @@
-// An address that is already in a loaded note, wrapped by typing `<` before it
-// and `>` after it. `first` types into another block before the wrapping.
+// `first` types into another block before the wrapping.
 export interface WrapCase {
   name: string
   source: string
@@ -78,8 +77,7 @@ export const wrapCases: WrapCase[] = [
     expected: 'Tea &amp; see <https://x.com> now\n',
   },
   {
-    // A `www.` address has no URI scheme, so CommonMark does not read it as an
-    // angle autolink and the brackets stay text. The edit is still accepted.
+    // A `www.` address has no URI scheme, so CommonMark reads no angle autolink.
     name: 'a www address',
     source: 'see www.x.com now\n',
     address: 'www.x.com',

@@ -7,7 +7,6 @@ import { input, withEditor, type Mounted } from './formats/harness'
 
 const numbered: EditorOptions = { display: { codeLineNumbers: true } }
 
-/** The numbers of every block in order: one attribute without wrapping, one entry per line with it. */
 const numbers = (mounted: Mounted) =>
   [
     ...mounted.root.querySelectorAll<HTMLElement>('.inkkit-code-gutter'),
@@ -18,7 +17,6 @@ const numbers = (mounted: Mounted) =>
           element.getAttribute('data-inkkit-line'),
         ),
   )
-/** Switches line wrapping on or off for the block's popup, which the language button opens. */
 const wrap = (mounted: Mounted) => {
   if (!mounted.root.querySelector('.inkkit-code-wrap'))
     mounted.root
@@ -33,7 +31,6 @@ const view = (mounted: Mounted) => ctxOf(mounted.editor).get(editorViewCtx)
 test('each line of a code block has a number, including a trailing empty line', () =>
   withEditor(numbered, (mounted) => {
     load(mounted, '```js\nfirst\n\nthird\n\n```\n')
-    // The text is `first`, an empty line, `third` and a trailing newline: four lines.
     expect(numbers(mounted)).toEqual(['1', '2', '3', '4'])
     expect(
       view(mounted).dom.getAttribute('data-inkkit-code-line-numbers'),
@@ -76,11 +73,9 @@ test('the numbers carry no text, no selectable content and no accessible name', 
     const gutter = mounted.root.querySelector('.inkkit-code-gutter')!
     expect(gutter.getAttribute('aria-hidden')).toBe('true')
     expect(gutter.getAttribute('contenteditable')).toBe('false')
-    // Without wrapping, one attribute draws every number and the gutter holds nothing else.
     expect(gutter.getAttribute('data-inkkit-numbers')).toBe('1\n2')
     expect(gutter.childNodes.length).toBe(0)
     expect(mounted.root.querySelector('pre')!.textContent).not.toMatch(/[12]/)
-    // With wrapping, each line has a mirror of runs drawn from attributes, with no text node.
     wrap(mounted)
     const mirrored = mounted.root.querySelector('.inkkit-code-gutter')!
     expect(mirrored.hasAttribute('data-inkkit-numbers')).toBe(false)
@@ -95,7 +90,6 @@ test('the numbers carry no text, no selectable content and no accessible name', 
         ]),
     )
     expect(runs).toEqual([[['inkkit-hljs-comment', '// a']], [['', 'b']]])
-    // Turning wrapping off again swaps the mirror back for the one attribute.
     wrap(mounted)
     expect(numbers(mounted)).toEqual(['1', '2'])
     expect(
@@ -147,7 +141,6 @@ test('editing a code block rebuilds only that block', () =>
       )
     const before = blocks.map(specsIn)
     expect(before.map((specs) => specs.size)).toEqual([1, 1, 1])
-    // A new line in the middle block, which also moves the block after it.
     v.dispatch(v.state.tr.insertText('\nnew', blocks[1]! + 3))
     const after = blocks.map((start, index) =>
       specsIn(index === 2 ? start + 4 : start),
@@ -200,7 +193,6 @@ test('no node of the gutter is inside the code text', () =>
     const code = pre.querySelector(':scope > code')!
     expect(code.querySelector('.inkkit-line-number')).toBeNull()
     expect(code.querySelector('.inkkit-code-gutter')).toBeNull()
-    // The gutter is the block's own, beside the text, and the text is the only thing the code holds.
     expect(pre.querySelector(':scope > .inkkit-code-gutter')).not.toBeNull()
     const visible = [...code.childNodes].filter(
       (node) =>
@@ -256,7 +248,6 @@ test('replaceAll rebuilds only the blocks a replacement touched', () =>
       if (node.type.name === 'code_block') after = offset
     })
     expect(after).toBeGreaterThan(fence)
-    // The fence is the same block with the same decoration, moved by the first replacement.
     expect(specs(after)).toEqual(before)
     expect(specs(after)[0]).toBe(before[0])
     expect(numbers(mounted)).toEqual(['1', '2'])

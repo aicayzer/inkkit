@@ -1,10 +1,6 @@
 import { test, expect, operation } from './fixtures'
 import type { Page } from '@playwright/test'
 
-// One document with every element InkKit draws that carries a class of its
-// own: a code block with highlighting and a Copy button, a callout, a table,
-// a task list, footnotes, comments, a wiki link, an image and a file card, and
-// a block of Markdown that is kept as authored.
 const everything = [
   '# Heading',
   '',
@@ -58,8 +54,6 @@ async function open(
   await expect(page.locator('.inkkit-root td')).not.toHaveCount(0)
 }
 
-// The classes that ProseMirror, Milkdown and the table plugin add and read
-// themselves.
 const upstream = [
   /^ProseMirror(-[\w-]+)?$/,
   /^editor$/,
@@ -199,8 +193,6 @@ const legacy: Record<string, string> = {
   '--default-cell-min-width': '300px',
 }
 
-// What the legacy names used to reach: the accent, text, muted, rule, code
-// background and monospace font, each read from a different element.
 const probe = (page: Page) =>
   page.evaluate(() => {
     const read = (
@@ -246,7 +238,6 @@ test('inherited legacy names no longer change the editor @linked-files', async (
       document.documentElement.style.setProperty(name, value)
   }, legacy)
   expect(await probe(page)).toEqual(before)
-  // The same names set on the root itself change nothing either.
   await page.evaluate((legacy) => {
     const root = document.querySelector<HTMLElement>('.inkkit-root')!
     for (const [name, value] of Object.entries(legacy))
@@ -274,8 +265,6 @@ test('the prefixed tokens still change the editor @linked-files', async ({
   expect(after).not.toEqual(before)
 })
 
-// The column's inset in each surface, and in a header the host draws above
-// the editor with the same token.
 const insets = (page: Page) =>
   page.evaluate(() => {
     const pad = (selector: string) => {
@@ -322,7 +311,6 @@ test('source mode and the formatted surface share one writing column, which a ho
       }`,
   })
   const formatted = await insets(page)
-  // The column is the reading width, centred, with the padding inside it.
   const inset = (formatted.editor - 480) / 2 + 20
   expect(formatted.editor).toBeGreaterThan(520)
   expect(formatted.formatted[0]).toBeCloseTo(inset, 0)

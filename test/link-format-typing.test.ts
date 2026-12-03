@@ -42,7 +42,6 @@ const load = (text: string) => {
   return generation
 }
 
-// Puts the caret `offset` characters into the first text node holding `text`.
 function caret(text: string, offset: number) {
   let found = -1
   view.state.doc.descendants((node, pos) => {
@@ -57,7 +56,6 @@ function caret(text: string, offset: number) {
   )
 }
 
-// The saved text, which must reopen as the document the editor shows.
 function saved(): string {
   const text = editor.snapshot().text
   reader.loadDocument({
@@ -80,7 +78,6 @@ test.each(wrappers)(
     const source = `See ${mark}[a b](u)${mark} now\n`
     for (const [offset, expected] of [
       [1, `See ${mark}[aX b](u)${mark} now\n`],
-      // Text typed at the link's end stays outside it, inside the formatting.
       [3, `See ${mark}[a b](u)X${mark} now\n`],
     ] as const) {
       const at = load(source)
@@ -109,8 +106,7 @@ test.each(wrappers)(
 )
 
 test('text typed against the opening delimiter moves it inside the link', () => {
-  // `X**[` cannot open strong text, since the delimiter sits between a letter
-  // and punctuation, so the formatting is written inside the link.
+  // `X**[` cannot open strong text, since the delimiter sits between a letter and punctuation, so the formatting is written inside the link.
   const at = load('See **[a b](u)** now\n')
   caret('a b', 0)
   expect(editor.insertText('X', at)).toBe(true)
@@ -148,8 +144,6 @@ test('a stale generation types nothing', () => {
 })
 
 test('changing formatting inside the label is still written afresh', () => {
-  // The link no longer covers exactly the formatted text, so the source
-  // cannot keep the delimiters outside it.
   const at = load('See **[a b](u)** now\n')
   caret('a b', 3)
   view.dispatch(

@@ -73,7 +73,6 @@ for (const source of ['\\<https://x.com\\>\n', '&lt;https://x.com&gt;\n'])
     expect(observed.snapshot!.text).toBe(deleted)
   })
 
-// The marker is replaced through the public facade; the edit itself uses real keys.
 for (const [name, source, marker, typed, expected] of [
   [
     'before a loaded angle link',

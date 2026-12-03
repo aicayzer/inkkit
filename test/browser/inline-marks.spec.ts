@@ -66,7 +66,6 @@ for (const { name, key, tag } of marks)
     await page.keyboard.press('Shift+ControlOrMeta+z')
     await expect.poll(() => saved(page)).toBe(applied)
 
-    // The selection is still the word, so the shortcut removes the mark.
     await page.keyboard.press(`ControlOrMeta+${key}`)
     await expect.poll(() => saved(page)).toBe(source)
     await expect(marked('words')).toHaveCount(0)
@@ -79,8 +78,7 @@ for (const { name, key, tag } of marks)
     await expect.poll(() => saved(page)).toBe(typed)
     await expect(marked('worXds')).toHaveCount(1)
 
-    // History may group the typing with the formatting just before it, so
-    // undo goes back through the formatted text to the source.
+    // History may group the typing with the formatting before it, so undo goes back through the formatted text.
     await page.keyboard.press('ControlOrMeta+z')
     await expect.poll(() => saved(page)).not.toBe(typed)
     expect([applied, source]).toContain(await saved(page))
@@ -89,7 +87,6 @@ for (const { name, key, tag } of marks)
       await expect.poll(() => saved(page)).toBe(source)
     }
     await expect(marked('words')).toHaveCount(0)
-    // The other block's tags were never rewritten.
     expect(await saved(page)).toContain('Other &amp; <u>kept</u> line\r\n')
     await operation(page, 'reload', { text: typed })
     await expect.poll(() => saved(page)).toBe(typed)

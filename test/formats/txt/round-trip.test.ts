@@ -33,7 +33,6 @@ test('TXT typing saves as typed and keeps the document line endings', () =>
     expect(editor.headings()).toEqual([])
     typeLiteral(plain, plain.value + '👍🏽')
     expect(editor.snapshot()).toMatchObject({ text: text + '👍🏽', dirty: true })
-    // Pasted text takes the document's line endings in TXT.
     expect(editor.pasteAsPlainText('\nnext\nlast')).toBe(true)
     const saved = editor.snapshot().text
     expect(saved).toBe(text + '👍🏽\r\nnext\r\nlast')

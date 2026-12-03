@@ -49,7 +49,6 @@ async function run(
   }
 }
 
-// Reduced from the disposable Obsidian WKWebView clipboard return.
 const obsidian =
   '<meta charset="utf-8"><div class="el-h1"><h1>InkKit 0.0.6 transfer</h1></div><div class="el-table"><table><thead><tr><th dir="ltr" style="text-align: start">head</th></tr></thead><tbody><tr><td dir="auto" style="text-align: start">cell</td></tr></tbody></table></div><p>After surrounding text.</p>'
 test('native Obsidian mixed HTML logical alignment survives save, reopen and undo', () =>

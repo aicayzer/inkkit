@@ -7,8 +7,6 @@ import { CellSelection, TableMap } from '@milkdown/kit/prose/tables'
 import { undo } from '@milkdown/kit/prose/history'
 import { InkKitEditor, type EditorLabels } from '../src/index'
 
-// Escaped pipes, a pipe in code, a link with a title, a hidden author comment
-// and a row written without padding: each has to keep its bytes.
 const lines = [
   'Intro',
   '',
@@ -59,7 +57,6 @@ async function run(
   }
 }
 
-/** Puts the caret in a cell, as a click there would. */
 function caret(ctx: Ctx, row: number, column: number) {
   const view = ctx.get(editorViewCtx)
   let pos = -1
@@ -90,14 +87,12 @@ function press(target: HTMLElement, key: string) {
 
 const saved = (editor: InkKitEditor) => editor.snapshot().text.split('\n')
 
-/** Saving, reopening and saving again gives the same bytes. */
 function reopens(editor: InkKitEditor) {
   const text = editor.snapshot().text
   editor.loadDocument({ ...input, generation: 2, text })
   expect(editor.snapshot().text).toBe(text)
 }
 
-/** The cells of a saved row, as authored between its pipes. */
 function cells(line: string): string[] {
   return line
     .replace(/^\|/, '')
@@ -226,8 +221,6 @@ test('moving the header row or past the table edge changes nothing', () =>
     expect(editor.snapshot()).toMatchObject({ text: source, revision: 0 })
   }))
 
-// A column change rewrites every row, so cells keep their authored text and
-// the table is padded afresh.
 function expectColumns(
   editor: InkKitEditor,
   columns: (number | undefined)[],
@@ -348,8 +341,6 @@ test('Escape closes a menu and returns focus to the text', () =>
     expect(editor.snapshot().text).toBe(source)
   }))
 
-// The delimiter row sits between the header and the first body row, so a row
-// added or removed there must not rewrite it.
 test.each([
   {
     name: 'CRLF line endings',
@@ -409,7 +400,6 @@ test('the controls highlight a line and never select one', () =>
     for (const [axis, label, line] of [
       ['Move row', 'Add row', ['c', '2', ' c ']],
       ['Move row', 'Delete row', ['c', '2', ' c ']],
-      // The rows added and deleted above leave an empty cell in column 1.
       ['Move column', 'Align right', ['Value', 'x|y', '', '3']],
       ['Move column', 'Add column', ['Value', 'x|y', '', '3']],
       ['Move column', 'Delete column', ['Value', 'x|y', '', '3']],
@@ -438,9 +428,7 @@ test('the controls highlight a line and never select one', () =>
     expect(highlighted()).toEqual([])
   }))
 
-// The facade call's events go out before a control returns, so the caret has
-// to be in place inside the call: a host that edits from `changed` must not
-// meet the move command's selected row.
+// The facade call's events go out before a control returns, so the caret must be in place inside the call: a host that edits from `changed` must not meet the move command's selected row.
 const grid =
   '| A | B | C |\n| - | - | - |\n| a | b | c |\n| d | e | f |\n| g | h | i |\n'
 
@@ -482,7 +470,6 @@ async function mountGrid(
   }
 }
 
-/** The caret at the start of a cell's text. */
 function caretAtStart(ctx: Ctx, row: number, column: number) {
   caret(ctx, row, column)
   const view = ctx.get(editorViewCtx)
@@ -497,7 +484,6 @@ function caretAtStart(ctx: Ctx, row: number, column: number) {
 test('the events of an arrow-key move see a caret, so an edit from changed types into one cell', async () => {
   let inserted = false
   const grid = await mountGrid((editor) => {
-    // Once, for the move's own change.
     if (inserted) return
     inserted = true
     editor.insertText('Z', editor.snapshot().generation)

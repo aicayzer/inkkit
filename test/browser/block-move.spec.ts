@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test'
 import { test, expect, observe, operation } from './fixtures'
 
-// Places the caret before `marker` in the readable text.
 async function caret(page: Page, marker: string) {
   await operation(page, 'textSnapshot')
   const readable = (await observe(page)).lastResult as {
@@ -22,13 +21,11 @@ async function saved(page: Page): Promise<string> {
   return observed.snapshot!.text
 }
 
-// Saves the text, reopens it and checks that it reads back as the same text.
 async function reopens(page: Page, text: string) {
   await operation(page, 'reload', { text })
   expect(await saved(page)).toBe(text)
 }
 
-// [what, source, caret marker, keys, saved]
 const moves: [string, string, string, string[], string][] = [
   [
     'a paragraph moves up past a table',
@@ -87,7 +84,6 @@ for (const [what, source, marker, keys, expected] of moves)
     await operation(page, 'reload', { text: source })
     await caret(page, marker)
     for (const key of keys) await page.keyboard.press(key)
-    // The caret stays at the start of the moved text.
     await page.keyboard.type('X')
     const typed = await saved(page)
     expect(typed.replace('X', '')).toBe(expected)
@@ -154,7 +150,6 @@ test('in a table cell the key is left to the web view', async ({
     text: source,
     dirty: false,
   })
-  // A host that gives the row moves these keys gets them in a table.
   await operation(page, 'keymap', {
     keymap: { tableMoveRowUp: ['Alt-ArrowUp'] },
   })
@@ -209,7 +204,6 @@ test('an undone move leaves the end of the note as it was @preservation', async 
     await page.keyboard.press('Alt+ArrowUp')
     await page.keyboard.press('ControlOrMeta+z')
     expect(await saved(page)).toBe(source)
-    // Deletes B: its letter, then its empty paragraph.
     await caret(page, 'B')
     await page.keyboard.press('Shift+ArrowRight')
     await expect

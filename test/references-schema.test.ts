@@ -91,7 +91,6 @@ test('unresolved and escaped references and code stay source-safe', async () => 
     (editor) => {
       const { doc } = editor.ctx.get(editorViewCtx).state
       expect(doc.child(0).type.name).toBe('literal_markdown')
-      // A link reference without a definition reads as text.
       expect(doc.child(1).type.name).toBe('paragraph')
       expect(doc.child(2).type.name).toBe('paragraph')
       expect(doc.child(3).type.name).toBe('paragraph')

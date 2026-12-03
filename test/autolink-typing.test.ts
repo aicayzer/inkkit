@@ -21,15 +21,10 @@ interface Session {
   editor: InkKitEditor
   view: EditorView
   errors: Error[]
-  // The document as it reads, without how its links were written.
   content: () => unknown
-  // Saves, then reopens the saved text in another editor and returns both.
   save: () => Promise<{ saved: string; same: boolean }>
 }
 
-// What the preservation check compares: how a link was written, the label
-// text a reference link keeps beside its own, and spaces at the edges of
-// formatting, which Markdown writes outside it, are not content.
 const content = (view: EditorView) => semanticSignature(view.state.doc)
 
 async function mount() {
@@ -67,8 +62,6 @@ async function session(
           generation: ++generation,
           text: saved,
         })
-        // The editor keeps spaces typed at the end of a block; the saved
-        // document does not.
         const written = documentOf(main.editor).savedDocument(
           main.view.state.doc,
         )
@@ -88,7 +81,6 @@ async function session(
   }
 }
 
-// The position just after the first match of `text`, or at its start.
 function at(view: EditorView, text: string, after = true): number {
   let found = -1
   view.state.doc.descendants((node, pos) => {
@@ -101,7 +93,6 @@ function at(view: EditorView, text: string, after = true): number {
   return found
 }
 
-// Types one character at a time at the selection, as keystrokes do.
 function type(view: EditorView, text: string) {
   for (const character of text) {
     const { from, to } = view.state.selection
@@ -112,8 +103,6 @@ function type(view: EditorView, text: string) {
   }
 }
 
-// Types as keystrokes do: a character goes through the input rules first,
-// as `handleTextInput` gives them the chance, and is inserted otherwise.
 function typeKeys(view: EditorView, text: string) {
   for (const character of text) {
     const { from, to } = view.state.selection
@@ -145,7 +134,6 @@ async function expectSaves(s: Session, expected?: string) {
   expect(same).toBe(true)
 }
 
-// 1. A link written with brackets keeps its form and destination.
 for (const [name, source, anchor, edited] of [
   [
     'a relative link',
@@ -185,7 +173,6 @@ for (const [name, source, anchor, edited] of [
       await expectSaves(s, edited)
     }))
 
-// 2. Punctuation typed before an address.
 for (const address of [
   'www.example.com',
   'https://example.com',
@@ -213,9 +200,7 @@ for (const address of [
         expect(s.editor.snapshot().text).toContain(`${mark}`)
       }))
 
-// A bracket and a parenthesis before an address change how the parser reads
-// it as authored, but typed text is saved with them escaped, and that decides
-// whether the address links.
+// Typed brackets are saved escaped, which decides whether the address links.
 for (const typed of [
   '[a](http://x.com',
   '[a](www.example.com/p',
@@ -237,7 +222,6 @@ for (const typed of [
       expect(s.view.state.doc.textContent).toBe(typed)
     }))
 
-// Text in inline code is not read for addresses, whatever it holds.
 test('typing next to an untouched code span with a link in it leaves the span', () =>
   session('Write `[text](https://example.com)`\n', async (s) => {
     place(s.view, s.view.state.doc.content.size - 1)
@@ -268,7 +252,6 @@ test('typing an address into inline code does not link it', () =>
     expect(s.view.dom.querySelector('a')).toBeNull()
   }))
 
-// 3. Line breaks keep their kind.
 test('undo next to a soft line break keeps it soft', () =>
   session('Go https://example.com\nline two\n', async (s) => {
     place(s.view, at(s.view, 'example.com'))
@@ -293,7 +276,6 @@ test('bold over two lines keeps the soft line break', () =>
     await expectSaves(s, '**line one\nline two**\n')
   }))
 
-// 4. Typing after an address, one character at a time.
 for (const suffix of ['.html', '?q=1', ':8080', '/more', '#part'])
   test(`typing ${suffix} after an address saves at every character`, () =>
     session('See https://example.com/path now.\n', async (s) => {
@@ -306,7 +288,6 @@ for (const suffix of ['.html', '?q=1', ':8080', '/more', '#part'])
       expect(saved).toBe(`See https://example.com/path${suffix} now.\n`)
     }))
 
-// 5. Each kind of address keeps its form.
 for (const [name, source, anchor, saved] of [
   [
     'a www address',
@@ -346,7 +327,6 @@ for (const [name, source, anchor, saved] of [
       await expectSaves(s, saved)
     }))
 
-// 6. Text written against an address in the middle of a sentence.
 for (const mark of ['_', '*', '<', ']', '~', '='])
   test(`typing ${mark} after an address in a sentence saves`, () =>
     session('See https://example.com/path today.\n', async (s) => {
@@ -363,11 +343,9 @@ test('deleting the words after an address to a trailing space saves at each step
       s.view.dispatch(s.view.state.tr.delete(end - 1, end))
       await expectSaves(s)
     }
-    // The space left at the end is not saved, so the address stays bare.
     expect(s.editor.snapshot().text).toBe('See https://example.com/path\n')
   }))
 
-// 7. Addresses typed into plain text.
 for (const [typed, link] of [
   [' https://example.com/x y', 'https://example.com/x'],
   [' www.example.com y', 'http://www.example.com'],
@@ -384,7 +362,6 @@ for (const [typed, link] of [
       expect(s.view.dom.querySelector('a')?.getAttribute('href')).toBe(link)
     }))
 
-// 9. Loading changes nothing, and an edit changes nothing outside its range.
 for (const source of [
   '# https://bücher.de/a\n',
   'See https://bücher.de/a and https://例え.jp/b now.\n',
@@ -501,8 +478,6 @@ test('deleting the space after a bold address saves', () =>
   session('**https://example.com/a** b\n', async (s) => {
     const pos = at(s.view, ' b', false)
     s.view.dispatch(s.view.state.tr.delete(pos, pos + 1))
-    // Bold cannot close between an address and a letter, so the link takes
-    // brackets with the bold inside.
     await expectSaves(
       s,
       '[**https://example.com/a**](https://example.com/a)b\n',
@@ -545,10 +520,7 @@ test('a written link copied and pasted keeps its brackets', () =>
     )
   }))
 
-// 8. Many edits in one block. Six times as many addresses must take well
-// under 36 times as long, as they would if each edit read the whole block.
-// A busy machine slows a sample but never speeds one up, so each size takes the fastest of
-// several samples, taken in turn so that a stall slows both.
+// Six times the addresses must take well under 36 times as long; each size takes the fastest of several samples taken in turn, since a busy machine only slows a sample.
 test('replacing text in thousands of addresses in one paragraph stays quick', async () => {
   const replace = async (count: number) => {
     const source = Array.from(
@@ -577,11 +549,7 @@ test('replacing text in thousands of addresses in one paragraph stays quick', as
   expect(many / few).toBeLessThan(18)
 }, 120000)
 
-// Random typing, deleting and undo around each kind of link. Every edit that
-// applies must save and reopen as the document the person sees. After many
-// random edits, some text cannot be written to read back as itself, on main
-// as well; such an edit is refused and must leave the document and its saved
-// text as they were.
+// Random edits: one that cannot be written to read back as itself is refused and must leave the document and saved text unchanged.
 const documents = [
   'Visit https://example.com/path today.\n',
   'Go www.example.com and ada@example.com now.\n',
@@ -602,7 +570,6 @@ const alphabets = {
   'Markdown punctuation': `ax./:?=#_*-@ '"()[]<>!~&;éü`,
 }
 
-// The text of each block as the person reads it.
 const visible = (view: EditorView) => {
   const blocks: string[] = []
   view.state.doc.descendants((node) => {
@@ -613,7 +580,6 @@ const visible = (view: EditorView) => {
   return blocks.join('\n')
 }
 
-// What changed between two texts: the removed and the inserted text.
 function changed(before: string, after: string): [string, string] {
   let prefix = 0
   while (
@@ -635,7 +601,6 @@ function changed(before: string, after: string): [string, string] {
   ]
 }
 
-// Runs of spaces, as table padding can grow by several at once.
 const spaces = (text: string) => text.match(/\s+/g)?.length ?? 0
 
 for (const [alphabet, characters] of Object.entries(alphabets))
@@ -645,10 +610,7 @@ for (const [alphabet, characters] of Object.entries(alphabets))
       { timeout: 60000 },
       () =>
         session(source, async (s) => {
-          // Loading changes nothing.
           expect(s.editor.snapshot().text).toBe(source)
-          // Each edit is also made to the saved text, freshly opened, to see
-          // what a single edit changes.
           const fresh = await mount()
           let generation = 1
           let seed = 7919 * (index + 1) + Number(process.env.INKKIT_SEED ?? 0)
@@ -702,8 +664,6 @@ for (const [alphabet, characters] of Object.entries(alphabets))
                   const read = visible(fresh.view)
                   edit(fresh.view)
                   const saved = fresh.editor.snapshot().text
-                  // Text the edit did not reach keeps its source: the saved
-                  // text changes across no more spaces than the text read.
                   const [removed, inserted] = changed(before, saved)
                   const [removedRead, insertedRead] = changed(
                     read,
@@ -839,7 +799,6 @@ test('a preservation refusal during angle completion keeps the document, revisio
     const redo = redoDepth(state)
     const internal = documentOf(s.editor)
     const original = internal.assertPreserved
-    // Refuse the final normalized document, as an unrepresentable edit is refused.
     internal.assertPreserved = () => {
       throw new Error('Refused for the test')
     }
@@ -890,8 +849,6 @@ test('completion recomputes the bare suffix beyond the closing bracket', () =>
     await expectSaves(s, '<https://x.com>foo\n')
   }))
 
-// An address already in the note is wrapped in angle brackets by typing `<`
-// before it and `>` after it. The wrapped link has the text and target it had.
 for (const { name, source, address, first, expected } of wrapCases)
   test(`wrapping ${name} in angle brackets saves the angle link`, () =>
     session(source, async (s) => {
@@ -910,8 +867,6 @@ for (const { name, source, address, first, expected } of wrapCases)
       expect(s.errors).toEqual([])
     }))
 
-// A bare address before an asterisk is written in angle brackets by the editor,
-// but it keeps its authored form in a block the wrapping does not reach.
 test('wrapping an address keeps the authored form of a link in an edited block', () =>
   session(
     'Far https://example.com/a* end\n\nsee https://x.com now\n',
@@ -960,8 +915,6 @@ test('Backspace straight after wrapping an address keeps the angle link', () =>
     await expectSaves(s, 'see <https://x.co> now\n')
   }))
 
-// Typing the same address over a loaded angle link, or removing its link,
-// leaves the same text and target written without the brackets.
 test('typing an address over a loaded angle link saves it bare', () =>
   session('see <https://x.com> now\n', async (s) => {
     const start = at(s.view, 'https://x.com', false)
@@ -984,8 +937,6 @@ test('removing the link from a loaded angle link saves the address bare', () =>
     await expectSaves(s, 'see https://x.com now\n')
   }))
 
-// Code is written as it is. An address is linked while it is typed, before the
-// closing backtick wraps it, and the link must not outlive that.
 const links = (view: EditorView) => {
   let found = 0
   view.state.doc.descendants((node) => {
@@ -1027,8 +978,6 @@ test('undo and redo right after the closing backtick keep the code span unlinked
     select(s.view, start, start + 1)
     typeKeys(s.view, '`http://x.com`')
     await expectSaves(s, '`http://x.com`\n')
-    // The rule replaced the closing backtick, so undo restores the text
-    // typed before it, with the address linked again as it was typed.
     s.editor.undo()
     await expectSaves(s, '\\`http://x.com\n')
     s.editor.redo()

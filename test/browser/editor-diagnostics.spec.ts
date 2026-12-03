@@ -114,13 +114,11 @@ test('diagnostics merge repeated calls and keep the begin of a pending call', as
     ['begin', 'output', 1],
     ['success', 'output', 1],
   ])
-  // Every occurrence is numbered, so adjacent events leave no unexplained gap.
   const events = report.after.events
   for (let index = 1; index < events.length; index++)
     expect(events[index].sequence - (events[index].count ?? 1)).toBe(
       events[index - 1].sequence,
     )
-  // Typing records its input and selection changes, not the editor's own bookkeeping calls.
   expect(events.filter((event: any) => event.kind === 'input').length).toBe(6)
   expect(JSON.stringify(report)).not.toContain('PRIVATE_')
   await page.evaluate(async () => {

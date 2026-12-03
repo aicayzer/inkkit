@@ -44,7 +44,6 @@ for (const platform of ['MacIntel', 'Linux x86_64']) {
     await page.evaluate(() =>
       window.inkkitPlayground.replaceDocument('- [ ] Café\n', 'md'),
     )
-    // Ctrl-Enter is the default table-exit key on non-Apple platforms.
     await operation(page, 'keymap', {
       keymap: { toggleTask: ['Ctrl-Shift-Enter'] },
     })

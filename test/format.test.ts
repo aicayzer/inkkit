@@ -153,7 +153,6 @@ test('inline code at a caret applies to what is typed next', async () => {
     const view = ctxOf(editor).get(editorViewCtx)
     view.dispatch(view.state.tr.insertText('xy'))
     expect(serialize(ctxOf(editor))).toBe('A `xy`line\n')
-    // Typing on stays in the span, as with bold, until the command is toggled.
     expect(states.at(-1)?.marks).toEqual(['code'])
     placeCaret(editor, 4)
     expect(states.at(-1)?.marks).toEqual(['code'])
@@ -162,7 +161,6 @@ test('inline code at a caret applies to what is typed next', async () => {
   })
 })
 
-// Types one character at a time at the selection, as keystrokes do.
 function typeKeys(editor: InkKitEditor, text: string) {
   const view = ctxOf(editor).get(editorViewCtx)
   for (const character of text) {
@@ -178,7 +176,6 @@ test('inline code at a caret holds every character typed one by one', async () =
     typeKeys(editor, 'abc')
     expect(serialize(ctxOf(editor))).toBe('A `abc`line\n')
     expect(states.at(-1)?.marks).toEqual(['code'])
-    // A space and a second word stay in the span; toggling the command ends it.
     typeKeys(editor, ' d')
     editor.format('code')
     expect(states.at(-1)?.marks).toEqual([])
@@ -360,7 +357,6 @@ test('lifting a list item that holds a nested list leaves one list, not two', as
   ]
   for (const [name, lift] of lifts) {
     for (const [markdown, caret, expected] of cases) {
-      // The list command on a task item turns it off as a task, not as a list.
       if (name === 'the list command' && markdown.includes('[ ]')) continue
       await withInkKitEditor(markdown, (editor) => {
         placeCaret(editor, caret)
@@ -471,9 +467,7 @@ test('formatting keys are the ones the app sets', async () => {
     view.dispatch(
       view.state.tr.setSelection(TextSelection.create(view.state.doc, 1, 5)),
     )
-    // The preset's own Mod-b is gone until the app binds something.
     expect(press('b', { metaKey: true })).toBeFalsy()
-    // A name that is not a shortcut is refused, and the bindings stay as they were.
     expect(() =>
       editor.setKeymap({ bold: ['Mod-b'], unknown: ['Mod-u'] } as never),
     ).toThrow(expect.objectContaining({ code: 'invalid-argument' }))

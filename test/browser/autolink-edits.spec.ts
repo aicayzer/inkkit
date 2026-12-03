@@ -19,7 +19,6 @@ const edits: [string, boolean, string[], string][] = [
   ],
 ]
 
-// Selects `path`, or places the caret after it, through the readable text.
 async function select(page: Page, whole: boolean) {
   await operation(page, 'textSnapshot')
   const readable = (await observe(page)).lastResult as {
@@ -70,7 +69,6 @@ for (const [block, write] of blocks)
       await expect(anchor).toHaveAttribute('href', link)
     })
 
-// Places the caret before or after `marker` in the readable text.
 async function caret(page: Page, marker: string, after: boolean) {
   await operation(page, 'textSnapshot')
   const readable = (await observe(page)).lastResult as {

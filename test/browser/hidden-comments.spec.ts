@@ -2,9 +2,7 @@ import { controlInputTimers, finishInput } from './timing'
 import type { Page } from '@playwright/test'
 import { test, expect, observe, operation } from './fixtures'
 
-// Comments start hidden, drawn `display: none`. Browsers delete a hidden
-// element beside a deleted character, which jsdom does not reproduce, so
-// these use real key presses.
+// Browsers delete a hidden comment element beside a deleted character, which jsdom does not reproduce, so these use real key presses.
 
 const mac = process.platform === 'darwin'
 
@@ -15,7 +13,6 @@ async function open(page: Page, source: string) {
     .toBe(source)
 }
 
-// Offsets count readable text, which leaves comments out.
 async function select(page: Page, from: number, to = from) {
   await operation(page, 'textSnapshot')
   const { snapshotId } = (await observe(page)).lastResult as {
@@ -33,7 +30,6 @@ async function press(page: Page, keys: string[]) {
     else await page.keyboard.press(key)
 }
 
-// Extends the selection one key press at a time until it reaches a readable offset.
 async function extend(page: Page, key: string, offset: number) {
   for (let presses = 0; presses < 20; presses++) {
     await operation(page, 'textSnapshot')
@@ -226,7 +222,6 @@ test('a hidden comment at the edge of a selection stays when the selection is re
   await select(page, 7, 13)
   await press(page, ['Backspace'])
   await expectSaved(page, 'Inline <!-- secret -->\n')
-  // Extending by key from a caret after the comment starts the selection there.
   await open(page, obsidian)
   await select(page, 7)
   await extend(page, 'Shift+ArrowLeft', 0)
@@ -252,7 +247,6 @@ test('a hidden comment inside a deleted selection goes with it, and undo restore
   await expect.poll(() => saved(page)).toBe(inline)
 })
 
-// Typing shows where the caret is: the typed text must land outside every comment.
 async function expectTypedOutside(page: Page, source: string, comment: string) {
   await press(page, ['X'])
   await expect.poll(() => saved(page)).not.toBe(source)
@@ -341,7 +335,6 @@ test('deletion input without a key press keeps a hidden comment', async ({
   await expectSaved(page, 'Inline <!-- secret -->here.\n')
 })
 
-// Chords with no deletion binding of their own still delete one character.
 const chords = mac
   ? ['Control+Alt+Backspace', 'Meta+Alt+Backspace', 'Control+Meta+Backspace']
   : [

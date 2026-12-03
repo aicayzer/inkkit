@@ -58,7 +58,6 @@ test('refreshReferences updates links and cards in place, with the scroll positi
       })
       const settle = async () => {
         await Promise.all(answers.splice(0))
-        // File resolution wraps the answer before applying its presentation.
         await new Promise<void>((resolve) => setTimeout(resolve))
         if (
           root.querySelector<HTMLElement>('.inkkit-file')?.dataset
@@ -92,7 +91,6 @@ test('refreshReferences updates links and cards in place, with the scroll positi
         height: card().getBoundingClientRect().height,
       }
       asked.length = 0
-      // Nothing changed behind the references: nothing may move.
       editor.refreshReferences()
       await settle()
       const unchanged = {

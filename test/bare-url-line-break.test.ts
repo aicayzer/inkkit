@@ -1,22 +1,15 @@
 import { expect, test } from 'vitest'
 import { caretAt, deleted, links, load, mounted, typed } from './saved-edits'
 
-// A space before a soft line break is written as `&#x20;`. A bare address
-// would take that reference in, so typing a space after one there was refused
-// with `preservation` and the keystroke did nothing.
-
 for (const ending of ['\n', '\r\n']) {
   const lines = (text: string) => text.replaceAll('\n', ending)
   const label = JSON.stringify(ending)
-  // Blocks around the edited paragraph, spelt as the writer would not spell
-  // them, keep their bytes.
   const around = (paragraph: string) =>
     lines(`Intro *text*  \nhere\n\n${paragraph}\n\n* item __one__\n`)
 
   test(`a space typed after a bare URL before a soft line break is saved (${label})`, async () => {
     await typed(around('See https://example.com\nmore text'), 'example.com', [
       [' ', around('See <https://example.com>&#x20;\nmore text')],
-      // Once the space is not the last on its line, the URL is bare again.
       ['and', around('See https://example.com and\nmore text')],
     ])
   })
@@ -39,7 +32,6 @@ for (const ending of ['\n', '\r\n']) {
   })
 
   test(`a space typed after a www or email address before a soft line break is saved (${label})`, async () => {
-    // A `www.` address cannot be written in angle brackets.
     await typed(around('See www.example.com\nmore text'), 'example.com', [
       [
         ' ',
@@ -49,7 +41,6 @@ for (const ending of ['\n', '\r\n']) {
       ],
       [' ', around('See www.example.com &#x20;\nmore text')],
     ])
-    // An email address stops at the reference, so it stays bare.
     await typed(around('Mail ada@example.com\nmore text'), 'example.com', [
       [' ', around('Mail ada@example.com&#x20;\nmore text')],
     ])
@@ -93,7 +84,6 @@ for (const ending of ['\n', '\r\n']) {
       caretAt(editor, 'example.com')
       expect(editor.insertText(' ', 1)).toBe(true)
       expect(editor.insertText(' ', 1)).toBe(true)
-      // Spaces at the end of a block are not saved.
       expect(editor.snapshot().text).toBe(source)
     })
   })
@@ -102,8 +92,7 @@ for (const ending of ['\n', '\r\n']) {
     await typed(around('See https://example.com<br>more'), 'example.com', [
       [' ', around('See https://example.com <br>more')],
     ])
-    // Markdown reads spaces before a break written as spaces as part of the
-    // break, so the break is written as a backslash.
+    // Markdown reads spaces before a break as part of it, so the break is written as a backslash.
     await typed(around('See https://example.com  \nmore'), 'example.com', [
       [' ', around('See https://example.com \\\nmore')],
       [' ', around('See https://example.com  \\\nmore')],
@@ -162,7 +151,6 @@ for (const ending of ['\n', '\r\n']) {
       load(editor, source)
       caretAt(editor, '&')
       expect(editor.insertText(' ', 1)).toBe(true)
-      // Spaces at the end of a block are not saved.
       expect(editor.snapshot().text).toBe(source)
       expect(links(editor)).toEqual(url)
       expect(editor.undo()).toBe(true)
@@ -199,8 +187,7 @@ for (const ending of ['\n', '\r\n']) {
   })
 
   test(`a space typed before a soft line break that already follows a space is saved (${label})`, async () => {
-    // Markdown drops a space or tab before a line ending; a second space
-    // beside it would make a hard line break.
+    // Markdown drops one space or tab before a line ending; a second would make a hard break.
     await typed(around('See example \nmore'), 'example', [
       [' ', around('See example&#x20;\nmore')],
     ])
@@ -217,9 +204,7 @@ for (const ending of ['\n', '\r\n']) {
   })
 
   test(`a space typed before blanks that end in two spaces keeps them (${label})`, async () => {
-    // InkKit reads blanks holding a tab before a line ending as a soft break,
-    // but CommonMark and GFM readers read two final spaces as a hard break.
-    // Keeping the blanks keeps the break each reader saw.
+    // CommonMark and GFM read two final spaces as a hard break, which InkKit reads as soft after a tab; keeping the blanks keeps the break each reader saw.
     await typed(around('See ex\t  \nmore'), 'See ex', [
       [' ', around('See ex&#x20;\t  \nmore')],
       ['y', around('See ex y\t  \nmore')],
@@ -233,8 +218,6 @@ for (const ending of ['\n', '\r\n']) {
       'example.com',
       [
         [' ', around('See <https://example.com>&#x20;\t  \nmore')],
-        // A plain space ends the bare address and the reference after it
-        // keeps that space out of the line ending.
         [' ', around('See https://example.com &#x20;\t  \nmore')],
       ],
       { targets: url },
@@ -250,7 +233,6 @@ for (const ending of ['\n', '\r\n']) {
       'b',
       around('See a&#x20;\t  \nmore'),
     )
-    // Blanks that do not end in two spaces read as a soft break everywhere.
     await typed(around('See ex  \t\nmore'), 'See ex', [
       [' ', around('See ex&#x20;\nmore')],
     ])

@@ -5,8 +5,7 @@ import { test, expect } from '@playwright/test'
 
 const built = resolve('_local/playground/index.html')
 
-// The built page drops Mermaid if package.json `sideEffects` omits the entry
-// that registers it, and diagrams then render as plain code.
+// The built page drops Mermaid if package.json `sideEffects` omits the entry that registers it, and diagrams render as plain code.
 test('the built playground renders a diagram over file:// @built', async ({
   page,
 }) => {

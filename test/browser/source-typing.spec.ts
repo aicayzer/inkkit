@@ -12,9 +12,7 @@ const original =
 const documentStart =
   process.platform === 'darwin' ? 'Meta+ArrowUp' : 'Control+Home'
 
-// Source typing groups keystrokes by the time between them (500 ms). The page
-// clock is fixed so that a slow runner cannot split a run of keys into steps,
-// and `pass` moves it by an exact amount to test the grouping rule itself.
+// The page clock is fixed so a slow runner cannot split a run of keys into steps; `pass` moves it by an exact amount to test the 500 ms grouping rule.
 const clockStart = new Date('2026-01-01T00:00:00Z')
 
 async function pass(page: Page, milliseconds: number) {
@@ -62,7 +60,6 @@ test('source typing reaches the snapshot at once and later reaches the formatted
   const expected = original.slice(0, 20) + 'typed words' + original.slice(20)
   await expect(area).toHaveValue(expected)
   expect((await observe(page)).snapshot!.text).toBe(expected)
-  // No measuring copy of the text is added to the page while typing.
   expect(
     await page.evaluate(() => (window as unknown as { added: string[] }).added),
   ).toEqual([])

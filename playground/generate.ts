@@ -13,9 +13,7 @@ const words = [
   'juliet',
 ]
 
-// Deterministic, so two runs of one size are comparable. Every 50th block is
-// a heading and the paragraphs carry inline marks, so the document is not
-// plain text throughout.
+// Deterministic, so two runs of one size are comparable.
 export function generateParagraphs(count: number): string {
   const blocks: string[] = []
   for (let index = 0; index < count; index++) {

@@ -97,8 +97,6 @@ test('ordinary and Markdown copy have distinct content, including whitespace', (
     dom.innerHTML = clip.html
     expect(dom.querySelector('strong')!.textContent!.trim()).toBe('bold')
     expect(clip.markdown).toBe(editor.snapshot().text)
-    // The Markdown leaves out the space at the end of the paragraph, so it is
-    // the loaded text.
     expect(editor.snapshot()).toMatchObject({
       text: 'tight. and **bold**',
       dirty: false,
@@ -370,7 +368,6 @@ test('image cut retains source on missing bytes; an ordinary copy describes the 
       const copy = await editor.clipboardSnapshot('selection')
       expect(copy.text).toContain('image unavailable')
       expect(copy.images[0]?.error).toBe('Image offline')
-      // Degraded output describes itself; it is not also an error.
       expect(errors).toEqual([])
       view.dom.dispatchEvent(
         new Event('cut', { bubbles: true, cancelable: true }),

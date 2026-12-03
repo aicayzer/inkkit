@@ -6,22 +6,15 @@ import {
   type TextInputPreferences,
 } from '../src/index'
 
-// Pairing, list continuation and indentation on the source and TXT surfaces. A test names the
-// text with `|` for the caret, or two `|` for a selection, and reads the result the same way.
-
 const generation = 5
 
 interface Session {
   editor: InkKitEditor
   plain: HTMLTextAreaElement
-  /** The saved text with the selection marked by `|`. */
   shown(): string
-  /** Types one character at a time through the host's buffered typing. */
   type(text: string): void
   key(key: string, shiftKey?: boolean): boolean
-  /** A key press reaching the textarea, as a browser delivers it. */
   press(key: string, init?: KeyboardEventInit): KeyboardEvent
-  /** A typed character reaching the textarea, as a browser delivers it. */
   browserType(character: string): InputEvent
 }
 
@@ -46,9 +39,7 @@ async function withSource(
     textInput?: TextInputPreferences
     format?: DocumentInput['format']
     editable?: boolean
-    /** Loads the text with CRLF line endings. */
     crlf?: boolean
-    /** Loads the text as this function changes it, such as with mixed line endings. */
     loaded?: (text: string) => string
   },
   run: (session: Session) => void | Promise<void>,
@@ -145,7 +136,6 @@ async function withSource(
   }
 }
 
-/** The bytes a fresh editor saves after loading `text`, which show that the text reopens as it is. */
 async function reopened(text: string): Promise<string> {
   const root = document.createElement('div')
   document.body.append(root)
@@ -341,7 +331,6 @@ describe('pairing brackets and quotes', () => {
       expect(shown()).toBe('(|)')
     })
     await withPairing('(|)', ({ key, shown }) => {
-      // Loaded, not inserted by pairing.
       expect(key('Backspace')).toBe(true)
       expect(shown()).toBe('|)')
     })
@@ -623,7 +612,6 @@ describe('continuing lists in source mode', () => {
       '- [reference|\n  name]:\n  /url\n  "title"\n\nz',
       '- [reference\n|\n  name]:\n  /url\n  "title"\n\nz',
     )
-    // The same line, asked about after a Return further down.
     await withSource(
       '- [reference|\n  name]:\n  /url\n\n- b\n- c',
       {},
@@ -706,7 +694,6 @@ describe('continuing lists in source mode', () => {
       expect(key('Enter')).toBe(true)
       const saved = editor.snapshot().text
       expect(saved).toBe('- a\n- ')
-      // A fresh editor that loads the saved text saves the same bytes.
       expect(await reopened(saved)).toBe(saved)
       expect(editor.undo()).toBe(true)
       expect(shown()).toBe('- a|')
@@ -930,13 +917,11 @@ describe('indenting in source and TXT modes', () => {
       expect(press('Escape').defaultPrevented).toBe(false)
       expect(press('Tab').defaultPrevented).toBe(false)
       expect(shown()).toBe('ab  |')
-      // Only the one Tab leaves: the next indents again.
       expect(press('Tab').defaultPrevented).toBe(true)
       expect(shown()).toBe('ab    |')
     })
     await withSource('  ab|', spaces(2), ({ press, shown }) => {
       expect(press('Escape').defaultPrevented).toBe(false)
-      // Pressing Shift alone before Tab does not end the escape.
       press('Shift', { shiftKey: true })
       expect(press('Tab', { shiftKey: true }).defaultPrevented).toBe(false)
       expect(shown()).toBe('  ab|')
@@ -1073,7 +1058,6 @@ describe('pairs are tracked only through typing inside them', () => {
         }),
       )
       expect(shown()).toBe('(a)|)')
-      // By hand the closer is typed in: it does not step over the one that follows.
       browserType(')')
       expect(shown()).toBe('(a))|)')
     }))
@@ -1104,7 +1088,6 @@ describe('pairs are tracked only through typing inside them', () => {
       expect(editor.undo()).toBe(true)
       expect(editor.redo()).toBe(true)
       expect(shown()).toBe('(|)')
-      // Backspace is left to the browser, which deletes the opener alone.
       expect(press('Backspace').defaultPrevented).toBe(false)
       type(')')
       expect(shown()).toBe('()|)')
@@ -1132,7 +1115,6 @@ describe('pairs are tracked only through typing inside them', () => {
     await withPairing('|', ({ editor, plain, press, type }) => {
       type('(')
       editor.setTextInputPreferences({ pairBrackets: false })
-      // Backspace between the brackets deletes the opener only, so it is the browser's.
       expect(press('Backspace').defaultPrevented).toBe(false)
       editor.setTextInputPreferences({ pairBrackets: true })
       plain.setSelectionRange(1, 1)
@@ -1173,7 +1155,6 @@ describe('pairs are tracked only through typing inside them', () => {
     await withPairing('|', ({ plain, browserType, shown }) => {
       browserType('(')
       browserType('[')
-      // Input that arrives without a key.
       plain.dispatchEvent(
         new InputEvent('beforeinput', {
           inputType: 'deleteContentBackward',
@@ -1257,10 +1238,6 @@ describe('pairs are tracked only through typing inside them', () => {
   })
 })
 
-/**
- * An edit as a browser makes it on the textarea: the input event that announces it, the change, and
- * the input event that follows.
- */
 function native(
   plain: HTMLTextAreaElement,
   inputType: string,
@@ -1380,7 +1357,6 @@ describe('the person correcting what they typed inside a pair', () => {
   test('Return inside a pair keeps it', async () => {
     await typed(({ plain, press, browserType, shown, editor }) => {
       for (const character of '(ab') browserType(character)
-      // Not a list, so the browser inserts the line break.
       expect(press('Enter').defaultPrevented).toBe(false)
       native(plain, 'insertLineBreak', 3, 3, '\n')
       browserType(')')
@@ -1534,7 +1510,6 @@ describe('the person correcting what they typed inside a pair', () => {
       browserType('c')
       browserType(')')
       expect(shown()).toBe('(abc)|')
-      // The closer that was typed is the person's own: a second one does not step over it.
       browserType(')')
       expect(shown()).toBe('(abc))|')
     }))
@@ -1569,7 +1544,6 @@ describe('the person correcting what they typed inside a pair', () => {
           inputType: 'deleteContentBackward',
         }),
       )
-      // The browser did something else: the first character went, not the one before the caret.
       plain.setRangeText('', 0, 1, 'end')
       plain.setSelectionRange(2, 2)
       plain.dispatchEvent(
@@ -1616,7 +1590,6 @@ describe('input that is not typing', () => {
       expect(event.defaultPrevented).toBe(true)
       expect(shown()).toBe('a |')
     })
-    // After text between the brackets, or with pairing off, it is the browser's.
     await withPairing('a |', ({ plain, browserType }) => {
       browserType('(')
       browserType('x')
@@ -1644,7 +1617,6 @@ describe('Return reads the Markdown that the parser reads', () => {
   const unchangedByReturn = (text: string) =>
     withSource(text, {}, ({ key, editor, shown }) => {
       expect(key('Enter')).toBe(true)
-      // The line break is plain: no marker is added and none is removed.
       const before = text.replace('|', '')
       const after = editor.snapshot().text
       expect(after.replace(/\r\n/g, '\n')).not.toContain('- \n- ')

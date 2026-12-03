@@ -11,28 +11,18 @@ import {
 } from '../src/index'
 import { semanticSignature } from '../src/preserve'
 
-// Bracket pairing and list continuation in formatted mode. The saved bytes are what matters: a
-// sequence typed with pairing on must save what the same characters save with it off.
-
 const generation = 1
 
 interface Session {
   editor: InkKitEditor
   view: EditorView
-  /** Types one character at a time, as keys do. */
   type(text: string): void
-  /** Puts the caret after the first `text`, or at a document position. */
   caret(at: string | number): void
-  /** The document position after the first `text`. */
   find(text: string): number
-  /** Puts the caret at the end of the document. */
   end(): void
-  /** Selects between two document positions. */
   range(from: number, to: number): void
   key(key: string, shiftKey?: boolean): boolean
-  /** The text of the document with the selection marked by `|`, blocks apart by a line break. */
   shown(): string
-  /** The saved text, after checking that it reopens as the same document. */
   save(): string
 }
 
@@ -75,7 +65,6 @@ async function withNote(
     return at
   }
   try {
-    // Markdown drops a space at the end of a note, so it is typed.
     const body = /^[^\n]*[^ \n]$|^$/.test(source) ? source : source.trimEnd()
     editor.loadDocument({
       documentId: 'pairing',
@@ -337,12 +326,10 @@ describe('pairing in formatted mode', () => {
     })
     await pairing('', ({ type, key, shown }) => {
       type('(x')
-      // Not an empty pair, so the key is the browser's.
       expect(key('Backspace')).toBe(false)
       expect(shown()).toBe('(x|)')
     })
     await pairing('()', ({ caret, key, shown }) => {
-      // Loaded, not inserted by pairing, so the key is the browser's.
       caret(2)
       expect(key('Backspace')).toBe(false)
       expect(shown()).toBe('(|)')
@@ -388,7 +375,6 @@ describe('pairing with smart punctuation', () => {
       '',
       ({ type, shown, save }) => {
         type('"He said ')
-        // Before the closing quote of the outer pair, so the inner one does not pair.
         type("'")
         expect(shown()).toBe('“He said ‘|”')
         type('hi\'"')
@@ -630,7 +616,6 @@ describe('pairing guards', () => {
   test('nothing pairs during composition', () =>
     pairing('a ', ({ view, editor, shown }) => {
       view.dom.dispatchEvent(new Event('compositionstart'))
-      // The host's buffered typing is refused while composing.
       expect(editor.insertText('(', generation)).toBe(false)
       expect(shown()).toBe('a |')
       view.dom.dispatchEvent(new Event('compositionend'))
@@ -690,7 +675,6 @@ describe('pairing guards', () => {
 
 describe('Return in a list item with continueLists off', () => {
   const off = { continueLists: false }
-  /** Presses Return with the caret after `after`, or at the end, then types `typed`. */
   const enter = (
     source: string,
     after: string | undefined,
@@ -871,8 +855,6 @@ describe('pairing tracks a pair only through typing inside it', () => {
       expect(editor.undo()).toBe(true)
       expect(editor.redo()).toBe(true)
       expect(shown()).toBe('(|)')
-      // The restored brackets are ordinary: pairing leaves Backspace to the browser, which
-      // deletes the opener alone.
       expect(key('Backspace')).toBe(false)
       expect(shown()).toBe('(|)')
     })
@@ -946,12 +928,10 @@ describe('what an edit is, not how it looks afterwards', () => {
   test('an Undo that the host forwards as a key forgets the pair', () =>
     pairing('', ({ editor, view, type, shown }) => {
       type('(')
-      // The next edit is a history step of its own.
       view.dispatch(closeHistory(view.state.tr))
       type('a')
       expect(editor.keyDown({ key: 'z', metaKey: true }, generation)).toBe(true)
       expect(shown()).toBe('(|)')
-      // The brackets are ordinary: Backspace is the browser's and deletes the opener alone.
       expect(editor.keyDown({ key: 'Backspace' }, generation)).toBe(false)
       expect(shown()).toBe('(|)')
     }))
@@ -1013,7 +993,6 @@ describe('what an edit is, not how it looks afterwards', () => {
           cancelable: true,
         }),
       )
-      // What ProseMirror does with the text it read from the page.
       const deflt = () => view.state.tr.insertText('b', before, before + 1)
       if (
         !view.someProp('handleTextInput', (f) =>
@@ -1032,7 +1011,6 @@ describe('what an edit is, not how it looks afterwards', () => {
     }))
 })
 
-/** The input event that a browser sends before it changes the page. */
 function announce(
   view: EditorView,
   inputType: string,
@@ -1049,7 +1027,6 @@ function announce(
 }
 
 describe('the person correcting what they typed inside a pair', () => {
-  /** What the browser does after a deletion that the page announced: ProseMirror reads the change. */
   const deleted = (
     view: EditorView,
     inputType: string,
@@ -1209,7 +1186,6 @@ describe('the person correcting what they typed inside a pair', () => {
   })
 
   test('an edit outside the pair forgets only the pairs it is not inside', async () => {
-    // Deleting the a is inside the outer pair and before the inner opener.
     await pairing('', ({ view, type, find, caret, shown }) => {
       type('(a[b')
       caret(find('a'))
@@ -1260,7 +1236,6 @@ describe('input that is not typing', () => {
     view.dom.dispatchEvent(event)
     return event
   }
-  /** What ProseMirror does with one character of text it read from the page. */
   const read = (view: EditorView, from: number, to: number, text: string) => {
     const deflt = () => view.state.tr.insertText(text, from, to)
     if (

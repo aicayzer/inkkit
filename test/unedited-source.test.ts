@@ -4,7 +4,6 @@ import { editorViewCtx, serializerCtx } from '@milkdown/kit/core'
 import type { Ctx } from '@milkdown/kit/ctx'
 import { InkKitEditor } from '../src/index'
 
-// Counts the Markdown serializations that `action` makes.
 function serializations(ctx: Ctx, action: () => void): number {
   const serializer = ctx.get(serializerCtx)
   let count = 0

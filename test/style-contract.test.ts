@@ -1,8 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { expect, test } from 'vitest'
 
-// The classes that ProseMirror, Milkdown and the table plugin add and read themselves.
-// InkKit styles them and cannot rename them.
 const upstream = [
   /^ProseMirror(-[\w-]+)?$/,
   /^(editor|selectedCell|milkdown-drop-indicator)$/,

@@ -2,10 +2,6 @@ import { withInputTimers } from './timing'
 import { expect, test } from 'vitest'
 import { edit, type Session } from './edit-source'
 
-// Tab and Shift+Tab move a list item between levels. The item keeps the
-// Markdown it was written in; only its marker and indentation change, and a
-// new sublist takes the marker of the list it opens in.
-
 const tab = (session: Session) => expect(session.key('Tab')).toBe(true)
 const outdent = (session: Session) =>
   expect(session.key('Tab', { shiftKey: true })).toBe(true)

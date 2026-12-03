@@ -101,7 +101,6 @@ test('without an image adapter a pasted image is refused whole, with a typed err
     expect(editor.snapshot().text).not.toContain('unavailable')
     // A host call is waiting for these, so they are not also reported.
     expect(errors).toEqual([])
-    // Plain text with no image still pastes.
     await editor.paste({ text: 'Plain' })
     expect(editor.snapshot().text).toContain('Plain')
   }))
@@ -123,7 +122,6 @@ test('a DOM paste or drop of an image without an adapter reports image-unsupport
       expect(errors.map((error) => error.code)).toEqual(['image-unsupported'])
       expect(editor.snapshot()).toEqual(before)
     }
-    // A text paste is untouched.
     errors.length = 0
     domPaste(editor, pasteEvent({ 'text/plain': 'Words' }))
     await settle()
@@ -198,7 +196,6 @@ for (const imageDrops of [undefined, 'host'] as const)
       domPaste(editor, pasteEvent({ 'text/html': html }))
       await settle()
       expect(errors.map((error) => error.code)).toEqual(['image-unsupported'])
-      // The source surface leaves the drop to the host too.
       errors.length = 0
       editor.setEditingMode('source')
       expect(sourceDrop(editor, [file()]).defaultPrevented).toBe(false)
@@ -211,7 +208,6 @@ test('a file adapter with imageDrops refuse refuses every dropped image file as 
     const before = editor.snapshot()
     const attempts = [
       () => domDrop(editor, [file()]),
-      // The text that comes with the image is refused with it.
       () => domDrop(editor, [file()], '', 'Words'),
       () => domDrop(editor, [file(), file()], '', 'Caf\u00e9 \u{1F600}\r\n'),
       () => domDrop(editor, [file()], html, 'Caption'),
@@ -225,7 +221,6 @@ test('a file adapter with imageDrops refuse refuses every dropped image file as 
       expect(editor.snapshot()).toEqual(before)
     }
     expect(editor.commandState().commands.undo).toBe(false)
-    // A drop with no image file, and a text paste, are untouched.
     errors.length = 0
     expect(domDrop(editor, [], '', 'Words')).not.toBe(true)
     domPaste(editor, pasteEvent({ 'text/plain': 'Pasted' }))
@@ -389,7 +384,6 @@ for (const format of ['md', 'txt'] as const)
       await expect(
         editor.paste({ text: '', images: [{ bytes, mimeType: 'image/png' }] }),
       ).rejects.toMatchObject({ code: 'image-unsupported' })
-      // Text that comes with the image is inserted, with no error.
       errors.length = 0
       sourcePaste(editor, [file()], 'Words')
       await settle()

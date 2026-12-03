@@ -6,10 +6,6 @@ import { TextSelection } from '@milkdown/kit/prose/state'
 import type { EditorView } from '@milkdown/kit/prose/view'
 import { InkKitEditor, type ClipboardInput } from '../src/index'
 
-/**
- * Loads `source`, puts the caret at `‸` (or selects between two `‸`), pastes
- * `input`, and returns the saved Markdown before and after typing `X`.
- */
 async function pasteAt(
   source: string,
   input: ClipboardInput | string,
@@ -36,13 +32,11 @@ async function pasteAt(
     const targets = [head!.length, head!.length + middle!.length]
     view().state.doc.descendants((node, pos) => {
       if (!node.isText) return
-      // Text offsets in these fixtures map one to one onto document text.
       const start = marked.indexOf(node.text!)
       for (const target of targets)
         if (target >= start && target <= start + node.text!.length)
           positions.push(pos + target - start)
     })
-    // An empty note has no text to find; its caret is already in place.
     if (positions.length) {
       const from = positions[0]!
       const to = tail == null ? from : positions[positions.length - 1]!
@@ -206,12 +200,10 @@ test('typing after pasted blocks never goes into a comment or a folded callout',
     expect(pasted.typed, text).toBe(typed)
     expect(pasted.text, text).toBe(typed.replace('X', ''))
   }
-  // With no text after the paste, typing continues after the comment.
   expect(await pasteAt('Before‸\n', { text: 'x\n\n<!-- note -->' })).toEqual({
     text: 'Beforex\n\n<!-- note -->\n',
     typed: 'Beforex\n\n<!-- note -->\n\nX\n',
   })
-  // Blocks pasted into an empty note take the place of its empty paragraph.
   expect(await pasteAt('‸', { text: 'x\n\n<!-- note -->' })).toEqual({
     text: 'x\n\n<!-- note -->\n',
     typed: 'x\n\n<!-- note -->\n\nX\n',

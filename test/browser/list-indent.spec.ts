@@ -33,7 +33,6 @@ test('a host that binds indent and outdent to other keys moves Tab back to the b
   await expect.poll(() => saved(page)).toBe('- one\n  - two\n')
   await page.keyboard.press('ControlOrMeta+[')
   await expect.poll(() => saved(page)).toBe('- one\n- two\n')
-  // Tab no longer indents: it moves focus on, and the list stays as it was.
   await page.keyboard.press('Tab')
   expect(await saved(page)).toBe('- one\n- two\n')
   expect(

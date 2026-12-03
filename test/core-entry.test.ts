@@ -100,7 +100,6 @@ test('copy keeps readable diagram source and reports why it is unavailable', asy
     expect(clip.text).toBe(`Before\n\n${diagram}\n\nAfter`)
     expect(loaded).toEqual({ pele: 0, sanitiser: 0 })
   }, errors)
-  // The host left diagrams out, so a missing rendering is not an error.
   expect(errors).toEqual([])
 })
 

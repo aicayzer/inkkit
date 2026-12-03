@@ -1,8 +1,6 @@
 import { afterAll, beforeAll } from 'vitest'
 import type { InkKitEditor } from '../src/core'
 
-// Keep the structural test seam here so refactors cannot leave handwritten
-// copies of the editor's private types scattered through the suite.
 export const ctxOf = (editor: InkKitEditor) => editor['editor'].ctx
 export const optionsOf = (editor: InkKitEditor) => editor['options']
 export const importsOf = (editor: InkKitEditor) => editor['pasteController']
@@ -48,8 +46,7 @@ export async function withFacade<T>(
   }
 }
 
-// Generated cases share assembly, but each loads its source through the facade,
-// which clears selection, history, pending imports and the previous generation.
+// Each case loads through the facade, which clears selection, history, pending imports and the previous generation.
 export function facadeFixture(text: string): () => InkKitEditor {
   let mounted: Awaited<ReturnType<typeof mountFacade>> | undefined
   beforeAll(async () => {

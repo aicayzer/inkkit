@@ -57,7 +57,6 @@ const input = {
 const code = (code: InkKitError['code']) =>
   expect.objectContaining({ name: 'InkKitError', code })
 
-/** What a call must leave alone when it throws. */
 function state(editor: InkKitEditor) {
   const snapshot = editor.snapshot()
   const commands = editor.commandState().commands
@@ -95,7 +94,6 @@ test('each bad argument throws invalid-argument and changes nothing', () =>
   open((session) => {
     const { editor, view } = session
     editor.loadDocument(input)
-    // A selection that a careless call could move.
     view.dispatch(
       view.state.tr.setSelection(TextSelection.create(view.state.doc, 12, 16)),
     )
@@ -343,7 +341,6 @@ test('null stands for an omitted optional parameter or option', () =>
         left: 4,
       })
       editor.setTextInputPreferences({ spellcheck: omitted })
-      // An omitted history binding keeps its default.
       editor.setKeymap({ undo: omitted })
       editor.replaceSource('One\n', omitted)
       view.dom.dispatchEvent(
@@ -454,7 +451,6 @@ test('an import in progress is operation-pending', async () => {
 
 let commentGeneration = 100
 
-/** Loads a note with a visible comment and puts the caret inside it. */
 function inComment({ editor, view }: Session): void {
   editor.loadDocument({
     ...input,
@@ -502,7 +498,6 @@ test('a refused format throws and is not also an event', () => {
   const changes: string[] = []
   return open(
     ({ editor, errors }) => {
-      // A code block cannot hold the hidden comment, so the conversion is refused.
       editor.loadDocument({ ...input, text: 'A <!--note--> B\n' })
       const before = state(editor)
       expect(() => editor.format('codeBlock')).toThrow(code('preservation'))
@@ -707,8 +702,6 @@ test('an exception from a host event handler goes to reportError and does not fa
     expect(reported.length).toBeGreaterThan(0)
     expect(reported.every((error) => error === fault)).toBe(true)
     reported.length = 0
-    // A refused edit the person makes still reaches an error handler that throws, and the
-    // handler's exception does not escape the edit.
     await open(
       (session) => {
         inComment(session)

@@ -28,7 +28,6 @@ describe('clipboard output from an RTF document', () => {
       ])
         expect(output.html).toContain(tag)
       expect(output.html).toContain('<a href="https://example.com/a?b=1"')
-      // Markdown shows the copied content; it is written, not the readable text.
       expect(output.markdown).toContain('**bold**')
       expect(output.markdown).toContain('<u>underline</u>')
       expect(output.images).toEqual([])

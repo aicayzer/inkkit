@@ -11,15 +11,9 @@ import {
 import { ctxOf } from './editor-access'
 import { input, withEditor, type Mounted } from './formats/harness'
 
-// A failed call changes nothing: not the document, and not the editing mode, the display and
-// input preferences or the typed source that the call reads or settles on its way. Each test makes
-// one late step of a call fail with a coded error, which is what the facade undoes.
-
 const refusal = () => new InkKitError('stale-document', 'Refused for the test')
 
-/** Makes the next dispatch to the formatted view fail, as a plugin that refuses it would. With
- *  `selectionOnly`, the next one that changes no content: the last step of a switch of mode,
- *  which comes after the typed source has been brought into the document. */
+/** With `selectionOnly`, fails the next dispatch that changes no content: the last step of a switch of mode, after the typed source is brought into the document. */
 function failNextDispatch(mounted: Mounted, selectionOnly = false) {
   const view = ctxOf(mounted.editor).get(editorViewCtx)
   const dispatch = view.dispatch.bind(view)
@@ -61,10 +55,8 @@ test('a failed switch to formatted mode leaves source mode, its typed text and i
     expect(editor['mode']).toBe('source')
     expect(editor.snapshot()).toEqual(typed)
     expect(editor['history']['pendingSource']).toBe(pending)
-    // The mode counter is back, so a readable snapshot taken before the call is still current.
     expect(editor.textSnapshot().snapshotId).toBe(version)
     expect(mounted.plain.hidden).toBe(false)
-    // The call can be made again, and the typed text survives it and its undo.
     expect(editor.setEditingMode('formatted')).toBe(true)
     expect(editor.snapshot().text).toBe(typed.text)
     expect(editor.setEditingMode('source')).toBe(true)
@@ -131,7 +123,6 @@ test('a failed setTextInputPreferences keeps the preferences the surfaces follow
       expect.objectContaining({ code: 'stale-document' }),
     )
 
-    // A later switch of surface applies the preferences again, and must not apply the refused ones.
     editor.setEditingMode('source')
     expect(mounted.plain.getAttribute('spellcheck')).toBe('true')
     expect(dom.getAttribute('spellcheck')).toBe('true')
@@ -145,7 +136,6 @@ test('a failed edit in source mode puts the refused text out of the textarea, so
     plain.setSelectionRange(2, 4)
     const before = editor.snapshot()
     const show = vi.spyOn(editor['source'], 'showTypedSource')
-    // The last step of the call, which comes after the textarea shows the new text.
     vi.spyOn(
       editor as unknown as { publishCommandState(): void },
       'publishCommandState',
@@ -162,7 +152,6 @@ test('a failed edit in source mode puts the refused text out of the textarea, so
     expect(editor.snapshot()).toEqual(before)
     expect(plain.value).toBe(text)
     expect([plain.selectionStart, plain.selectionEnd]).toEqual([2, 4])
-    // The next native input adopts what the textarea holds, which must not be the refused text.
     plain.dispatchEvent(new Event('input'))
     expect(editor.snapshot().text).toBe(text)
     expect(show).not.toHaveBeenCalled()
@@ -187,7 +176,6 @@ test('a failed setEditable leaves the editor as editable as it was, and the same
     expect(editor.editable).toBe(true)
     expect(plain.readOnly).toBe(false)
     expect(ctxOf(editor).get(editorViewCtx).editable).toBe(true)
-    // A snapshot that required the editor's editability is current again.
     expect(editor['session']['editability']).toBe(editability)
     expect(editor.setEditable(false)).toBeUndefined()
     expect(editor.editable).toBe(false)
@@ -296,7 +284,6 @@ test('a restore that cannot redraw the surface is reported as internal, and focu
 
 type Handlers = Partial<EditorEvents>
 
-/** Mounts an editor with extra handlers, which may use the mounted editor once a call runs. */
 async function withHost<T>(
   handlers: (mounted: () => Mounted) => Handlers,
   options: EditorOptions | undefined,
@@ -331,7 +318,6 @@ async function withHost<T>(
   }
 }
 
-/** Makes the next `count` input policy updates fail. The first one also runs `first`. */
 function failPolicy(editor: InkKitEditor, count: number, first?: () => void) {
   const spy = vi.spyOn(
     editor as unknown as { applyInputPolicy(): void },
@@ -344,7 +330,6 @@ function failPolicy(editor: InkKitEditor, count: number, first?: () => void) {
     })
 }
 
-/** What a host handler can read of the editor: the state a failed call must have put back. */
 const observe = (mounted: Mounted) => ({
   text: mounted.editor.snapshot().text,
   typed: mounted.plain.value,
@@ -353,9 +338,6 @@ const observe = (mounted: Mounted) => ({
   canUndo: mounted.editor.commandState().commands.undo,
 })
 
-/** A source-mode editor with typed text, whose next `setTextInputPreferences` fails twice: once in
- *  the call and once more when the restore redraws the surface. The failed call also overwrote the
- *  textarea's text and the last saved Markdown, which the restore has to put back. */
 async function failedRestore(
   handlers: (mounted: () => Mounted) => Handlers,
   check: (mounted: Mounted, before: ReturnType<typeof observe>) => void,
@@ -391,7 +373,6 @@ test('a restore failure reaches error only once the editor is fully restored, an
       error: (error) => {
         expect(error).toMatchObject({ code: 'internal' })
         seen.push(observe(get()))
-        // A call made from the handler starts from the restored editor and sends its events.
         try {
           get().editor.setEditable(false)
         } catch (failure) {
@@ -465,7 +446,6 @@ test('focus outside the editor stays outside when a failed call moved it in', ()
     )
     expect(document.activeElement).toBe(outside)
 
-    // With nothing focused before the call, nothing is focused after it.
     outside.blur()
     expect(document.activeElement).toBe(document.body)
     failPolicy(editor, 1, () => view.dom.focus())

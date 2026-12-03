@@ -7,7 +7,6 @@ interface Readable {
   text: string
 }
 
-// Puts the caret at `offset` of the readable text; the edit itself uses real keys.
 async function caretAt(page: Page, find: (text: string) => number) {
   const readable = (await operation(page, 'textSnapshot')) as Readable
   const offset = find(readable.text)
@@ -80,7 +79,6 @@ for (const key of ['Backspace', 'ControlOrMeta+z'])
     if (key === 'Backspace') {
       expect(await saved(page)).toBe('see <https://x.co> now\n')
     } else {
-      // The two keystrokes may be one undo step or two.
       for (let step = 0; step < 2 && (await saved(page)) !== source; step++)
         await page.keyboard.press(key)
       expect(await saved(page)).toBe(source)
@@ -91,8 +89,6 @@ for (const key of ['Backspace', 'ControlOrMeta+z'])
     expect((await observe(page)).diagnostics).toEqual([])
   })
 
-// The reverse: the same address typed over a loaded angle link, or its link
-// removed, saves it without the brackets.
 test('typing an address over a loaded angle link saves it bare @preservation', async ({
   page,
   openFixture,

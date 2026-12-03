@@ -41,19 +41,16 @@ const buttons = (mounted: Mounted) => [
     '[data-inkkit-heading-toggle]',
   ),
 ]
-/** The toggle in the heading that reads `text`. */
 const toggleOf = (mounted: Mounted, text: string) =>
   buttons(mounted).find(
     (button) => button.parentElement!.parentElement!.textContent === text,
   )!
-/** The text of each block the folds hide. */
 const hidden = (mounted: Mounted) =>
   [...mounted.root.querySelectorAll('.inkkit-folded-content')].map(
     (element) => element.textContent,
   )
 const load = (mounted: Mounted, text: string) =>
   mounted.editor.loadDocument(input('md', text))
-/** Waits until a section that opened has been shown: a frame, then a task after its paint. */
 const shown = () => new Promise((resolve) => setTimeout(resolve, 150))
 
 test('folding hides what follows up to the next heading of the same or a higher level', () =>
@@ -106,7 +103,6 @@ test('a fold never enters the undo history', () =>
     expect(typed.text).toBe('# One\n\n!\n')
     toggleOf(mounted, 'One').click()
     expect(mounted.editor.snapshot()).toEqual(typed)
-    // The undo takes back the typing, not the fold, and it opens the section it restores into.
     expect(mounted.editor.undo()).toBe(true)
     expect(mounted.editor.snapshot().text).toBe('# One\n\nbody\n')
     expect(hidden(mounted)).toEqual([])
@@ -155,7 +151,6 @@ test('a fold follows edits around it', () =>
     load(mounted, '# One\n\nbody\n\n## Two\n\ntail\n\n# Three\n\nend\n')
     toggleOf(mounted, 'Two').click()
     expect(hidden(mounted)).toEqual(['tail'])
-    // Text typed in the heading, and a block added above it, leave the fold on it.
     const v = view(mounted)
     const [two] = foldedHeadings(v.state)
     v.dispatch(v.state.tr.insertText('!', two! + 4))
@@ -185,10 +180,8 @@ test('a level change changes what the fold hides', () =>
           level: next,
         }),
       )
-    // As a level 3 heading it stops at the next heading of level 3 or higher: Same.
     level(3)
     expect(hidden(mounted)).toEqual(['tail'])
-    // As a level 1 heading it runs to the end.
     level(1)
     expect(hidden(mounted)).toEqual(['tail', 'Deep', 'more', 'Same', 'last'])
     expect(foldedHeadings(v.state)).toEqual([at])
@@ -204,7 +197,6 @@ test('deleting a folded heading reveals its content', () =>
     const [two] = foldedHeadings(v.state)
     const node = v.state.doc.nodeAt(two!)!
     v.dispatch(v.state.tr.delete(two!, two! + node.nodeSize))
-    // Only the heading that went loses its fold, and the next heading keeps its own.
     expect(foldedHeadings(v.state)).toHaveLength(1)
     expect(hidden(mounted)).toEqual(['more'])
     expect(mounted.editor.snapshot().text).toBe(
@@ -371,7 +363,6 @@ test('a fold control is a named button whose state and hidden content are expose
     expect(button.getAttribute('aria-expanded')).toBe('false')
     expect(button.getAttribute('aria-label')).toBe('Unfold section One')
     expect(mounted.root.querySelector('.inkkit-folded-content')).not.toBeNull()
-    // The name follows the heading's text, and the button stays the same element.
     const v = view(mounted)
     v.dispatch(v.state.tr.insertText('Two', 2))
     expect(button.isConnected).toBe(true)
@@ -449,7 +440,6 @@ test('display preferences are refused during composition', () =>
     view(mounted).dom.dispatchEvent(new CompositionEvent('compositionend'))
   }))
 
-/** The position of the heading that reads `text`, and of the block after the section. */
 const headingPos = (v: EditorView, text: string): number => {
   let found = -1
   v.state.doc.forEach((node, offset) => {
@@ -473,11 +463,9 @@ test('a fold sits beside its heading, outside it, and leaves the heading its own
     expect(control.parentElement).toBe(wrapper)
     expect(control.getAttribute('contenteditable')).toBe('false')
     expect(control.closest('[aria-hidden="true"]')).toBeNull()
-    // The heading's text is its own, and the name of its control leaves a hidden comment out.
     expect(heading.textContent).toBe('One private')
     const button = control.querySelector('button')!
     expect(button.getAttribute('aria-label')).toBe('Fold section One')
-    // A heading that cannot fold is the plain element.
     const nested = mounted.root.querySelector('blockquote h2')!
     expect(nested.parentElement!.tagName).toBe('BLOCKQUOTE')
     expect(mounted.root.querySelectorAll('.inkkit-heading-block')).toHaveLength(
@@ -527,14 +515,11 @@ test('a person edit that reaches folded text is refused and opens the section', 
     const one = headingPos(v, 'One')
     const hiddenStart = one + v.state.doc.nodeAt(one)!.nodeSize
     const attempts: ((v: EditorView) => void)[] = [
-      // Delete forward from the end of the heading, joining the hidden paragraph.
       (v) => v.dispatch(v.state.tr.delete(hiddenStart - 1, hiddenStart + 1)),
-      // Delete backward from the start of the next heading.
       (v) => {
         const two = headingPos(v, 'Two')
         v.dispatch(v.state.tr.delete(two - 1, two + 1))
       },
-      // Type into the hidden paragraph, and replace it.
       (v) => v.dispatch(v.state.tr.insertText('x', hiddenStart + 2)),
       (v) =>
         v.dispatch(v.state.tr.replaceWith(hiddenStart, hiddenStart + 8, [])),
@@ -576,7 +561,6 @@ test('a selection that covers a whole folded section may replace or delete it', 
     const v = view(mounted)
     const one = headingPos(v, 'One')
     const two = headingPos(v, 'Two')
-    // From the intro to the next heading covers the whole section, heading included.
     v.dispatch(
       v.state.tr.setSelection(TextSelection.create(v.state.doc, 1, two + 1)),
     )
@@ -592,7 +576,6 @@ test('a selection that reaches the hidden text opens the section before anything
     const v = view(mounted)
     const one = headingPos(v, 'One')
     const two = headingPos(v, 'Two')
-    // From the end of the heading's text to the start of the next heading's, hidden text between.
     v.dispatch(
       v.state.tr.setSelection(
         TextSelection.create(v.state.doc, one + 4, two + 1),
@@ -604,7 +587,6 @@ test('a selection that reaches the hidden text opens the section before anything
     v.dispatch(v.state.tr.deleteSelection())
     expect(mounted.editor.snapshot().text).toBe(outline)
     expect(mounted.changes).toEqual([])
-    // Once it has been shown, what the person deletes is what they see selected.
     await shown()
     v.dispatch(v.state.tr.deleteSelection())
     expect(mounted.editor.snapshot().text).toBe('# OneTwo\n')
@@ -620,7 +602,6 @@ test('every edit over a selection that reaches the hidden text acts on text that
       const one = headingPos(v, 'One')
       const two = headingPos(v, 'Two')
       expect(foldedHeadings(v.state)).toHaveLength(1)
-      // Partway into the heading to partway into the next one.
       v.dispatch(
         v.state.tr.setSelection(
           TextSelection.create(v.state.doc, one + 2, two + 3),
@@ -660,7 +641,6 @@ test('every edit over a selection that reaches the hidden text acts on text that
         '# Oo',
       ],
     ] as const) {
-      // Straight after the selection opened the section, the edit is refused.
       try {
         act(await reach())
       } catch (error) {
@@ -668,7 +648,6 @@ test('every edit over a selection that reaches the hidden text acts on text that
       }
       expect(mounted.editor.snapshot().text).toBe(source)
       act(await settled())
-      // The text the edit changed was the text that was selected and shown.
       expect(mounted.editor.snapshot().text).toBe(`Intro\n\n${text}\n`)
     }
   }))
@@ -714,7 +693,6 @@ test('a deletion from a caret across the fold boundary opens the section and cha
     v.dispatch(
       v.state.tr.setSelection(TextSelection.create(v.state.doc, one + 4)),
     )
-    // The caret is at the heading's end; a deletion that joins the hidden paragraph is refused.
     v.dispatch(v.state.tr.delete(one + 4, one + 6))
     expect(mounted.editor.snapshot().text).toBe(outline)
     expect(foldedHeadings(v.state)).toEqual([])
@@ -853,13 +831,11 @@ test('a section that a selection opened is not changed until it has been shown',
     })
     expect(hidden(mounted)).toEqual([])
     const generation = mounted.editor.snapshot().generation
-    // The same task cannot also change what the selection has just revealed. The call reports it.
     expect(code(() => mounted.editor.insertText('x', generation))).toBe(
       'hidden-text',
     )
     expect(mounted.editor.snapshot().text).toBe(outline)
     expect(mounted.changes).toEqual([])
-    // A forwarded key is consumed, which keyDown reports as handled.
     expect(mounted.editor.keyDown({ key: 'Backspace' }, generation)).toBe(true)
     expect(mounted.editor.snapshot().text).toBe(outline)
     await shown()
@@ -893,19 +869,16 @@ test('a backward find between two folded matches opens neither on the way', () =
     toggleOf(mounted, 'Two').click()
     const v = view(mounted)
     const two = headingPos(v, 'Two')
-    // The caret sits between the matches, at the end of the second heading.
     v.dispatch(
       v.state.tr.setSelection(TextSelection.create(v.state.doc, two + 4)),
     )
     expect(foldedHeadings(v.state)).toHaveLength(2)
     const session = mounted.editor.findSession(() => {})
     expect(session.find('needle', { direction: 'previous' })).toBe(true)
-    // Only the section of the match that was asked for opens.
     expect(foldedHeadings(v.state)).toEqual([headingPos(v, 'Two')])
     session.close()
   }))
 
-/** Selects `text` in the document, which opens the section that hides it. */
 const select = (mounted: Mounted, text: string) => {
   const snapshot = mounted.editor.textSnapshot()
   const from = snapshot.text.indexOf(text)
@@ -1001,7 +974,6 @@ test('formatting is refused on text a section has not shown and on folded text, 
     ).toBe('hidden-text')
     expect(mounted.editor.snapshot().text).toBe(outline)
     await shown()
-    // A select-all covers the folded section, and formatting is not a deletion.
     toggleOf(mounted, 'One').click()
     const v = view(mounted)
     expect(foldedHeadings(v.state)).toHaveLength(1)

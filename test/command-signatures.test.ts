@@ -25,13 +25,9 @@ interface Session {
   editor: InkKitEditor
   view: EditorView
   root: HTMLElement
-  /** How many times `changed` and `error` were called. */
   sent: string[]
-  /** Loads `text` under a greater generation, or under `generation`, and returns it. */
   load(text: string, generation?: number): number
-  /** Selects `word`, or puts the caret `caret` characters into it. */
   select(word: string, caret?: number): void
-  /** Saves, reopens the saved bytes and checks that they read back as the document shown. */
   reopens(): void
 }
 
@@ -165,7 +161,6 @@ test('format reports whether the document or the next typed marks changed', () =
   open(({ editor, view, load, select, sent }) => {
     load('Some words\n')
     select('words', 2)
-    // At a caret, bold changes only the marks the next typed text takes.
     expect(editor.format('bold')).toBe(true)
     expect(editor.snapshot()).toMatchObject({
       text: 'Some words\n',
@@ -177,7 +172,6 @@ test('format reports whether the document or the next typed marks changed', () =
     select('words')
     expect(editor.format('codeBlock', { language: 'js' })).toBe(true)
     expect(editor.snapshot().text).toBe('```js\nSome words\n```\n')
-    // Nothing to remove: the call changes nothing and sends nothing.
     load('Some words\n')
     select('words', 2)
     expect(editor.format('link')).toBe(false)
@@ -205,7 +199,6 @@ test('link without a destination removes the whole link that holds the caret or 
       expect(editor.snapshot().text, word).toBe('See the docs now.\n')
       reopens()
     }
-    // A selection that reaches past the link removes every link inside it.
     load('[One](a) and [two](b) end\n')
     view.dispatch(
       view.state.tr.setSelection(
@@ -231,12 +224,10 @@ test('link with a destination edits the link that holds the caret, keeping its t
     expect(editor.snapshot().text).toBe(
       'See [the docs](https://example.org/x "Docs") now.\n',
     )
-    // Setting the same destination again changes nothing.
     expect(
       editor.format('link', { destination: 'https://example.org/x' }),
     ).toBe(false)
     reopens()
-    // An autolink given its own address keeps its form, rather than being refused.
     for (const text of [
       'See <https://example.com> now.\n',
       'See https://example.com now.\n',
@@ -335,7 +326,6 @@ test('a link destination must be one the editor opens and can save', () =>
     }
   }))
 
-// Addresses that Markdown writes in another form, in angle brackets or with escapes.
 const writtenDestinations = [
   'notes/My file.md',
   '#Heading with space',
@@ -409,7 +399,6 @@ test('link with a destination links the selection, or the text typed next at a c
     expect(editor.snapshot().text).toBe(
       'Some [new](https://example.com)words\n',
     )
-    // A pending link is removed like any other.
     load('Some words\n')
     select('words', 0)
     editor.format('link', { destination: 'https://example.com' })
@@ -497,7 +486,6 @@ test('keyDown takes each modifier from one object', () =>
       expect(editor.keyDown(input, generation), name).toBe(true)
       expect(editor.snapshot().text, name).toBe(saved)
     }
-    // Omitted and null modifiers are not held, so no binding matches.
     const generation = load('Some words\n')
     select('words')
     expect(editor.keyDown({ key: 'F2' }, generation)).toBe(false)
@@ -619,13 +607,11 @@ test('ShortcutName lists every binding once', () => {
 })
 
 test('a bound shortcut runs the format command of the same name', async () => {
-  // Alignment applies only in RTF documents; `test/formats/rtf` binds its shortcuts.
   const commands = formatCommands.filter(
     (command): command is Exclude<FormatCommand, 'link'> =>
       command !== 'link' && !command.startsWith('align'),
   )
   for (const command of commands) {
-    // `paragraph` changes only a block that is not one already.
     const text =
       command === 'paragraph'
         ? '## Some words\n'

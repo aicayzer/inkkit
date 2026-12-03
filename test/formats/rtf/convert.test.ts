@@ -125,13 +125,11 @@ describe('Markdown to RTF', () => {
         { code: 'table-alignment', count: 1 },
         { code: 'list-start', count: 1 },
       ])
-      // The conversion changed nothing in the editor.
       expect(editor.snapshot()).toMatchObject({
         format: 'md',
         dirty: false,
         revision: 0,
       })
-      // The host loads the result as a new generation, and it saves as converted.
       editor.loadDocument(rich(converted.document))
       expect(richSnapshot(editor)).toMatchObject({
         document: converted.document,
@@ -178,7 +176,6 @@ describe('Markdown to RTF', () => {
           'list-item-blocks',
           'list-depth',
         ])
-        // The result is a document the editor accepts.
         expect(() =>
           editor.loadDocument(rich(converted.document)),
         ).not.toThrow()
@@ -543,8 +540,7 @@ function randomDocument(next: () => number): RichTextDocument {
   )
 }
 
-/** `document` as a reader sees it: a space keeps only the marks that show on a space, and runs
- *  that then look alike merge. Alignment is left out. */
+/** `document` as a reader sees it: a space keeps only the marks that show on a space, look-alike runs merge, alignment is left out. */
 function visible(document: RichTextDocument): unknown {
   const shown = new Set(['underline', 'strikethrough', 'link', 'code'])
   const inlines = (content: readonly RichTextInline[]) => {
@@ -603,7 +599,6 @@ for (let first = 1; first <= convertSeeds; first += convertGroup) {
         editor.loadDocument(text('md', converted.text))
         const back = editor.convertDocument('rtf')
         if (back.format !== 'rtf') throw new Error('not RTF')
-        // With nothing lost but alignment, the document comes back as a reader sees it.
         if (converted.lost.every((loss) => loss.code === 'alignment'))
           expect(visible(back.document), `case ${index}`).toEqual(
             visible(loaded),

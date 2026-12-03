@@ -1,8 +1,7 @@
 import type { Page } from '@playwright/test'
 import { test, expect, observe, caretAfterMatch } from './fixtures'
 
-// Enter and Tab turn a typed table row into a table. The keys, the typing and
-// Undo go through the browser, which jsdom does not reproduce.
+// Enter, Tab, typing and Undo need the browser, which jsdom does not reproduce.
 
 async function load(page: Page, text: string) {
   await page.evaluate(
@@ -29,7 +28,6 @@ for (const key of ['Enter', 'Tab'])
     await saved(page).toBe(
       'Intro\n\n| Name | **Date** | `a\\|b` |\n| ---- | -------- | ------ |\n|      |          |        |\n\nEnd\n',
     )
-    // The caret is in the first body cell.
     await page.keyboard.type('x')
     await saved(page).toContain('| x    |')
     await page.keyboard.press('ControlOrMeta+z')
@@ -37,7 +35,6 @@ for (const key of ['Enter', 'Tab'])
     await page.keyboard.press('ControlOrMeta+z')
     await saved(page).toBe('Intro\n\n\\| Name | **Date** | `a|b` |\n\nEnd\n')
     expect((await observe(page)).diagnostics).toEqual([])
-    // The caret is back at the end of the typed line.
     await page.keyboard.type('!')
     await saved(page).toBe('Intro\n\n\\| Name | **Date** | `a|b` |!\n\nEnd\n')
   })

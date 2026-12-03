@@ -265,8 +265,6 @@ for (const close of ['Escape', 'brackets', 'outside', 'delete'] as const) {
     if (close === 'Escape' || close === 'outside')
       await expectSaved(page, typed)
     if (close === 'brackets') {
-      // The closing brackets make the typed text the link it reads as, and the
-      // note keeps the characters typed.
       await expectSaved(page, '[[Al]]\n')
       await expect(root(page).getByRole('link', { name: 'Al' })).toHaveCount(1)
       const dismissed = await saved(page)

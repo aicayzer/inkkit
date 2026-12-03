@@ -31,8 +31,6 @@ import { Preservation, semanticSignature } from '../src/preserve'
 import { withEditor } from './harness'
 import { blocks, definitions, snippets } from './preservation-documents'
 
-// Blocks a long note is mostly made of, including repeated ones, which make
-// pairing ambiguous.
 const plain: Array<(i: number) => string> = [
   (i) => `Paragraph ${i} with __bold__ words and a [link](/p/${i}).`,
   (i) => `Paragraph ${i}: *alpha* bravo \`code\` charlie.`,
@@ -64,7 +62,6 @@ interface Step {
   full: Preservation
 }
 
-// The note a seed makes and the edits it makes to it, one after another.
 function* replay(
   ctx: Ctx,
   seed: number,
@@ -74,7 +71,6 @@ function* replay(
   const random = () => (state = (state * 1664525 + 1013904223) >>> 0) / 2 ** 32
   const pick = <T>(list: T[]) => list[Math.floor(random() * list.length)]!
   const ending = random() < 0.3 ? '\r\n' : '\n'
-  // Mostly short notes, and some long ones with distant edits.
   const length =
     random() < 0.15
       ? 100 + Math.floor(random() * 100)
@@ -89,7 +85,6 @@ function* replay(
     (random() < 0.8 ? ending : '')
   const local = new Preservation(ctx, source)
   const full = withoutFastPaths(new Preservation(ctx, source))
-  // The editor shows the baseline's own nodes.
   let doc = local.baseline
   for (let step = 0; step < 8; step++) {
     const edit = randomEdit(doc, random, parse)
@@ -155,8 +150,6 @@ describe('structural edits validated in place save exactly what whole-document p
     expect(generated.done).toBe(false)
     if (!generated.value) return
     const { kind, source, local, full } = generated.value
-    // The editor saves its document without the spaces an edit leaves at the
-    // end of a block; the facade does that itself.
     const edited = generated.value.doc
     const doc = withoutTypedEndBlanks(edited, local.baseline)
     const fromLocal = localEditsOf(local, doc)
@@ -176,7 +169,6 @@ describe('structural edits validated in place save exactly what whole-document p
     const label = `seed ${seed} step ${step} ${kind}: ${JSON.stringify(source)}`
     expect(whole, label).toBe(fast)
     expectFacadeSave(editor, source, edited, fast, label)
-    // The whole-document path's own test of what reopening must keep.
     expect(semanticSignature(parse(fast)), label).toBe(semanticSignature(doc))
     if (fromLocal === undefined) {
       structural++
@@ -185,8 +177,6 @@ describe('structural edits validated in place save exactly what whole-document p
   })
 })
 
-// These seeds type Markdown characters into a paragraph kept as literal
-// Markdown, which was refused, and keep editing the note after it (#260).
 test('every edit of seeds that type into a literal paragraph saves', () =>
   withEditor('x\n', (editor) => {
     const ctx = editor.ctx
@@ -209,7 +199,6 @@ test('every edit of seeds that type into a literal paragraph saves', () =>
     expect(edits).toBeGreaterThan(10)
   }))
 
-// Whether a literal block in `doc` would now read as formatted blocks.
 function rereads(doc: ProseNode, parse: (markdown: string) => ProseNode) {
   let found = false
   doc.descendants((node) => {
@@ -222,8 +211,6 @@ function rereads(doc: ProseNode, parse: (markdown: string) => ProseNode) {
   return found
 }
 
-// The textblocks of `doc`, with their position and the top-level block that
-// holds them.
 function textblocks(doc: ProseNode) {
   const found: Array<{ node: ProseNode; pos: number; depth: number }> = []
   doc.descendants((node, pos) => {
@@ -234,7 +221,6 @@ function textblocks(doc: ProseNode) {
   return found
 }
 
-// Runs a command at a caret in `doc`, as a key press would.
 function run(doc: ProseNode, at: number, command: Command): ProseNode | null {
   const state = EditorState.create({
     doc,
@@ -245,8 +231,6 @@ function run(doc: ProseNode, at: number, command: Command): ProseNode | null {
   return tr?.docChanged ? tr.doc : null
 }
 
-// One edit of the kinds people make, or undefined when the chosen one does
-// not apply here.
 function randomEdit(
   doc: ProseNode,
   random: () => number,
@@ -265,7 +249,6 @@ function randomEdit(
   const enter: Command = inItem
     ? splitListItem(schema.nodes.list_item!)
     : splitBlock
-  // A boundary between two top-level blocks.
   const boundary = () => {
     const index = Math.floor(random() * (doc.childCount + 1))
     let pos = 0
@@ -283,7 +266,6 @@ function randomEdit(
     if (action < 0.24) {
       const next = run(doc, end, enter)
       if (!next) return undefined
-      // Enter twice ends a list item, as a person ends a list.
       if (inItem && random() < 0.5) {
         const again = run(next, end + 4, enter)
         if (again) return { kind: 'enter in list', doc: again }
@@ -362,7 +344,6 @@ function randomEdit(
       return next ? { kind: 'heading level', doc: next } : undefined
     }
     if (action < 0.79) {
-      // Cut one block and paste it elsewhere.
       if (doc.childCount < 3) return undefined
       const from = boundary()
       if (from.index >= doc.childCount) return undefined

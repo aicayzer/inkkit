@@ -1,18 +1,11 @@
 import { keyToFrame } from './key-timing'
 import { expect, test } from '@playwright/test'
 
-// The second run turns on both display options, so the fold controls and line numbers are in
-// the measured work. Its note also holds a code block every 500 paragraphs. The third folds every
-// section but the one being edited, in a note with a heading every five blocks, so the cost of
-// many folded sections is in the measured work. That cost is quadratic today (issue #516), so this
-// run guards only against growth worse than quadratic, not against the quadratic path itself. It
-// measures a note a quarter the size of the others, because a hosted WebKit runner would otherwise
-// take minutes to measure the larger note. The ratio between its two sizes is the same.
+// The folded run guards only against growth worse than quadratic, because the quadratic path is known. It measures a note a quarter the size of the others, because a hosted WebKit runner would otherwise take minutes on the larger one; the ratio between its sizes is the same.
 for (const mode of ['plain', 'display', 'folded'] as const) {
   const display = mode !== 'plain'
   const folded = mode === 'folded'
   const [small, large] = folded ? [500, 2000] : [1000, 4000]
-  // A paragraph both notes hold, well inside the smaller one.
   const target = folded ? 'Paragraph 251' : 'Paragraph 501'
   const title = folded
     ? 'long-note editing with every section folded stays no worse than quadratic'
@@ -47,15 +40,13 @@ for (const mode of ['plain', 'display', 'folded'] as const) {
                 '[data-inkkit-heading-toggle]',
               ))
                 button.click()
-            // Finding the paragraph opens its section; every other section stays folded.
             const result: Record<string, number> = {}
             const timed = async (name: string, action: () => unknown) => {
               const start = performance.now()
               await action()
               result[name] = performance.now() - start
             }
-            // A section that a find opens has not been seen until the browser paints it, and no
-            // edit changes it before then.
+            // A section a find opens has not been seen until the browser paints it, and no edit changes it before then.
             const painted = () =>
               new Promise<void>((resolve) =>
                 requestAnimationFrame(() =>
@@ -160,15 +151,9 @@ for (const mode of ['plain', 'display', 'folded'] as const) {
           ),
         )}`,
       )
-    // With every block hidden, ProseMirror itself looks at each top-level decoration for each
-    // block on every update, so the cost there grows with the square of the note (issue #516, which
-    // this guard does not fix). The sizes differ by a factor of 4, so a quadratic path costs about
-    // 16 times as much and passes the folded run's bound of 32 with room: that run guards only
-    // against growth worse than quadratic, and does not detect the quadratic path itself.
-    // `test/display-fold.test.ts` bounds the fold plugin's own reads.
+    // With every block hidden ProseMirror looks at each top-level decoration on every update, so cost grows with the square of the note; 4 times the size costs about 16 times, which the folded run's bound of 32 passes, so it guards only against worse growth.
     const factor = folded ? 32 : 8
-    // Four times the document may cost linearly more. The small timer allowance absorbs
-    // timer granularity and shared-runner noise; quadratic paths exceed this budget.
+    // The small timer allowance absorbs timer granularity and shared-runner noise; quadratic paths exceed the budget.
     for (const name of [
       'typing',
       'enter',
@@ -180,8 +165,7 @@ for (const mode of ['plain', 'display', 'folded'] as const) {
         median(large, name),
         `${name}: ${JSON.stringify(samples)}`,
       ).toBeLessThan(median(small, name) * factor + 10)
-    // Selection has a separate deterministic traversal guard. Its DOM geometry work
-    // has a wider allowance on shared WebKit hosts.
+    // A wider allowance on shared WebKit hosts, for DOM geometry work.
     expect(median(large, 'selectAll')).toBeLessThan(
       median(small, 'selectAll') * factor + 20,
     )

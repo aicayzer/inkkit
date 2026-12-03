@@ -1,4 +1,3 @@
-// The marker places input without typing container syntax or changing other blocks.
 export const angleAutolinkCases = [
   [
     'a bracketed path',

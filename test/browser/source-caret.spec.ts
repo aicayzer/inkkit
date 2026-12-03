@@ -82,9 +82,6 @@ async function setMetrics(page: Page, size: number, lineHeight: string) {
   ).toBe(`${size}px/${lineHeight}`)
 }
 
-// A scroll position is a whole number of pixels, so a line height that is not
-// one leaves a fraction of the caret's line to round away. These cover many
-// fractions.
 const metrics = Array.from({ length: 24 }, (_, index) => ({
   size: 13,
   lineHeight: `${16.5 + index * 0.0625}px`,
@@ -134,9 +131,6 @@ const sections = Array.from(
     ).join(''),
 ).join('')
 
-// Which headings land on a fraction depends on the line height, so the two
-// ends of the document alone can miss the rounding. These visit headings
-// across the document, both down and up, at line heights that are not whole.
 test('the caret is fully in view after navigating down and up between headings in source mode', async ({
   page,
   openFixture,
@@ -168,9 +162,6 @@ test('the caret is fully in view after navigating down and up between headings i
   expect(failures).toEqual([])
 })
 
-// The reveal in the formatted editor scrolls its containers and the window
-// by the same whole pixels, so the selected heading must end inside the
-// viewport the editor reports, at line heights that are not whole.
 test('the heading is fully in view after navigating down and up between headings in formatted mode', async ({
   page,
   openFixture,
@@ -211,13 +202,10 @@ test('the heading is fully in view after navigating down and up between headings
   expect(failures).toEqual([])
 })
 
-// A range of several lines near the end of the document must not be treated as
-// one line at the bottom edge: showing the padding there would hide its start.
 test('the start of a tall range stays in view when it is revealed near the end of the source', async ({
   page,
   openFixture,
 }) => {
-  // The whole textarea is on screen, so the editor's viewport is its own box.
   await page.setViewportSize({ width: 1280, height: 1400 })
   await openFixture()
   await page.evaluate(
@@ -239,7 +227,6 @@ test('the start of a tall range stays in view when it is revealed near the end o
       text: string
     }
     const end = await caretInView(page, text.length)
-    // Line starts in the last stretch of the document.
     const starts: number[] = []
     for (
       let at = text.lastIndexOf('\n', text.length - 2);
@@ -249,8 +236,6 @@ test('the start of a tall range stays in view when it is revealed near the end o
       starts.push(at + 1)
     const tops = new Map<number, number>()
     for (const at of starts) tops.set(at, (await caretInView(page, at)).top)
-    // The range ends a few lines above the end of the document, so only its
-    // last lines are near the bottom edge.
     const to = starts.find((at) => {
       const distance = end.bottom - tops.get(at)!
       return distance >= 36 && distance <= 70

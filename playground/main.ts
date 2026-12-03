@@ -29,8 +29,6 @@ import './style.css'
 const params = new URLSearchParams(location.search)
 const element = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T
-// A bad query parameter must leave a usable page, so each one is reported on
-// the page and replaced by its default instead of throwing at module load.
 const startupProblems: string[] = []
 function choose(name: string, valid: readonly string[], fallback: string) {
   const value = params.get(name)
@@ -76,7 +74,6 @@ if (generateParam !== null)
   } catch (error) {
     startupProblems.push(String(error instanceof Error ? error.message : error))
   }
-// What the URL can carry besides the fixture, configuration and adapter.
 const settings = {
   editable: params.get('editable') !== 'false',
   editors: params.get('editors') === '2',
@@ -145,7 +142,6 @@ for (const command of tableCommands) {
   option.textContent = command
   element<HTMLSelectElement>('table-action').append(option)
 }
-// The playground offers every format, including RTF.
 let editor: InkKitEditor<DocumentFormat>
 let mounting = true
 let secondEditor: InkKitEditor<DocumentFormat> | undefined
@@ -161,8 +157,6 @@ let lastResult: unknown = null
 let lastLinkMenu: unknown = null
 let searchSnapshot: ReturnType<InkKitEditor['textSnapshot']> | undefined
 let searchRange: Parameters<InkKitEditor['selectTextRange']>[0] | undefined
-// The status line shows the last error until the next edit or document load;
-// the diagnostics list keeps the history.
 let statusError = false
 function record(error: unknown) {
   const entry = {
@@ -212,8 +206,6 @@ function resetTimings() {
   keystrokeTimes.length = 0
   renderTimings()
 }
-// Measured from the key press to the frame after it is handled, so long work
-// in a key handler shows.
 element('editor').addEventListener(
   'keydown',
   (event) => {
@@ -252,8 +244,7 @@ function selectedText() {
     ? selection.toString()
     : ''
 }
-/** The snapshot an observation reports. An RTF snapshot carries `document` and no `text`; the
- *  type keeps `text` so that the Markdown specs read it without narrowing first. */
+/** RTF snapshots carry `document` and no `text`; the type keeps `text` so Markdown specs read it without narrowing. */
 type ObservedSnapshot = Omit<TextDocumentSnapshot, 'format'> & {
   format: DocumentFormat
   document?: RichTextDocument
@@ -306,9 +297,6 @@ function observe() {
     lastLinkMenu,
   }
 }
-// Edits only schedule this, so typing does not wait for it. The full
-// observation is the costly part (a snapshot of the whole document), so it
-// runs only while Observe is on.
 let refreshTimer: ReturnType<typeof setTimeout> | undefined
 function scheduleControls(epoch = mountEpoch) {
   clearTimeout(refreshTimer)
@@ -316,9 +304,7 @@ function scheduleControls(epoch = mountEpoch) {
     if (epoch === mountEpoch) updateControls()
   }, 150)
 }
-// WebKit drops a click when the text under the pointer is replaced between
-// press and release, so a refresh replaces a control's text only when it
-// changes, and rebuilds the heading list only when the headings change.
+// WebKit drops a click when the text under the pointer is replaced between press and release, so replace text only on change.
 function setText(id: string, text: string) {
   const target = element(id)
   if (target.textContent !== text) target.textContent = text
@@ -400,7 +386,6 @@ function updateControls() {
         ? `, ${observation.snapshot.dirty ? 'Unsaved changes' : 'Unchanged'}`
         : '')
 }
-/** Loads text, or for RTF the document a host's converter would give. */
 function load(
   content: string | RichTextDocument,
   format: DocumentFormat,
@@ -466,9 +451,7 @@ async function reset(
     element('editor'),
     {
       changed: () => {
-        // A change made while an import is pending is that import's own,
-        // such as the placeholder for an image it could not import, so it
-        // leaves the import's error in place.
+        // A change made while an import is pending is the import's own (such as an image placeholder), so it keeps the import's error.
         if (epoch === mountEpoch && !importPending()) statusError = false
         update()
       },
@@ -573,7 +556,6 @@ async function operation(name: string, args: Record<string, unknown> = {}) {
         result = target.searchMatches(args.text as string)
         break
       case 'findSession': {
-        // A fresh session for each mount; its reported states are kept for the spec to read.
         if (findSessionOwner !== target) {
           findSessionOwner = target
           findStates = []
@@ -889,8 +871,7 @@ click('release', () => {
 click('import-image', () => operation('startImagePaste'))
 click('bold', () => operation('format', { command: 'bold' }))
 click('table', () => operation('table', { command: 'insert' }))
-// A text box rather than navigator.clipboard.readText(), which WebKit refuses
-// without a native paste prompt and which browsers gate behind permission.
+// A text box, because WebKit refuses navigator.clipboard.readText() without a native paste prompt.
 click('plain', () => {
   const text = element<HTMLTextAreaElement>('plain-text').value
   if (!text) throw Error('Type or paste text into the plain text box first')
@@ -903,7 +884,6 @@ click('generate', () => {
 })
 click('source', async () => {
   const snapshot = editor.snapshot(generation)
-  // An RTF document has no Markdown source; its Markdown is a conversion.
   const converted =
     snapshot.format === 'rtf'
       ? editor.convertDocument('md', generation)
@@ -935,7 +915,6 @@ click('mode', () => {
   }
   return load(snapshot.text, snapshot.format === 'md' ? 'txt' : 'md')
 })
-// Converts between Markdown and RTF and loads the result, as a host would, showing what was lost.
 click('convert', () => {
   const format = editor.snapshot(generation).format === 'rtf' ? 'md' : 'rtf'
   const converted = editor.convertDocument(format, generation)

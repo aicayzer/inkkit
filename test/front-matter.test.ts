@@ -118,7 +118,6 @@ test('YAML that is not a readable mapping has no properties', () => {
     expect(readProperties(body, false), body).toBeUndefined()
 })
 
-/** About 400 bytes of chained aliases that expand to 9^9 values. */
 const aliasBomb = [
   'a: &a [x, x, x, x, x, x, x, x, x]',
   ...'bcdefghi'.split('').map((name, index) => {
@@ -132,7 +131,6 @@ test('YAML that expands to too many values has no properties, and is read quickl
   const started = performance.now()
   expect(readProperties(aliasBomb, false)).toBeUndefined()
   expect(performance.now() - started).toBeLessThan(1000)
-  // A long list without aliases, well inside the budget, still reads.
   const many = Array.from(
     { length: 300 },
     (_, index) => `key${index}: ${index}`,
@@ -205,7 +203,6 @@ test('the caret in the front matter shows its YAML, and edits save as typed', ()
     load(mounted, recipe)
     const editor = view(mounted)
     const start = recipe.indexOf('draft') + 'draft'.length
-    // The block's text starts one position into the document.
     editor.dispatch(
       editor.state.tr.setSelection(
         TextSelection.create(editor.state.doc, 1 + start),
@@ -216,7 +213,6 @@ test('the caret in the front matter shows its YAML, and edits save as typed', ()
     expect(mounted.editor.snapshot().text).toBe(
       recipe.replace('  - draft\n', '  - draft\n  - baking\n'),
     )
-    // Escape leaves for the text after it, and the list shows the new tag.
     expect(mounted.editor.keyDown({ key: 'Escape' }, generation(mounted))).toBe(
       true,
     )
@@ -246,7 +242,6 @@ test('Up at the start of the note moves into the front matter', () =>
       mounted.editor.keyDown({ key: 'ArrowUp' }, generation(mounted)),
     ).toBe(true)
     expect(card(mounted)?.dataset.state).toBe('editing')
-    // Backspace there would join the paragraph to the YAML out of sight.
     editor.dispatch(
       editor.state.tr.setSelection(
         TextSelection.create(editor.state.doc, first),

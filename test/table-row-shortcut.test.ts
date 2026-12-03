@@ -6,14 +6,10 @@ import { TextSelection } from '@milkdown/kit/prose/state'
 import { InkKitEditor } from '../src/index'
 import { semanticSignature } from '../src/preserve'
 
-// A paragraph that is one table row typed as Markdown becomes a table on Enter
-// or Tab at the end of the line. Anything else keeps what those keys already do.
-
 interface Session {
   editor: InkKitEditor
   view: ReturnType<Ctx['get']> & import('@milkdown/kit/prose/view').EditorView
   press(key: string, shift?: boolean): boolean
-  /** Puts the caret at the end of the first textblock holding `text`, or at `offset` into the text. */
   caretAfter(text: string, offset?: number): void
   errors: Error[]
 }
@@ -85,7 +81,6 @@ async function withNote(
   }
 }
 
-/** Checks that the saved note reopens as the document the key made, and returns it. */
 function reopened({ editor, view, errors }: Session): string {
   const saved = editor.snapshot().text
   expect(errors).toEqual([])
@@ -101,7 +96,6 @@ function reopened({ editor, view, errors }: Session): string {
   return saved
 }
 
-/** The text the editor saves after `key` is pressed at the end of the textblock holding `at`. */
 async function pressed(
   source: string,
   at: string,
@@ -116,7 +110,6 @@ async function pressed(
   return saved
 }
 
-/** The same for a line typed into an empty note. */
 async function typed(line: string, key = 'Enter'): Promise<string> {
   let saved = ''
   await withNote('', (session) => {

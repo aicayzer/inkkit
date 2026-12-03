@@ -46,12 +46,10 @@ test('a heading fold control hides its section, names itself and works from the 
   await expect(page.getByText('one body')).toBeHidden()
   await expect(page.getByText('two body')).toBeHidden()
   await expect(page.getByText('three body')).toBeVisible()
-  // The folded control stays visible, left of its heading's text.
   await expect(folded).toHaveCSS('opacity', '1')
   const control = (await folded.boundingBox())!
   const heading = (await page.locator('.ProseMirror h1').first().boundingBox())!
   expect(control.x + control.width).toBeLessThanOrEqual(heading.x + 1)
-  // Hidden content is not displayed, so it is out of the accessibility tree too.
   await expect(page.locator('.inkkit-folded-content').first()).toHaveCSS(
     'display',
     'none',
@@ -63,7 +61,6 @@ test('a heading fold control hides its section, names itself and works from the 
   await page.getByRole('button', { name: 'Fold section One' }).focus()
   await page.keyboard.press('Space')
   await expect(page.getByText('one body')).toBeHidden()
-  // Folding is presentation: the document, its revision and its history stay as they were.
   const state = await observe(page)
   expect(state.snapshot!.text).toBe(outline)
   expect(state.snapshot!.dirty).toBe(false)
@@ -123,7 +120,6 @@ test('arrow keys never leave the caret in hidden content', async ({
     collapsed: true,
   })
   await page.keyboard.press('ArrowDown')
-  // The caret passes the folded paragraph and lands in the next visible heading, section still closed.
   expect(await where()).toEqual({
     block: 'Two',
     hidden: false,
@@ -184,7 +180,6 @@ test('line numbers sit beside the first line of each text line, with and without
     page.evaluate(() => {
       const code = document.querySelector('.ProseMirror pre > code')!
       const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT, {
-        // The language control's label is not part of the code.
         acceptNode: (node) =>
           node.parentElement?.closest('.inkkit-code-controls')
             ? NodeFilter.FILTER_REJECT
@@ -238,7 +233,6 @@ test('line numbers sit beside the first line of each text line, with and without
           ].map((element) => {
             const rect = element.getBoundingClientRect()
             const style = getComputedStyle(element)
-            // The number is drawn on the entry's first line, and a wrapped line makes the entry taller.
             const lineHeight =
               Number.parseFloat(style.lineHeight) ||
               Number.parseFloat(style.fontSize) * 1.5
@@ -249,14 +243,12 @@ test('line numbers sit beside the first line of each text line, with and without
               right: rect.left + Number.parseFloat(style.paddingInlineStart),
             }
           })
-      // The first character of each text line, found after each newline.
       const flat = chars.map((char) => char.text).join('')
       const starts = [0, ...[...flat.matchAll(/\n/g)].map((m) => m.index + 1)]
       return {
         numbers,
         starts: starts.map((index) => chars[index]).filter(Boolean),
         longLeft: chars[flat.indexOf('word')]!.left,
-        // Left edges of every character that begins a visual line in the long line.
         continuation: (() => {
           const from = flat.indexOf('word')
           const to = from + 399
@@ -284,7 +276,6 @@ test('line numbers sit beside the first line of each text line, with and without
     }
     const { numbers, starts, longLeft, continuation } = await geometry()
     expect(numbers.map((number) => number.line)).toEqual(['1', '2', '3'])
-    // Each number is level with the first visual line of its text line.
     for (const [index, number] of numbers.entries()) {
       const start = starts[index]!
       const middle = (number.top + number.bottom) / 2
@@ -293,7 +284,6 @@ test('line numbers sit beside the first line of each text line, with and without
       expect(number.right).toBeLessThanOrEqual(start.left + 0.5)
     }
     if (wrapped) {
-      // The long line wrapped, so a continuation line exists and aligns with its first line.
       expect(continuation.length).toBeGreaterThan(0)
       expect(continuation.every((left) => Math.abs(left - longLeft) <= 1)).toBe(
         true,
@@ -316,7 +306,6 @@ test('line numbers stay beside their lines after a font change with no edit and 
   await expect(page.locator('.ProseMirror pre')).toHaveClass(
     /inkkit-code-wrapped/,
   )
-  /** How far each entry starts above the first character of its text line. */
   const offsets = () =>
     page.evaluate(() => {
       const code = document.querySelector('.ProseMirror pre > code')!
@@ -352,7 +341,6 @@ test('line numbers stay beside their lines after a font change with no edit and 
               (entry.getBoundingClientRect().top - tops[index]!) * 10,
             ) / 10,
         ),
-        // The line's own height shows whether the swap changed where lines break.
         heights: entries.map((entry) =>
           Math.round(entry.getBoundingClientRect().height),
         ),
@@ -361,7 +349,6 @@ test('line numbers stay beside their lines after a font change with no edit and 
     })
   const before = await offsets()
   expect(before.gaps).toHaveLength(4)
-  // The gap is the line's half-leading, the same for every line when the numbers are level.
   const level = (gaps: number[]) =>
     expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(1.5)
   level(before.gaps)
@@ -372,7 +359,6 @@ test('line numbers stay beside their lines after a font change with no edit and 
     'font-family',
     'serif',
   )
-  // The swap reflows the wrapped lines with no edit and no change to the box's width.
   await expect
     .poll(async () => (await offsets()).heights)
     .not.toEqual(before.heights)
@@ -491,8 +477,6 @@ test('numbers stay level with highlighted code that wraps in a proportional font
         ...document.querySelectorAll<HTMLElement>('.inkkit-line-number'),
       ]
       return {
-        // How far each number sits below the first line of its text, which is the same for every
-        // line when the numbers follow the text.
         gaps: entries.map(
           (entry, index) => entry.getBoundingClientRect().top - tops[index]!,
         ),
@@ -505,14 +489,12 @@ test('numbers stay level with highlighted code that wraps in a proportional font
     })
   const measured = await gaps()
   expect(measured.gaps).toHaveLength(4)
-  // The comment wrapped, so its entry is several lines tall.
   expect(Math.max(...measured.heights)).toBeGreaterThan(
     Math.min(...measured.heights) * 1.8,
   )
   expect(Math.max(...measured.gaps) - Math.min(...measured.gaps)).toBeLessThan(
     1.5,
   )
-  // The mirror was built from the highlight classes, and holds no text of its own.
   expect(measured.mirror.every((text) => text === '')).toBe(true)
   expect(measured.classes).toContain('inkkit-hljs-comment')
   expect(measured.classes).toContain('inkkit-hljs-keyword')

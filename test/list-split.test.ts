@@ -5,9 +5,6 @@ import { Selection, TextSelection } from '@milkdown/kit/prose/state'
 import { InkKitEditor } from '../src/editor'
 import { semanticSignature } from '../src/preserve'
 
-// Presses keys at the end of the first match of `at`, as a person would, and
-// returns what the editor saves. The saved text must reopen as the document
-// the keys made, unchanged and clean.
 async function press(
   source: string,
   at: string,
@@ -43,10 +40,7 @@ async function press(
     }
     caret(at, true)
     for (const key of keys) {
-      // `type:` types text at the caret; `end:` and `start:` move the caret
-      // to the end or start of some text, and `end of note` to the end of the
-      // note; `tick:` toggles the task holding some text, as a click on its
-      // checkbox does.
+      // `type:` types at the caret; `end:` and `start:` move it to the end or start of some text, `end of note` to the note's end; `tick:` toggles the task holding some text.
       const [action, text] = key.split(/:(.*)/s)
       if (action === 'type') {
         expect(editor.insertText(text!, 1)).toBe(true)

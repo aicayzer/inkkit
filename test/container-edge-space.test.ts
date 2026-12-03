@@ -58,8 +58,6 @@ for (const [container, body] of containers)
             )
           }
           expect(edit()).toBe(true)
-          // A space left at the end of a block is not saved; the editor
-          // keeps it until the document reloads.
           const atEnd =
             edge === 'trailing' && !container.startsWith('multiline')
           const saved = source.replace(

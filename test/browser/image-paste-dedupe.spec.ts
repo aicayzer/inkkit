@@ -8,7 +8,6 @@ interface Item {
   bytes: number[]
 }
 
-/** A PNG header with a size, then filler. Nothing here needs to decode. */
 function png(width: number, height: number, seed = 0): Item['bytes'] {
   const u32 = (value: number) => [
     (value >>> 24) & 255,
@@ -44,7 +43,6 @@ function png(width: number, height: number, seed = 0): Item['bytes'] {
   ]
 }
 
-/** A little-endian TIFF whose first directory holds only the size. */
 function tiff(width: number, height: number, seed = 0): Item['bytes'] {
   const u16 = (value: number) => [value & 255, (value >>> 8) & 255]
   const u32 = (value: number) => [...u16(value), ...u16(value >>> 16)]

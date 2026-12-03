@@ -27,8 +27,6 @@ afterEach(async () => {
 const fill = (unit: string, length: number) =>
   unit.repeat(Math.ceil(length / unit.length)).slice(0, length)
 
-// The caret opens at the end of the note, so typing lands at the end of the
-// last code block.
 const note = (language: string, code: string) =>
   'Notes.\n\n```js\nconst ordinary = 1\n```\n\n```' +
   language +
@@ -75,8 +73,6 @@ const slow: [language: string, code: string][] = [
 // least disturbed. Each sample opens the note afresh, so typing always lands at the same place.
 const samples = 4
 
-/** The fastest of several opens and typed characters of `source`. The first sample also checks
- *  what the editor shows. */
 function fastest(source: string, highlighted: boolean): number {
   let best = Infinity
   for (let sample = 0; sample < samples; sample++) {

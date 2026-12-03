@@ -70,7 +70,6 @@ const images = {
 const code = (code: InkKitError['code']) =>
   expect.objectContaining({ name: 'InkKitError', code })
 
-/** What a refused call must leave alone. */
 function state(session: Session) {
   const { editor, root } = session
   const snapshot = editor.snapshot()
@@ -106,7 +105,6 @@ function selectText(view: EditorView, text: string): void {
 test('a load or reload must bring a greater generation, and a refused one changes nothing', () =>
   open(async (session) => {
     const { editor } = session
-    // The first load accepts any generation, including zero.
     editor.loadDocument({ ...input, generation: 0 })
     editor.loadDocument(input)
     editor.insertText('!', 3)
@@ -145,7 +143,6 @@ test('reloadDocument checks the expected generation before it replaces anything'
     expect(() =>
       editor.reloadDocument({ ...input, generation: 5, text: 'Lost\n' }, 2),
     ).toThrow(code('stale-document'))
-    // A stale expectation is reported before a generation that does not increase.
     expect(() =>
       editor.reloadDocument({ ...input, generation: 3, text: 'Lost\n' }, 2),
     ).toThrow(code('stale-document'))
@@ -159,7 +156,6 @@ test('reloadDocument checks the expected generation before it replaces anything'
     expect(editor.snapshot()).toMatchObject({ generation: 6, text: 'Again\n' })
   }))
 
-/** A value of the wrong type, passed as if it were the right one. */
 function bad<T>(value: unknown): T {
   return value as T
 }
@@ -206,7 +202,6 @@ test('each newly guarded method refuses a stale generation and changes nothing',
       expect(state(session)).toEqual(before)
       expect(root.contains(document.activeElement)).toBe(false)
 
-      // The current generation, or none, lets each of them run.
       view.dispatch(
         view.state.tr.setSelection(
           TextSelection.create(view.state.doc, view.state.selection.to),
@@ -244,7 +239,6 @@ test('results say whether a call did anything', () =>
     selectText(view, 'Text')
     expect(editor.pasteAsPlainText('Words', 3)).toBe(true)
     expect(editor.snapshot().text).toContain('Words with a note')
-    // Nothing selected and nothing to insert changes nothing.
     view.dispatch(
       view.state.tr.setSelection(TextSelection.create(view.state.doc, 3)),
     )
@@ -318,7 +312,6 @@ test('changed receives a snapshot of the document it reports', () =>
   open(({ editor, view, changes, root }) => {
     editor.loadDocument(input)
     expect(changes).toEqual([])
-    // An edit to heading text, which once took a second transaction for the heading's ID.
     view.dispatch(view.state.tr.insertText('!', 3))
     expect(changes).toEqual([editor.snapshot()])
     const text = editor.snapshot().text
@@ -339,7 +332,6 @@ test('changed receives a snapshot of the document it reports', () =>
       text: input.text,
       dirty: false,
     })
-    // A paragraph edit and its undo report the revision later outputs carry.
     view.dispatch(
       view.state.tr.insertText('?', view.state.doc.content.size - 2),
     )
@@ -348,7 +340,6 @@ test('changed receives a snapshot of the document it reports', () =>
     editor.undo(3)
     expect(changes.at(-1)).toEqual(editor.snapshot())
     expect(changes.at(-1)!.revision).toBe(4)
-    // Source typing reports at once, with the revision snapshots carry.
     editor.setEditingMode('source', 3)
     const plain = root.querySelector('textarea')!
     plain.value = '# Typed\n'
@@ -469,7 +460,6 @@ test('blur releases only InkKit’s own text surfaces', () =>
         editor.blur(generation)
         expect(root.contains(document.activeElement)).toBe(false)
         expect(editor.snapshot()).toEqual(before)
-        // Focus elsewhere is left where it is.
         host.focus()
         editor.blur(generation)
         expect(document.activeElement).toBe(host)
@@ -532,6 +522,5 @@ test('snapshot and heading IDs change with every load, edit and mode change', ()
     seen.push(ids())
     expect(new Set(seen.map(([id]) => id)).size).toBe(seen.length)
     expect(new Set(seen.map(([, id]) => id)).size).toBe(seen.length)
-    // Reading again without a change keeps them.
     expect(ids()).toEqual(seen.at(-1))
   }))

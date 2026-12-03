@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test'
 import { test, expect, observe, caretAfterMatch } from './fixtures'
 
-// Puts the caret at the end of the first match of `at`.
 async function caretAfter(page: Page, source: string, at: string) {
   await page.evaluate(
     (text) => window.inkkitPlayground.replaceDocument(text, 'md'),
@@ -10,7 +9,6 @@ async function caretAfter(page: Page, source: string, at: string) {
   await caretAfterMatch(page, at)
 }
 
-// The saved text reopens as itself, unchanged and clean.
 async function reopens(page: Page, saved: string) {
   await page.evaluate(
     (text) => window.inkkitPlayground.replaceDocument(text, 'md'),
@@ -148,14 +146,12 @@ for (const [name, source, at, keys, saved] of [
   }) => {
     await openFixture()
     await caretAfter(page, source, at)
-    // `end:` moves the caret to the end of some text.
     for (const key of keys)
       if (key.startsWith('end:')) await caretAfterMatch(page, key.slice(4))
       else await page.keyboard.press(key)
     await expect
       .poll(async () => (await observe(page)).snapshot!.text)
       .toBe(saved)
-    // Undo returns to the authored list, in as many steps as history made.
     for (const _ of keys) {
       if (!(await observe(page)).snapshot!.dirty) break
       await page.keyboard.press('ControlOrMeta+z')
@@ -180,7 +176,6 @@ for (const delimiter of ['.', ')'])
     await expect
       .poll(async () => (await observe(page)).snapshot!.text)
       .toBe(saved)
-    // The editor shows the numbers the file keeps.
     await expect(page.locator('.ProseMirror > ol')).toHaveCount(2)
     await expect(page.locator('.ProseMirror > ol').first()).toHaveAttribute(
       'start',

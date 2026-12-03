@@ -27,7 +27,6 @@ async function mount(
   })
   return { editor, root, errors }
 }
-// These literals specify saved Markdown independently of the editor's serializer.
 const commandBodies = {
   'Heading 1': '#',
   'Heading 2': '##',
@@ -43,14 +42,11 @@ const commandBodies = {
   Diagram: '```mermaid\n```',
 }
 const commands = Object.keys(commandBodies) as (keyof typeof commandBodies)[]
-// Dividers use underscores inside containers; lists keep the next paragraph tight.
 const dividerBodies = {
   paragraph: '---\n\n<br />',
   list: '___\n<br />',
   quote: '___\n\n<br />',
 }
-// Each row: source, retained prefix, first-line prefix, continuation prefix,
-// blank-line prefix, divider form. Original list markers and indentation stay literal.
 const contexts = {
   paragraph: ['TARGET', '', '', '', '', 'paragraph'],
   list: ['* TARGET', '', '* ', '  ', '', 'list'],
@@ -345,8 +341,6 @@ for (const source of ['', '## TARGET\r\n\r\nAfter _kept_.\r\n']) {
   })
 }
 
-// A failure thrown or rejected by the host's action is reported as `slash-command-failed`, with the
-// original error as `cause`. An `InkKitError` of the host's own passes through unchanged.
 const hostFailures: [string, unknown][] = [
   ['an Error', new RangeError('Host broke')],
   ['a string', 'Host broke'],
@@ -386,7 +380,6 @@ for (const [name, failure] of hostFailures) {
       }
       expect(editor.snapshot()).toEqual(before)
       expect(editor.snapshot().text).toBe('/ho\n')
-      // The editor is still usable.
       expect(editor.insertText('!', 1)).toBe(true)
     })
   }

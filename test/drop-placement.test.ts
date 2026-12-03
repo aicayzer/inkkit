@@ -23,8 +23,6 @@ async function mounted() {
   return { editor, root, view: ctx.get(editorViewCtx) }
 }
 
-// The range for a point that resolves to `pos`, with `inside` the node the
-// point is over, as ProseMirror's `posAtCoords` reports it.
 function rangeAt(view: EditorView, pos: number, inside = -1) {
   const pointed = Object.create(view) as EditorView
   pointed.posAtCoords = () => ({ pos, inside })
@@ -50,17 +48,14 @@ test('dropped blocks go after the top-level block, beside a leaf or in place of 
       number,
     ]
     const after = (at: number) => at + view.state.doc.nodeAt(at)!.nodeSize
-    // In the middle of a paragraph's text.
     expect(rangeAt(view, paragraph + 4)).toEqual({
       from: after(paragraph),
       to: after(paragraph),
     })
-    // Over the rule, which is a leaf.
     expect(rangeAt(view, rule, rule)).toEqual({
       from: after(rule),
       to: after(rule),
     })
-    // Inside a code block and inside a table's first cell.
     expect(rangeAt(view, code + 2)).toEqual({
       from: after(code),
       to: after(code),
@@ -69,12 +64,10 @@ test('dropped blocks go after the top-level block, beside a leaf or in place of 
       from: after(table),
       to: after(table),
     })
-    // Inside a list item, after the whole list.
     expect(rangeAt(view, list + 3)).toEqual({
       from: after(list),
       to: after(list),
     })
-    // Between two blocks, where the drop indicator draws its line.
     expect(rangeAt(view, rule)).toEqual({ from: rule, to: rule })
   } finally {
     await editor.destroy()
@@ -115,7 +108,6 @@ test('an empty heading or code block beside a drop is kept', async () => {
     expect(heading.type.name).toBe('heading')
     expect(code.type.name).toBe('code_block')
     const end = heading.nodeSize
-    // Inside the empty heading, and at the boundary between the two.
     expect(rangeAt(view, 1)).toEqual({ from: end, to: end })
     expect(rangeAt(view, end)).toEqual({ from: end, to: end })
     expect(rangeAt(view, end + 1)).toEqual({

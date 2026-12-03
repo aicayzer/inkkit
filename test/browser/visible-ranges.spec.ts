@@ -6,7 +6,6 @@ type TextSnapshot = ReturnType<InkKitEditor['textSnapshot']>
 type Viewport = ReturnType<InkKitEditor['viewport']>
 type Rects = ReturnType<InkKitEditor['textRangesRects']>
 
-// A line of Latin text, an emoji pair, a combining mark and CJK text, repeated.
 const line = (n: number) =>
   `${n} lorem ipsum 😀 dolor sit é amet 寿司 consectetur adipiscing elit sed do`
 
@@ -33,7 +32,6 @@ async function scrollToMiddle(page: Page) {
   })
 }
 
-// What testing every code point on its own finds, which visibleTextRanges must still return.
 async function bruteForce(page: Page, snapshot: TextSnapshot) {
   const units: { from: number; to: number }[] = []
   for (let from = 0; from < snapshot.text.length;) {
@@ -65,8 +63,7 @@ async function bruteForce(page: Page, snapshot: TextSnapshot) {
   return expected
 }
 
-// Lines for the document that the identity check tests code point by code point. In WebKit a
-// range's rects cost time in proportion to the whole line, so one long line gets a short one.
+// In WebKit a range's rects cost time in proportion to the whole line, so one long line gets a short one.
 const identityLines: Record<keyof typeof documents, number> = {
   'a wrapped code block': 300,
   'one long wrapped paragraph': 300,
@@ -101,10 +98,7 @@ for (const mode of ['formatted', 'txt'] as const)
     })
   }
 
-// Milliseconds allowed for the call on 150,000 characters, in Chromium and in WebKit. WebKit
-// measures a range's rects over the whole line, so the formatted long code line costs about
-// 30 ms for each of its roughly 185 probes. The bounds leave room for a slower runner and
-// stay far below the minutes the walk over every code point took in Chromium.
+// Milliseconds allowed for 150,000 characters; WebKit measures a range's rects over the whole line (about 30 ms for each of the long code line's 185 probes). The bounds leave room for a slower runner and stay far below the minutes the walk over every code point took in Chromium.
 const large = [
   ['formatted', 'a wrapped code block', { chromium: 1500, webkit: 3000 }],
   ['formatted', 'one long code line', { chromium: 1500, webkit: 20_000 }],

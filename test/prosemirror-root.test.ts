@@ -3,7 +3,6 @@ import { Schema } from '@milkdown/kit/prose/model'
 import { EditorState } from '@milkdown/kit/prose/state'
 import { EditorView } from '@milkdown/kit/prose/view'
 
-// The root view patch keeps invisible source-history attributes out of DOM identity.
 test('root attributes update without rebuilding children, but a changed root type rebuilds', () => {
   const schema = new Schema({
     nodes: {

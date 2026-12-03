@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test'
 import { test, expect, observe, operation } from './fixtures'
 
-// Places the caret before or after `marker` in the readable text.
 async function caret(page: Page, marker: string, after: boolean) {
   await operation(page, 'textSnapshot')
   const readable = (await observe(page)).lastResult as {
@@ -18,7 +17,6 @@ async function caret(page: Page, marker: string, after: boolean) {
 const editor = (page: Page) =>
   page.getByRole('textbox', { name: 'Formatted Markdown editor', exact: true })
 
-// [what, source, caret after, whether after (or before) it, text, saved]
 const chunks: [string, string, string, boolean, string, string][] = [
   [
     'a URL and a space',
@@ -95,8 +93,6 @@ const chunks: [string, string, string, boolean, string, string][] = [
 ]
 
 for (const [route, insert] of [
-  // Text the browser inserts in one piece, as dictation and text
-  // replacements do.
   [
     'browser text input',
     (page: Page, text: string) => page.keyboard.insertText(text),

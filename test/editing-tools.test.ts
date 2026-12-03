@@ -529,7 +529,6 @@ test('outline refreshes after edits and invalidates entries after edits, mode ch
       format: 'md',
       text: '# Revised\n\n## New',
     })
-    // A reload of the same text is a new generation, so the old entry is stale.
     expect(() => editor.navigateHeading(current)).toThrow(
       expect.objectContaining({ code: 'stale-document' }),
     )

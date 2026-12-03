@@ -44,7 +44,6 @@ const title = (root: HTMLElement) =>
 const isLiteral = (root: HTMLElement) =>
   root.querySelector('.inkkit-literal-markdown') !== null
 
-// [source, the title's text, a selector inside the title]
 const formatted: [string, string, string][] = [
   [
     '> [!info] Superseded by [[RunPool P2WJ9]]\n> Body\n',
@@ -108,7 +107,6 @@ test.each(formatted)(
       expect(title(root).textContent).toBe(text)
       expect(title(root).querySelector(selector)).not.toBeNull()
       expect(editor.snapshot().text).toBe(source)
-      // The body is edited; the authored title is not touched.
       editor.find('Body')
       editor.insertText('Edited', 1)
       const saved = editor.snapshot().text
@@ -330,7 +328,6 @@ test('the title is not edited by typing, and an edit through the readable text k
     expect(editor.snapshot().text === source || isLiteral(root) === false).toBe(
       true,
     )
-    // Whatever happened, what is saved reads back exactly.
     const saved = editor.snapshot().text
     editor.loadDocument({
       documentId: 'reopened',
@@ -405,7 +402,6 @@ test('pasted HTML can still bring a wiki link that shows its own target into a t
 
 const withLinks = 'See [[A]] and [[B|b]] and [x](javascript:alert(1)) **now**'
 
-/** The inner HTML of the callout's title, and of the paragraph outside it. */
 function titleAndParagraph(html: string): [string, string] {
   const holder = document.createElement('div')
   holder.innerHTML = html

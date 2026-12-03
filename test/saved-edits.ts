@@ -3,12 +3,6 @@ import { expect } from 'vitest'
 import { InkKitEditor } from '../src/core'
 import { ctxOf } from './editor-access'
 
-// Helpers for tests that edit a loaded document through the public facade and
-// check what it saves, how the save reads back and what Undo restores.
-
-// The edited document, without how each link was written: a bare address
-// saved in angle brackets reads as the same link. Spaces carry no visible
-// formatting, and Markdown puts a space at the edge of emphasis outside it.
 export function content(editor: InkKitEditor): unknown {
   const doc = ctxOf(editor).get(editorViewCtx).state.doc
   return JSON.parse(
@@ -57,11 +51,9 @@ export async function mounted<T>(run: (editor: InkKitEditor) => Promise<T>) {
 
 export function load(editor: InkKitEditor, text: string): void {
   editor.loadDocument({ documentId: 'url', generation: 1, format: 'md', text })
-  // An unedited document saves its bytes.
   expect(editor.snapshot()).toMatchObject({ text, dirty: false })
 }
 
-// Places the caret after, or with `before` before, `text` in the readable text.
 export function caretAt(editor: InkKitEditor, text: string, before = false) {
   const snapshot = editor.textSnapshot()
   const at = snapshot.text.indexOf(text)
@@ -74,10 +66,6 @@ export function caretAt(editor: InkKitEditor, text: string, before = false) {
   })
 }
 
-// Applies each edit, checking that it is applied and saves `expected`, that
-// the saved text reads back as the edited document, and that the link targets
-// are `targets` when given. Undo then returns the loaded bytes and links, and
-// Redo the last edit's.
 export async function edited(
   source: string,
   steps: ReadonlyArray<
@@ -125,7 +113,6 @@ export async function edited(
     })
 }
 
-// Types each step at the caret after, or with `before` before, `anchor`.
 export async function typed(
   source: string,
   anchor: string,
@@ -146,8 +133,6 @@ export async function typed(
   )
 }
 
-// Deletes the first `text` in the readable text, or the first that directly
-// follows `after`.
 export async function deleted(
   source: string,
   text: string,

@@ -2,10 +2,6 @@ import { literals, note } from './note-harness'
 import { expect, test } from 'vitest'
 import { TextSelection } from '@milkdown/kit/prose/state'
 
-// A closing tag alone on the line after a list item or quote is part of that
-// item's paragraph, as inline HTML is anywhere else. It no longer makes the
-// whole list or quote literal, and its bytes are saved as written.
-
 const shown: Array<[string, string]> = [
   ['a list item', '- <Tip>Remember this\n</Tip>\n- other\n'],
   ['a quote', '> <Tip>Remember this\n</Tip>\n'],
@@ -96,8 +92,7 @@ test('real HTML blocks stay literal', () => {
   )
 })
 
-// CommonMark keeps a line of text after the tag line in the same paragraph. micromark reads it
-// outside the quote or list, so the tag is not moved and the block stays as it was.
+// CommonMark keeps a line of text after the tag line in the same paragraph; micromark reads it outside the quote or list, so the tag is not moved and the block stays as it was.
 const continued = [
   '> item\n</Tip>\nmore\n',
   '- item\n</Tip>\nmore text\n',
@@ -116,7 +111,6 @@ for (const source of continued)
       expect(errors).toEqual([])
     }))
 
-// A block that interrupts a paragraph, or a blank line, ends it, so the tag stays joined.
 for (const source of [
   '> item\n</Tip>\n# Heading\n',
   '> item\n</Tip>\n\nmore\n',
@@ -135,8 +129,7 @@ test('HTML is shown as text and never becomes elements', () =>
     expect(root.querySelector('img:not(.ProseMirror-separator)')).toBeNull()
   }))
 
-// A tag line may be indented, as commonmark.js reads it: the spaces belong to
-// the text before the tag, so an indented closing tag still pairs as a mark.
+// A tag line may be indented, as commonmark.js reads it: the spaces belong to the text before the tag, so an indented closing tag still pairs.
 const indented: Array<[string, string, string]> = [
   ['underline', '> a <u>b\n  </u>\n', 'underline'],
   ['superscript', '- a <sup>b\n  </sup>\n- two\n', 'superscript'],
@@ -157,9 +150,6 @@ for (const [name, source, mark] of indented)
       expect(errors).toEqual([])
     }))
 
-// The spaces before a closing tag are not content of the mark. A mark that ends
-// at a line break is refused on an edit in its paragraph, indented or not, and
-// no edit moves the spaces after the tag.
 for (const source of ['> a <u>b\n  </u>\n', '> a <u>b\n</u>\n'])
   test(`an edit before a mark closed on the next line is refused: ${JSON.stringify(source)}`, () =>
     note(source, ({ editor, caretAfter, reopen }) => {
@@ -179,14 +169,10 @@ test('an indented tag keeps its spaces when text beside it is edited', () =>
     expect(editor.snapshot().text).toBe('> a\n  <Tip>\n\nEnd.!\n')
   }))
 
-// Enter at the end of a line that has a tag line after it must not move the
-// tag to the new item or quote paragraph, where it would start an HTML block.
-// Where the ordinary split already reads back, as in a task item, it is kept.
 interface Split {
   name: string
   source: string
   after: string
-  // The text after Enter, or undefined where the edit is refused.
   saved?: string
   select?: number
 }

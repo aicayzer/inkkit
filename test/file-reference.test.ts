@@ -5,8 +5,6 @@ import {
   type FileReference,
 } from '../src/index'
 
-// Each syntax form, with the FileReference the host receives for it besides
-// `raw`, which is the form itself.
 const forms: [string, Omit<FileReference, 'raw'>][] = [
   [
     '![](a/b.mp4#t=10)',
@@ -18,7 +16,6 @@ const forms: [string, Omit<FileReference, 'raw'>][] = [
     },
   ],
   [
-    // A `#` in a file name is written `%23` and is not decoded.
     '![Notes](My%23Notes.pdf)',
     {
       kind: 'path',
@@ -28,7 +25,6 @@ const forms: [string, Omit<FileReference, 'raw'>][] = [
     },
   ],
   [
-    // `?` has no meaning, and the fragment is everything after the first `#`.
     '![](a.pdf?x=1#page=2#more)',
     {
       kind: 'path',
@@ -49,8 +45,7 @@ const forms: [string, Omit<FileReference, 'raw'>][] = [
     },
   ],
   [
-    // Markdown resolves a backslash escape before InkKit sees the address, so
-    // an escaped `#` still starts the fragment.
+    // Markdown resolves a backslash escape before InkKit sees the address, so an escaped `#` still starts the fragment.
     String.raw`![](My\#Notes.pdf)`,
     {
       kind: 'path',
@@ -85,7 +80,6 @@ const forms: [string, Omit<FileReference, 'raw'>][] = [
     },
   ],
   [
-    // An escaped `#` belongs to the name, so the target is not the reference cut at its first `#`.
     String.raw`![[My\#Notes.pdf#page=2]]`,
     {
       kind: 'wiki',
@@ -125,7 +119,6 @@ test('FileReference gives the target without its fragment for every syntax form'
     { changed() {}, copy() {}, openLink() {} },
     { files: adapter, wikiLinks: { open() {} } },
   )
-  // CRLF line endings, as a note written on Windows has them.
   const text = forms.map(([source]) => source).join('\r\n\r\n') + '\r\n'
   try {
     editor.loadDocument({

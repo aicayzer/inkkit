@@ -10,13 +10,11 @@ import type {
 export interface Mounted {
   editor: InkKitEditor
   root: HTMLElement
-  /** The literal surface: the source and TXT textarea. */
   plain: HTMLTextAreaElement
   changes: DocumentSnapshot[]
   states: CommandState[]
 }
 
-/** Mounts an editor with `options`, runs `run` and destroys it. */
 export async function withEditor<T>(
   options: EditorOptions | undefined,
   run: (mounted: Mounted) => T | Promise<T>,
@@ -49,7 +47,6 @@ export async function withEditor<T>(
 
 let generation = 0
 
-/** A load of `text` with a new generation. */
 export function input(format: TextDocumentFormat, text: string): DocumentInput {
   return {
     documentId: `${format}-document`,
@@ -59,7 +56,6 @@ export function input(format: TextDocumentFormat, text: string): DocumentInput {
   }
 }
 
-/** Untidy text every format must keep exactly. */
 export const untidyTexts: Record<string, string> = {
   empty: '',
   'CRLF endings': 'First line\r\nSecond line\r\n',
@@ -72,7 +68,6 @@ export const untidyTexts: Record<string, string> = {
   'tabs and trailing spaces': '\tindented  \n  \t\n',
 }
 
-/** Types `value` into the literal surface as the person would, with the caret at `caret`. */
 export function typeLiteral(
   plain: HTMLTextAreaElement,
   value: string,

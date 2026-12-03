@@ -9,7 +9,6 @@ const saved = async (page: Page) => {
   return snapshot!.document as RichTextDocument
 }
 
-/** The paragraph whose text starts with `start`. */
 const paragraph = async (page: Page, start: string) =>
   (await saved(page)).blocks.find(
     (block): block is RichTextBlock & { type: 'paragraph' } =>
@@ -31,7 +30,6 @@ test('an RTF document takes typing, a host underline key, centring and a pasted 
   })
   await operation(page, 'keymap', { keymap: { underline: ['Mod-u'] } })
 
-  // Typing joins the run it lands in.
   await caretAfterMatch(page, 'Plain')
   await page.keyboard.type('ly')
   await expect
@@ -39,7 +37,6 @@ test('an RTF document takes typing, a host underline key, centring and a pasted 
     .toEqual({ type: 'text', text: 'Plainly, ' })
   expect((await observe(page)).snapshot!.dirty).toBe(true)
 
-  // The host's key underlines the selection.
   expect(await operation(page, 'find', { text: 'Plainly' })).toBe(true)
   await page.keyboard.press('ControlOrMeta+u')
   await expect
@@ -47,7 +44,6 @@ test('an RTF document takes typing, a host underline key, centring and a pasted 
     .toEqual({ type: 'text', text: 'Plainly', marks: [{ type: 'underline' }] })
   await expect(formatted.locator('u', { hasText: 'Plainly' })).toHaveCount(1)
 
-  // The host's toolbar centres the paragraph.
   await operation(page, 'format', { command: 'alignCenter' })
   await expect
     .poll(async () => (await paragraph(page, 'Plainly'))?.align)
@@ -58,7 +54,6 @@ test('an RTF document takes typing, a host underline key, centring and a pasted 
     }),
   ).toHaveCount(1)
 
-  // A pasted heading arrives as a bold paragraph, and nothing becomes a heading.
   await caretAfterMatch(page, 'After.')
   await page.keyboard.press('Enter')
   await page.evaluate(() => {
@@ -84,7 +79,6 @@ test('an RTF document takes typing, a host underline key, centring and a pasted 
   })
   await expect(formatted.locator('h1')).toHaveCount(0)
 
-  // Markdown typed into the document stays text.
   await page.keyboard.press('Enter')
   await page.keyboard.type('# not a heading')
   await expect
@@ -92,7 +86,6 @@ test('an RTF document takes typing, a host underline key, centring and a pasted 
     .toEqual([{ type: 'text', text: '# not a heading' }])
   await expect(formatted.locator('h1')).toHaveCount(0)
 
-  // Undo goes back through the edits to the loaded document.
   for (let step = 0; step < 20; step++) {
     if (!(await observe(page)).snapshot!.dirty) break
     await page.keyboard.press('ControlOrMeta+z')

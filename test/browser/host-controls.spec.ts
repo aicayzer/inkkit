@@ -192,8 +192,7 @@ test('task markers retain their gutter, tick offset and click target when scaled
           root.style.setProperty('--inkkit-font-size', `${size}px`),
         size,
       )
-    // The click below uses viewport coordinates, so the marker must be on
-    // screen; with Linux default fonts it starts below the fold.
+    // The click uses viewport coordinates, so the marker must be on screen; with Linux default fonts it starts below the fold.
     await task.scrollIntoViewIfNeeded()
     const marker = await task.evaluate((node) => {
       const style = getComputedStyle(node, '::before')
@@ -340,7 +339,6 @@ test('blur releases only the editor’s text surfaces, and caret state follows r
   const before = (await observe(page)).snapshot
   await page.keyboard.type('Lost')
   expect((await observe(page)).snapshot).toEqual(before)
-  // Focus in a host control stays where it is.
   const fixture = page.locator('#fixture')
   await fixture.focus()
   await operation(page, 'blur')
@@ -351,7 +349,6 @@ test('blur releases only the editor’s text surfaces, and caret state follows r
   await expect(source).toBeFocused()
   await operation(page, 'blur')
   await expect(source).not.toBeFocused()
-  // Blurring with nothing focused does nothing.
   await operation(page, 'blur')
   await expect(source).not.toBeFocused()
 })
@@ -373,7 +370,6 @@ test('blur and a load release a selection left in the editor after focus moved o
   const before = (await observe(page)).snapshot
   await page.keyboard.type('Lost')
   expect((await observe(page)).snapshot).toEqual(before)
-  // Loading another document releases it the same way.
   await formatted.getByText('Before').click()
   await blurElsewhere()
   await page.evaluate(() =>

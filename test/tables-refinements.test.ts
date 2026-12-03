@@ -393,7 +393,6 @@ test('public paste creates a TSV table with literal leading whitespace and punct
     const saved = editor.snapshot().text
     undo(view.state, view.dispatch)
     expect(editor.snapshot().text).toBe(text)
-    // Spaces at the start of a cell are saved; spaces at its end are not.
     editor.loadDocument({ ...input, generation: 2, text: saved })
     expect(values(ctx)).toEqual([
       [' Header', 'Second'],

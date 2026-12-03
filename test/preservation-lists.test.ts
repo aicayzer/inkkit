@@ -11,7 +11,6 @@ import { InkKitEditor } from '../src/index'
 import { Preservation, PreservationError } from '../src/preserve'
 import { withEditor } from './harness'
 
-// Heading form, IDs and delimiter markers are presentation; saved bytes are checked separately.
 const shape = (doc: ProseNode) =>
   JSON.stringify(doc.toJSON(), (key, value) =>
     key === 'id' || key === 'marker' || key === 'form' ? undefined : value,
@@ -186,7 +185,6 @@ test('a deletion between two unchanged lists is refused even when unrelated bloc
 
 test('an unchanged list is never relabelled to make room for a new one', () =>
   withEditor('x\n', (editor) => {
-    // Only two ordered delimiters exist, and both neighbours keep theirs.
     const parse = editor.ctx.get(parserCtx)
     expect(() =>
       new Preservation(editor.ctx, '1. a\n\n1) b\n').serialize(
@@ -269,8 +267,6 @@ const others: Array<(i: number) => Placed> = [
   (i) => ({ make: () => `Title ${i}\n===` }),
 ]
 
-// Adjacent lists with one marker read as one list, so the intended document
-// gives each list a marker its neighbours do not use.
 function markdown(blocks: Placed[], ending: string): string | undefined {
   const written: string[] = []
   let previous: Placed | undefined
@@ -291,8 +287,6 @@ function markdown(blocks: Placed[], ending: string): string | undefined {
   return written.join('\n\n').replaceAll('\n', ending) + ending
 }
 
-// Whether every run of adjacent lists of one kind can alternate markers while
-// each list in `fixed` keeps its own.
 function separable(blocks: Placed[], fixed: (index: number) => boolean) {
   let options: Array<string | undefined> = [undefined]
   for (const [index, block] of blocks.entries()) {
@@ -339,7 +333,6 @@ test(
         ) {
           const block = fresh()
           const last = before.at(-1)
-          // Source lists side by side must already differ to be two lists.
           if (
             block.kind &&
             last?.kind === block.kind &&
@@ -382,8 +375,7 @@ test(
         expect(count(source)).toBe(before.length)
         const unchanged = (index: number) =>
           after[index]!.origin !== undefined && !after[index]!.edited
-        // Which of two blocks whose order changed was moved is ambiguous, and a
-        // block both moved and edited reads as deleted and inserted.
+        // Which of two reordered blocks moved is ambiguous, and a block both moved and edited reads as deleted and inserted.
         const moved = new Set(
           after.flatMap((block, index) =>
             unchanged(index) &&
@@ -398,8 +390,6 @@ test(
         const movedFrom = new Set(
           [...moved].map((index) => after[index]!.origin),
         )
-        // A boundary a move disturbed: a moved neighbour, or a moved block
-        // that lay between the two in the source.
         const disturbed = (index: number, other: number) => {
           if (moved.has(other)) return true
           if (!after[other] || !unchanged(other)) return false
@@ -411,8 +401,6 @@ test(
             if (movedFrom.has(at)) return true
           return false
         }
-        // An unchanged list may change marker only to part from a list across
-        // a disturbed boundary; other blocks may be the moved one.
         const free = (index: number) =>
           moved.has(index) ||
           [index - 1, index + 1].some(
@@ -444,8 +432,6 @@ test(
         const nodes = (processor.parse(text) as Root).children
         expect(nodes).toHaveLength(after.length)
         after.forEach((block, index) => {
-          // Which of two swapped blocks moved is ambiguous, and a moved one is
-          // rewritten by design.
           if (!unchanged(index) || (!block.kind && free(index))) return
           const node = nodes[index]!.position!
           const written = text.slice(node.start.offset, node.end.offset)
@@ -462,7 +448,6 @@ test(
             )
         })
       }
-      // Before list markers were chosen, 348 of 2,000 were refused.
       expect(saved).toBeGreaterThan(seeds * 0.95)
       expect(refused).toBeLessThan(seeds * 0.025)
     }),

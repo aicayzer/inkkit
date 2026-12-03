@@ -51,8 +51,6 @@ const setRoot = (page: Page, name: string, value: string | null) =>
 
 const kinds = ['keyword', 'string', 'number', 'title', 'attr', 'comment']
 
-// Each token's color, the comment as RGB and alpha, and its contrast with the
-// code background composited over the page, as WCAG 2 defines it.
 const codeColors = (page: Page) =>
   page.evaluate((kinds) => {
     const canvas = document.createElement('canvas')

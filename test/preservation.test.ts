@@ -40,8 +40,6 @@ for (const source of sources) {
   })
 }
 
-// Literal blocks hold their authored line endings, unlike the canonical source
-// that edited blocks are rebuilt from.
 for (const source of [
   '---\r\ntitle: EDIT\r\n---\r\n\r\nBody\r\n',
   '<div>\r\nEDIT\r\n</div>\r\n\r\nBody\r\n',
@@ -87,18 +85,15 @@ test('an authored --- rule that comes to open the document with a later --- line
       expect(types(parse(result))).toEqual(types(parse(after)))
       return result
     }
-    // Deleting the first block moves the rule to the start.
     expect(
       save(
         'Intro\n\n---\n\nPara\n\n---\n\nEnd\n',
         '***\n\nPara\n\n---\n\nEnd\n',
       ),
     ).toBe('***\n\nPara\n\n---\n\nEnd\n')
-    // A rule added at the end closes what would read as front matter.
     expect(save('---\n\nPara __b__\n', '***\n\nPara __b__\n\n***\n')).toBe(
       '***\n\nPara __b__\n\n---\n',
     )
-    // Without a later --- line, the authored rule keeps its bytes.
     expect(save('---\n\nPara __b__\n', '***\n\nPara __b__ edited\n')).toBe(
       '---\n\nPara __b__ edited\n',
     )

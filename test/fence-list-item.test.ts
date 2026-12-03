@@ -6,8 +6,6 @@ import { TextSelection } from '@milkdown/kit/prose/state'
 import { InkKitEditor } from '../src/index'
 import { roundTrip } from './harness'
 
-/** Edits `text` through the editor and checks that the saved Markdown reopens and saves identically,
- *  and that Undo restores the exact source. */
 async function edit(
   text: string,
   body: (editor: InkKitEditor, view: EditorView) => void,
@@ -63,7 +61,6 @@ async function edit(
   }
 }
 
-/** Types `insert` after the first occurrence of `after`. */
 function typeAfter(
   editor: InkKitEditor,
   view: EditorView,

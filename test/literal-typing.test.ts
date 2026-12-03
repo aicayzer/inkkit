@@ -6,10 +6,6 @@ import type { EditorView } from '@milkdown/kit/prose/view'
 import { InkKitEditor, InkKitError } from '../src/index'
 import { semanticSignature } from '../src/preserve'
 
-// A paragraph InkKit cannot edit as formatted text, such as one holding an
-// unresolved reference, is kept as literal Markdown: the editor holds its
-// source as text. What a person types into it is part of that source.
-
 async function withNote(
   source: string,
   run: (editor: InkKitEditor, view: EditorView) => void | Promise<void>,
@@ -36,7 +32,6 @@ async function withNote(
   }
 }
 
-// Puts the caret after the first `text` in a literal block.
 function caretAfter(view: EditorView, text: string): void {
   let at = -1
   view.state.doc.descendants((node, pos, parent) => {
@@ -55,8 +50,6 @@ function caretAfter(view: EditorView, text: string): void {
   )
 }
 
-// Types `typed` one character at a time, as keys do, and checks that the
-// saved text is `expected` and reopens as the edited document.
 function typeAndSave(
   editor: InkKitEditor,
   view: EditorView,
@@ -81,7 +74,6 @@ function typeAndSave(
 
 const typed = ['*', '_', '[', ']', '\\', '`', '```', '<', '&amp;', '#', 'ab']
 
-// The first block of each is literal; the others keep their authored syntax.
 const notes: Array<[string, string, string]> = [
   ['an unresolved full reference', 'A [^ref] x.', 'x.'],
   ['an unresolved collapsed reference', 'A [^x] box.', 'box.'],
@@ -174,7 +166,6 @@ describe('an edit to a literal block that cannot reopen as typed is refused', ()
       await withNote(source, (editor, view) => {
         caretAfter(view, at)
         const before = view.state.doc
-        // Enter starts a paragraph instead; a line ending typed as text stays.
         refused(() => editor.insertText('\n', 1))
         expect(view.state.doc.eq(before)).toBe(true)
         expect(editor.snapshot()).toMatchObject({ text: source, dirty: false })

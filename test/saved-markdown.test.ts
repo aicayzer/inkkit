@@ -14,10 +14,6 @@ import { InkKitEditor } from '../src/editor'
 import { PasteController } from '../src/paste'
 import type { ImageAdapter } from '../src/types'
 
-// Values that arrive in HTML attributes or through the API must save as the
-// same structure they were inserted as: parsing the saved Markdown back gives
-// the same sequence of nodes and marks.
-
 const adapter: ImageAdapter = {
   presentation: (reference) => ({ url: `private://image/${reference}` }),
   importImage: async () => ({ reference: 'images/photo.png' }),
@@ -189,7 +185,6 @@ test('editing a reference definition through the API saves one definition', asyn
     ).toHaveLength(1)
     expect(reread).not.toContain('literal_markdown')
 
-    // A destination with line breaks can't be saved as one definition, so it's refused.
     expect(() =>
       editor.editReferenceDefinition(
         'ref',

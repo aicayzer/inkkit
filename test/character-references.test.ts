@@ -1,10 +1,6 @@
 import { expect, test } from 'vitest'
 import { edit } from './edit-source'
 
-// Text that reads as a character reference is text, so typing it one
-// character at a time saves it with an escape and reopens as the same
-// characters.
-
 const references = ['&amp;', '&copy;', '&#35;', '&#x41;', '&nbsp;', '&Aacute;']
 
 for (const [name, source, after] of [

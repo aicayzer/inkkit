@@ -4,8 +4,6 @@ import type { Node as ProseNode } from '@milkdown/kit/prose/model'
 import { ctxOf } from '../../editor-access'
 import { input, withEditor } from '../harness'
 
-// The paragraph's `align` attribute belongs to RTF. Nothing that reads Markdown or HTML sets it,
-// so a Markdown paragraph always has the default and saves as it did before RTF existed.
 function alignments(doc: ProseNode): unknown[] {
   const found: unknown[] = []
   doc.descendants((node) => {

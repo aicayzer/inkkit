@@ -4,8 +4,6 @@ import { edit, type Session } from './edit-source'
 
 const backspace = (session: Session) => session.key('Backspace')
 
-// A fence typed at the start of a paragraph converts it, and Backspace takes
-// the typed text back, as at the top level.
 for (const [name, source, before] of [
   ['the top level', 'a\n', 'a'],
   ['a quote', '> a\n', 'a'],

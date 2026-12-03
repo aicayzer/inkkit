@@ -552,7 +552,6 @@ test('ordinary dashes, arrows and percent signs are still accepted in comments',
 
 test('a comment that already holds such text still loads and survives edits beside it', async () => {
   const source = 'Before\n\n<!-->kept-->\n'
-  // An offset of -2 is the end of the paragraph before the comment.
   const result = await typedIntoComment(source, 'x', -2)
   expect(result.errors).toEqual([])
   expect(result.saved).toBe('Beforex\n\n<!-->kept-->\n')
@@ -602,7 +601,6 @@ async function withComments<T>(
   }
 }
 
-// Each source holds a comment whose text would end it early for another reader.
 const endingEarly = [
   'Before\n\n<!-->kept-->\n',
   'Before\n\n<!--a--!>b-->\n',
@@ -683,8 +681,7 @@ test('typing that ends a comment early is still refused after history steps', as
   )
 })
 
-// The browser can drop a hidden comment beside composed text; these build the
-// composition transaction it would produce.
+// The browser can drop a hidden comment beside composed text; these build the composition transaction it would produce.
 function compose(
   view: EditorView,
   caret: 'before' | 'after',

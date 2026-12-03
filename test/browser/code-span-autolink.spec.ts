@@ -11,7 +11,6 @@ async function open(page: Page, text: string) {
   expect((await observe(page)).snapshot!.text).toBe(text)
 }
 
-// Selects the text that first matches `marker`, with the caret in focus.
 async function select(page: Page, marker: string, end = false) {
   const readable = (await operation(page, 'textSnapshot')) as {
     snapshotId: string
@@ -30,7 +29,6 @@ async function select(page: Page, marker: string, end = false) {
   })
 }
 
-// The editor reads back identically once saved and reopened.
 async function reopensSame(page: Page) {
   const saved = (await observe(page)).snapshot!.text
   const before = (await operation(page, 'clipboard', {
@@ -82,10 +80,7 @@ test('typing the opening backtick last leaves literal backticks, not a code span
 })
 
 for (const [key, saved] of [
-  // Backspace undoes the input rule: the backticks are text again and the
-  // link ends before the one after it.
   ['Backspace', '\\`<http://x.com>\\`\n'],
-  // Undo returns to the text typed before the closing backtick.
   ['ControlOrMeta+z', '\\`http://x.com\n'],
 ] as const)
   test(`${key} right after the closing backtick restores the typed text with a link to the address @preservation`, async ({

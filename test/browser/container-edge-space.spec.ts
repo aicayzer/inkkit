@@ -63,8 +63,6 @@ for (const [container, body] of containers)
               ? 'Delete'
               : action,
         )
-      // A space left at the end of a block is not saved; the editor keeps
-      // it until the document reloads.
       const saved = source.replace(
         'alpha beta',
         action === 'trailing Space'

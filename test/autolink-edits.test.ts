@@ -5,8 +5,6 @@ import { InkKitEditor } from '../src/index'
 
 const input = { documentId: 'urls', format: 'md' as const }
 
-// Applies an edit to the text block holding `anchor`, at offsets within it,
-// and returns what was saved and whether it reopens as the same document.
 async function edit(
   source: string,
   anchor: string,
@@ -34,7 +32,6 @@ async function edit(
     })
     const [from, to, insert] = change(text)
     view.dispatch(view.state.tr.insertText(insert, start + from, start + to))
-    // How a link was written is not part of what the document reads as.
     const content = () =>
       JSON.parse(
         JSON.stringify(view.state.doc.toJSON(), (key, value) =>
@@ -274,7 +271,6 @@ for (const [block, write] of blocks) {
       return [end, end, ' ']
     })
     expect(result.errors).toEqual([])
-    // The URL stays bare, and the document reads as it did before the space.
     expect(result.saved).toBe(source)
     expect(result.links).toEqual([`${url} -> ${url}`])
   })

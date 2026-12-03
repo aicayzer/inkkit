@@ -1,9 +1,6 @@
 import { literals, note } from './note-harness'
 import { expect, test } from 'vitest'
 
-// Inline HTML in a table cell is shown as source and saved as written, as it
-// is in a paragraph, so the table stays a table.
-
 const tables = [
   ['a tag pair', '| A | B |\n| - | - |\n| <kbd>x</kbd> | d |\n\nEnd.\n'],
   ['tags around text', '| A | B |\n| - | - |\n| a <b>bold</b> c | d |\n'],

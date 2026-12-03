@@ -1,5 +1,3 @@
-// Blocks, definitions and typed text the randomized preservation tests build
-// documents and edits from.
 export const blocks: Array<(i: number) => string> = [
   (i) => `Plain words ${i} with *emphasis* and __bold__ text.`,
   (i) => `See [link ${i}](/t/${i} "Title") and \`code ${i}\` here.`,

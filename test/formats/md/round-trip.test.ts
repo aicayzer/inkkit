@@ -18,7 +18,6 @@ describe('an unedited Markdown document saves its loaded bytes', () => {
           text,
           dirty: false,
         })
-        // Source mode shows the same bytes and saves them unchanged.
         expect(editor.setEditingMode('source')).toBe(true)
         expect(editor.snapshot().text).toBe(text)
         expect(editor.setEditingMode('formatted')).toBe(true)
@@ -66,7 +65,6 @@ test('Markdown saves the same after a TXT document was loaded between', () =>
     typeLiteral(plain, plain.value + 'typed')
     expect(editor.snapshot().text).toBe(text + 'typed')
     expect(edit()).toBe(fresh)
-    // Source mode after the TXT document reads the Markdown again.
     editor.setEditingMode('source')
     typeLiteral(plain, plain.value.replace('item', 'entry'))
     expect(editor.snapshot().text).toBe(

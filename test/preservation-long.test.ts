@@ -37,7 +37,6 @@ for (const repeated of [false, true]) {
   }
 }
 
-// The same thousand paragraphs as the distant-edit tests above.
 test('distant replacements and intervening inserted blocks retain untouched authored syntax', async () => {
   const source =
     Array.from({ length: 1000 }, (_, index) => `__Paragraph ${index}__`).join(
@@ -69,8 +68,7 @@ test('distant replacements and intervening inserted blocks retain untouched auth
   })
 }, 15_000)
 
-// Only more than a thousand blocks exhaust the matching budget, so this is
-// slow by design.
+// Only more than a thousand blocks exhaust the matching budget, so this is slow by design.
 test('unmatchable large rewrites still fail within the correspondence work budget', async () => {
   const source = Array.from(
     { length: 1100 },
@@ -94,7 +92,6 @@ test('unmatchable large rewrites still fail within the correspondence work budge
         message: expect.stringContaining('too many blocks'),
       }),
     )
-    // Every block edited where it stands needs no matching.
     expect(
       new Preservation(editor.ctx, source).serialize(
         parse(rewritten.join('\n\n')),

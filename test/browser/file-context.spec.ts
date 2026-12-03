@@ -23,7 +23,6 @@ test('file raw follows saved table spelling before and after reopen', async ({
         const answers: Promise<unknown>[] = []
         const settle = async () => {
           await Promise.all(answers.splice(0))
-          // Resolution wraps the adapter answer before updating the card.
           await new Promise<void>((resolve) => setTimeout(resolve))
           const card = root.querySelector<HTMLElement>('.inkkit-file')
           if (
@@ -169,7 +168,6 @@ for (const wrapper of ['strong', 'link'])
         const answers: Promise<unknown>[] = []
         const settle = async () => {
           await Promise.all(answers.splice(0))
-          // Resolution wraps the adapter answer before updating the card.
           await new Promise<void>((resolve) => setTimeout(resolve))
           const card = root.querySelector<HTMLElement>('.inkkit-file')
           if (
@@ -314,7 +312,6 @@ for (const [kind, tableRaw, paragraphRaw] of [
         const answers: Promise<unknown>[] = []
         const settle = async () => {
           await Promise.all(answers.splice(0))
-          // Resolution wraps the adapter answer before updating the card.
           await new Promise<void>((resolve) => setTimeout(resolve))
           const card = root.querySelector<HTMLElement>('.inkkit-file')
           if (
@@ -439,7 +436,6 @@ for (const [kind, tableRaw, paragraphRaw] of [
     )
     expect(result.transfer).toEqual([
       ['resolve', tableRaw],
-      // An identical authored reference keeps its resolved presentation during the move.
       ...(tableRaw === paragraphRaw ? [] : [['resolve', paragraphRaw]]),
     ])
     expect(result.undone).toBe(true)
