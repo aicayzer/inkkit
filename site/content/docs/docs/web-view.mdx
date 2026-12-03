@@ -47,14 +47,15 @@ async function reply<T>(call: () => T | Promise<T>) {
     return { ok: true, value: await call() }
   } catch (error) {
     if (!(error instanceof InkKitError)) throw error
-    return { ok: false, code: error.code, message: error.message }
+    return { ok: false, code: error.code, message: error.message, refused: error.refused }
   }
 }
 
 const editor = await InkKitEditor.mount(document.getElementById('editor')!, {
   changed: ({ documentId, generation, revision }) =>
     post({ type: 'changed', documentId, generation, revision }),
-  error: ({ code, message }) => post({ type: 'error', code, message }),
+  error: ({ code, message, refused }) =>
+    post({ type: 'error', code, message, refused }),
   openLink: (href) => post({ type: 'openLink', href }),
 })
 
@@ -70,7 +71,7 @@ Object.assign(window, {
 post({ type: 'ready' })
 ```
 
-Add a call to `editorBridge` for each `InkKitEditor` method your app uses, wrapped in `reply`. It awaits asynchronous methods, so a rejection reaches native code as `ok: false` too, and it sends `code` and `message` because the error object doesn't cross the bridge.
+Add a call to `editorBridge` for each `InkKitEditor` method your app uses, wrapped in `reply`. It awaits asynchronous methods, so a rejection reaches native code as `ok: false` too, and it sends `code`, `message` and `refused` because the error object doesn't cross the bridge.
 
 ## Call it from Swift
 

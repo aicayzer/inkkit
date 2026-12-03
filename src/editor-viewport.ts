@@ -197,7 +197,6 @@ export class EditorViewport {
     )
   }
 
-  /** With `start`, the first line's top goes to the viewport's top plus the margin, and only as far as the document can scroll. */
   revealRects(rects: readonly TextRect[], start?: { margin: number }): void {
     if (!rects.length) return
     const viewport = this.snapshot().rect
@@ -300,7 +299,6 @@ export class EditorViewport {
     )
   }
 
-  /** Places the caret's line at the start of the viewport. */
   revealCaretStart(position: number, start: { margin: number }): void {
     this.revealRects(
       [textRect(this.runtime.view().coordsAtPos(position))],

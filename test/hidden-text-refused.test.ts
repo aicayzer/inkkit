@@ -79,7 +79,7 @@ test('a host call that is refused carries its text on the thrown error', () =>
     })
   }))
 
-test('a paste event across a fold returns the pasted text and Markdown', () =>
+test('a paste event across a fold returns the pasted text', () =>
   folded(async (editor, root, errors) => {
     const view = ctxOf(editor).get(editorViewCtx)
     const event = new Event('paste', { bubbles: true, cancelable: true })

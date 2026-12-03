@@ -41,7 +41,7 @@ function save(): string | undefined {
 
 - **A synchronous call throws; an asynchronous one rejects.** The call changed nothing, and the editor stays usable unless the code is `destroyed`. Only `internal` differs: the call may have partly applied, so take a fresh snapshot before you trust the editor's state.
 - **`events.error` receives failures no call is waiting for,** such as an edit the person makes, a file that won't resolve or a step `destroy()` couldn't finish. `destroy()` never rejects. A failure a call reports doesn't also go to `events.error`.
-- **`refused` returns what a person typed, pasted or dropped.** A `hidden-text` error carries it whenever the refused edit inserted text, so a host can keep it instead of losing it. Typing and composition give plain `text`. A paste or drop gives the clipboard's plain `text`, and `markdown` when the paste had Markdown. A refusal that inserted nothing, such as a deletion, has no `refused`.
+- **`refused` holds the text a refused edit would have added.** A `hidden-text` error carries it whenever the edit inserted text, so a host can give back what a person typed, pasted or dropped instead of losing it. Typing, composition and a call such as `insertText` give plain `text`. A paste or drop gives the clipboard's plain `text`, and `markdown` when the paste had Markdown. A refusal that inserted nothing, such as a deletion, has no `refused`.
 - **An exception in your own event handler stays yours.** InkKit passes it to `reportError()` and carries on. Only the `clipboard` handler differs: its failure arrives as `clipboard-unavailable`.
 - **Output that loses something isn't an error.** `clipboardSnapshot` and `printableSnapshot` report it in their own `error` and `warnings` fields.
 
