@@ -16,7 +16,7 @@ export type {
   ImageInsertion,
   ShortcutName,
   Keymap,
-} from './editor'
+} from './editor-host-input'
 export { InkKitError } from './types'
 export { normalizeLinkAddress, canOpenLink } from './link-address'
 export type {

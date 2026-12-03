@@ -46,7 +46,7 @@ import {
   liftQuote,
 } from './editor-input'
 import { caretState, textBounds, quoted } from './editor-selection'
-import type { FormatCommand, FormatOptions } from './editor'
+import type { FormatCommand, FormatOptions } from './editor-host-input'
 import type { FormatHandler } from './formats'
 
 type CommandEditor = Pick<Editor, 'ctx' | 'action'>

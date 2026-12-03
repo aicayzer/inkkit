@@ -12,7 +12,7 @@ import {
   type ImageAdapter,
   type ShortcutName,
 } from '../src/index'
-import { shortcutNames } from '../src/editor'
+import { shortcutNames } from '../src/editor-host-input'
 import { referenceDefinitions } from '../src/references'
 
 const images: ImageAdapter = {

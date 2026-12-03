@@ -7,7 +7,8 @@ import { AllSelection, TextSelection } from '@milkdown/kit/prose/state'
 import { splitBlock } from '@milkdown/kit/prose/commands'
 import { Slice } from '@milkdown/kit/prose/model'
 import { serialize } from '../src/dialect'
-import { InkKitEditor, type CaretState, type KeyInput } from '../src/editor'
+import { InkKitEditor } from '../src/editor'
+import type { CaretState, KeyInput } from '../src/editor-host-input'
 
 async function withInkKitEditor<T>(
   markdown: string,

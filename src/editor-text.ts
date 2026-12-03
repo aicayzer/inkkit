@@ -1,6 +1,6 @@
 import type { EditorView } from '@milkdown/kit/prose/view'
 import { NodeSelection, TextSelection } from '@milkdown/kit/prose/state'
-import type { EditingMode } from './editor'
+import type { EditingMode } from './editor-host-input'
 import {
   InkKitError,
   type DocumentVersion,

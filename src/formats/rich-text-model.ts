@@ -23,12 +23,13 @@ export function tableFits(rows: number, columns: number): boolean {
   return columns <= maximumTableColumns && rows * columns <= maximumTableCells
 }
 
-const forbidden = /[\u0000\n\r\u000b\u000c\u0085\u2028\u2029\ufffc]/
+export const forbiddenCharacter =
+  /[\u0000\n\r\u000b\u000c\u0085\u2028\u2029\ufffc]/
 const loneSurrogate =
   /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/
 
 export function textProblem(text: string): string | undefined {
-  const bad = forbidden.exec(text)
+  const bad = forbiddenCharacter.exec(text)
   if (bad) return `text cannot hold ${scalarName(bad[0])}`
   if (loneSurrogate.test(text)) return 'text cannot hold a lone surrogate'
   return undefined

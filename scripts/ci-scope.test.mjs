@@ -75,6 +75,13 @@ test('a Swift-only change runs only the swift job', () => {
     { ...none, swift: true },
   )
 })
+test('the RTF limits file runs the editor unit tests and the swift job, without the browser or site lanes', () => {
+  assert.deepEqual(scope(['apple/Sources/InkKitRTF/Validation.swift']), {
+    ...none,
+    editor: true,
+    swift: true,
+  })
+})
 test('editor, prose and website changes skip the swift job', () => {
   for (const path of [
     'src/core.ts',

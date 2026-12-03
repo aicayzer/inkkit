@@ -3,7 +3,7 @@ import type { Ctx } from '@milkdown/kit/ctx'
 import { TextSelection } from '@milkdown/kit/prose/state'
 import { imagesRefused } from './paste'
 import { modeSelectionMap } from './mode-selection'
-import type { EditingMode } from './editor'
+import type { EditingMode } from './editor-host-input'
 import type { ClipboardInput } from './types'
 import {
   changedSource,

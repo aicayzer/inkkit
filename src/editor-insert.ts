@@ -7,7 +7,7 @@ import {
   type Schema,
 } from '@milkdown/kit/prose/model'
 import { TextSelection } from '@milkdown/kit/prose/state'
-import type { ImageInsertion } from './editor'
+import type { ImageInsertion } from './editor-host-input'
 import type { ClientPoint } from './types'
 import { literalTextNodes } from './literal-text'
 import { hiddenCommentExit, insertAfterHiddenComment } from './hidden-comments'

@@ -7,6 +7,39 @@ import {
   type DiagnosticState,
   type DiagnosticPresentation,
 } from './diagnostics'
+import {
+  type EditingMode,
+  editingModes,
+  type CaretState,
+  type FormatCommand,
+  type FormatOptions,
+  formatOptions,
+  type KeyInput,
+  keyInput,
+  type ImageInsertion,
+  imageInsertions,
+  clientPoint,
+  type Keymap,
+  formatShortcuts,
+  keymapBindings,
+  footnoteTargets,
+  footnoteLabel,
+  type TextInputPreferences,
+  textInputPreferences,
+  type DisplayPreferences,
+  displayPreferences,
+  type EditorOptions,
+  editorOptions,
+  type CommandState,
+  type EditorEvents,
+  hostEvents,
+  documentInput,
+  textRange,
+  headingEntry,
+  clipboardScopes,
+  clipboardInput,
+} from './editor-host-input'
+import { EditorCalls, type CallTarget } from './editor-calls'
 import { EditorActivation } from './editor-activation'
 import {
   createEditorSuggestions,
@@ -56,7 +89,6 @@ import {
 } from './editor-commands'
 import {
   createEditorKeymap,
-  tableShortcut,
   createKeymapPlugin,
   createIndentPlugin,
   routeNativeKey,
@@ -71,7 +103,6 @@ import { drawnCaretBar } from './drawn-caret'
 import { caretState } from './editor-selection'
 import type { SlashMenuOptions, SlashCommandName, SlashCommand } from './types'
 import type { Suggestions, SuggestionSession } from './suggestions'
-import { slashMenuOptions } from './slash-menu'
 import { type Editor, editorViewCtx, remarkCtx } from '@milkdown/kit/core'
 import { closeHistory } from '@milkdown/kit/prose/history'
 import {
@@ -87,21 +118,15 @@ import {
 } from '@milkdown/kit/prose/state'
 import { literalRereadKey } from './literal-edits'
 import { defaultLabels } from './labels'
-import { extraLinkSchemes, isSafeLinkTarget } from './link-safety'
+import { isSafeLinkTarget } from './link-safety'
 import { linkTargetAt } from './link-target'
 import {
   defaultFormats,
-  documentFormats,
   formatHandlers,
   type FormatSource,
   type SavedText,
 } from './formats'
-import {
-  linkProblem,
-  readRichTextDocument,
-  richTextFromText,
-  richTextText,
-} from './formats/rich-text-model'
+import { linkProblem, richTextFromText } from './formats/rich-text-model'
 import {
   markdownToRichText,
   richContentMarkdown,
@@ -121,21 +146,15 @@ import {
 import {
   InkKitError,
   type ClientPoint,
-  type LinkMenuTarget,
   type DocumentFormat,
   type DocumentInput,
   type DocumentSnapshot,
   type ConvertedDocument,
   type TextDocumentFormat,
   type DocumentContext,
-  type ImageAdapter,
-  type FileAdapter,
-  type WikiLinkAdapter,
-  type CapturedImage,
   type ClipboardInput,
   type ClipboardOutput,
   type ClipboardScope,
-  type DocumentVersion,
   type PrintableDocument,
   type TextRange,
   type ReadableTextSnapshot,
@@ -145,7 +164,6 @@ import {
   type ViewportInsets,
   type ViewportOptions,
   type ViewportSnapshot,
-  type EditorLabels,
   type Heading,
   type TableCommand,
   type TableOptions,
@@ -160,7 +178,6 @@ import type { DisplayState } from './display'
 import {
   clearHeadingFolds,
   holdFoldOpening,
-  openHeadingFolds,
   refuseFoldedEdit,
 } from './heading-fold'
 import { assertHiddenCommentsKept } from './hidden-comments'
@@ -172,7 +189,6 @@ import {
   expectArray,
   expectBoolean,
   expectGeneration,
-  expectInteger,
   expectNumber,
   expectOneOf,
   expectRecord,
@@ -194,588 +210,6 @@ import {
 } from './outline'
 import { diagramsAvailable, DiagramStore } from './mermaid'
 
-/** An inline format that `CaretState` can report. */
-export type Mark =
-  | 'bold'
-  | 'italic'
-  | 'strikethrough'
-  | 'highlight'
-  | 'underline'
-  | 'superscript'
-  | 'subscript'
-  | 'code'
-  | 'link'
-
-/** The kind of block that holds the start of the selection. Any other block reports `paragraph`. */
-export type Block =
-  | { type: 'paragraph' }
-  | { type: 'heading'; level: number } // `level` is 1 to 6
-  | { type: 'codeBlock' }
-  | { type: 'bulletList' }
-  | { type: 'orderedList' }
-  | { type: 'taskList' }
-
-/** A TXT document is always `source`, an RTF document always `formatted`. */
-export type EditingMode = 'source' | 'formatted'
-const editingModes: readonly EditingMode[] = ['source', 'formatted']
-
-/** The formatting at the selection, for host toolbars. */
-export interface CaretState {
-  /** At a caret, the marks the next typed text takes. For a range, every mark found in it. */
-  marks: Mark[]
-  block: Block
-  /** One quote holds the whole selection; the block is what sits inside it. */
-  quoted: boolean
-  /** The address of the link at the caret or first in the range, as the document holds it. Present exactly when `marks` includes `'link'`. */
-  href?: string
-  /** In an RTF document, the alignment of the paragraph that holds the start of the selection. */
-  align?: 'left' | 'center' | 'right' | 'justify'
-}
-
-const formatCommands = [
-  'heading1',
-  'heading2',
-  'heading3',
-  'heading4',
-  'heading5',
-  'heading6',
-  'paragraph',
-  'bold',
-  'italic',
-  'strikethrough',
-  'highlight',
-  'underline',
-  'superscript',
-  'subscript',
-  'code',
-  'codeBlock',
-  'quote',
-  'bulletList',
-  'orderedList',
-  'taskList',
-  'toggleTask',
-  'alignLeft',
-  'alignCenter',
-  'alignRight',
-  'alignJustify',
-  'link',
-] as const
-
-/** A command for `format`. */
-export type FormatCommand = (typeof formatCommands)[number]
-
-/** `destination` goes only with `link`, and `language` only with `codeBlock`. */
-export interface FormatOptions {
-  destination?: string
-  language?: string
-}
-
-function formatOptions(
-  command: unknown,
-  options: unknown,
-): FormatOptions | undefined {
-  expectOneOf(command, formatCommands, 'command')
-  const allowed =
-    command === 'link'
-      ? ['destination']
-      : command === 'codeBlock'
-        ? ['language']
-        : []
-  const record = optionalRecord(options, 'options', allowed)
-  if (!record) return undefined
-  return {
-    destination: optionalString(record.destination, 'options.destination'),
-    language: optionalString(record.language, 'options.language'),
-  }
-}
-
-/** A key press for `keyDown`. An omitted modifier is not held. */
-export interface KeyInput {
-  key: string
-  code?: string
-  metaKey?: boolean
-  ctrlKey?: boolean
-  altKey?: boolean
-  shiftKey?: boolean
-}
-
-const keyModifiers = ['metaKey', 'ctrlKey', 'altKey', 'shiftKey'] as const
-
-function keyInput(value: unknown): Required<KeyInput> {
-  const record = expectRecord(value, 'input', ['key', 'code', ...keyModifiers])
-  const input = {
-    key: expectString(record.key, 'input.key'),
-    code: optionalString(record.code, 'input.code') ?? '',
-  } as Required<KeyInput>
-  for (const name of keyModifiers)
-    input[name] = optionalBoolean(record[name], `input.${name}`) ?? false
-  return input
-}
-
-/** An image to insert by the reference its adapter already stored it under. */
-export interface ImageInsertion {
-  reference: string
-  alt: string
-  title?: string
-}
-
-function imageInsertions(value: unknown): ImageInsertion[] {
-  return expectArray(value, 'images').map((image, index) => {
-    const name = `images[${index}]`
-    const record = expectRecord(image, name, ['reference', 'alt', 'title'])
-    return {
-      reference: expectString(record.reference, `${name}.reference`),
-      alt: expectString(record.alt, `${name}.alt`),
-      title: optionalString(record.title, `${name}.title`),
-    }
-  })
-}
-
-function clientPoint(value: unknown, name: string): ClientPoint {
-  const point = expectRecord(value, name, ['clientX', 'clientY'])
-  return {
-    clientX: expectNumber(point.clientX, `${name}.clientX`),
-    clientY: expectNumber(point.clientY, `${name}.clientY`),
-  }
-}
-
-/** A name in `Keymap`. */
-export type ShortcutName =
-  | Exclude<FormatCommand, 'link'>
-  | 'undo'
-  | 'redo'
-  | 'moveBlockUp'
-  | 'moveBlockDown'
-  | 'indent'
-  | 'outdent'
-  | 'openLink'
-  | `table${Capitalize<TableCommand>}`
-
-/** Host bindings in ProseMirror key notation, by shortcut name. */
-export type Keymap = Partial<Record<ShortcutName, readonly string[]>>
-
-const formatShortcuts = formatCommands.filter(
-  (command): command is Exclude<FormatCommand, 'link'> => command !== 'link',
-)
-
-export const shortcutNames: readonly ShortcutName[] = [
-  ...formatShortcuts,
-  'undo',
-  'redo',
-  'moveBlockUp',
-  'moveBlockDown',
-  'indent',
-  'outdent',
-  'openLink',
-  ...tableCommands.map(tableShortcut),
-]
-
-function keymapBindings(value: unknown, name: string): Keymap {
-  const record = expectRecord(value, name, shortcutNames)
-  const keymap: Record<string, readonly string[]> = {}
-  for (const [shortcut, keys] of Object.entries(record)) {
-    if (isOmitted(keys)) continue
-    keymap[shortcut] = expectArray(keys, `${name}.${shortcut}`).map(
-      (key, index) => expectString(key, `${name}.${shortcut}[${index}]`),
-    )
-  }
-  return keymap
-}
-
-const footnoteTargets = ['definition', 'reference'] as const
-
-function footnoteLabel(label: string): boolean {
-  return !!label && !/[\s\[\]\\]/.test(label) && label.length <= 999
-}
-
-/** Hints for the browser's input features. A field left out takes its default. */
-export interface TextInputPreferences {
-  spellcheck?: boolean
-  autocorrect?: boolean
-  autocapitalize?: 'off' | 'none' | 'on' | 'sentences' | 'words' | 'characters'
-  /** Typing a quote or `--` gives a curly quote or a dash, in formatted mode. Off unless true. */
-  smartPunctuation?: boolean
-  /** Typing `(`, `[`, `{`, `"` or `'` also inserts its closer. Off unless true. */
-  pairBrackets?: boolean
-  /** Return in a list item starts the next item. Defaults to true. */
-  continueLists?: boolean
-  /** What Tab inserts in source and TXT modes. Defaults to `'tab'`. */
-  indent?: 'tab' | 'spaces'
-  /** The width of one indent made of spaces: an integer from 1 to 8. Defaults to 4. */
-  indentWidth?: number
-  /** How a paste reads the clipboard; `'plainText'` inserts its plain text literally. Defaults to `'formatted'`. */
-  paste?: PasteRoute
-}
-
-/** How a paste reads the clipboard: as formatting, or as literal plain text. */
-export type PasteRoute = 'formatted' | 'plainText'
-
-const pasteRoutes = ['formatted', 'plainText'] as const
-
-const indentValues = ['tab', 'spaces'] as const
-
-const autocapitalizeValues = [
-  'off',
-  'none',
-  'on',
-  'sentences',
-  'words',
-  'characters',
-] as const
-
-function textInputPreferences(
-  value: unknown,
-  name: string,
-): TextInputPreferences {
-  const record = expectRecord(value, name, [
-    'spellcheck',
-    'autocorrect',
-    'autocapitalize',
-    'smartPunctuation',
-    'pairBrackets',
-    'continueLists',
-    'indent',
-    'indentWidth',
-    'paste',
-  ])
-  return {
-    spellcheck: optionalBoolean(record.spellcheck, `${name}.spellcheck`),
-    autocorrect: optionalBoolean(record.autocorrect, `${name}.autocorrect`),
-    smartPunctuation: optionalBoolean(
-      record.smartPunctuation,
-      `${name}.smartPunctuation`,
-    ),
-    pairBrackets: optionalBoolean(record.pairBrackets, `${name}.pairBrackets`),
-    continueLists: optionalBoolean(
-      record.continueLists,
-      `${name}.continueLists`,
-    ),
-    indent: isOmitted(record.indent)
-      ? undefined
-      : expectOneOf(record.indent, indentValues, `${name}.indent`),
-    indentWidth: isOmitted(record.indentWidth)
-      ? undefined
-      : expectInteger(record.indentWidth, `${name}.indentWidth`, {
-          min: 1,
-          max: 8,
-        }),
-    autocapitalize: isOmitted(record.autocapitalize)
-      ? undefined
-      : expectOneOf(
-          record.autocapitalize,
-          autocapitalizeValues,
-          `${name}.autocapitalize`,
-        ),
-    paste: isOmitted(record.paste)
-      ? undefined
-      : expectOneOf(record.paste, pasteRoutes, `${name}.paste`),
-  }
-}
-
-/** Presentation settings that never touch the document, its revision, history or output. A field left out takes its default. */
-export interface DisplayPreferences {
-  /** In formatted mode, a control beside each top-level heading hides what follows it. Off unless true. */
-  foldHeadings?: boolean
-  /** In formatted mode, each code block numbers its lines. Off unless true. */
-  codeLineNumbers?: boolean
-  /** In formatted mode, how YAML front matter shows: `'source'` (the default) or `'properties'`, a list of its properties.
-   *  YAML that is not a readable mapping, or holds more than 5,000 values, stays as source, as does front matter
-   *  while the reader loads. A reader that fails to load reports one `internal` `InkKitError`, with the failure as its `cause`, to `events.error`. */
-  frontMatter?: 'source' | 'properties'
-}
-
-function displayPreferences(value: unknown, name: string): DisplayPreferences {
-  const record = expectRecord(value, name, [
-    'foldHeadings',
-    'codeLineNumbers',
-    'frontMatter',
-  ])
-  return {
-    foldHeadings: optionalBoolean(record.foldHeadings, `${name}.foldHeadings`),
-    codeLineNumbers: optionalBoolean(
-      record.codeLineNumbers,
-      `${name}.codeLineNumbers`,
-    ),
-    frontMatter: isOmitted(record.frontMatter)
-      ? undefined
-      : expectOneOf(
-          record.frontMatter,
-          ['source', 'properties'],
-          `${name}.frontMatter`,
-        ),
-  }
-}
-
-/** Mount options. Adapters, `formats`, `labels`, `linkSchemes` and `rendering` are fixed at mount. */
-export interface EditorOptions<F extends DocumentFormat = TextDocumentFormat> {
-  /** The formats the host offers, listed by `formats`. Defaults to `['md', 'txt']`. Fixed at mount. */
-  formats?: readonly F[]
-  /** Shows, imports and exports images. Without it and `files`, image Markdown stays literal. */
-  images?: ImageAdapter
-  /** Opt-in block suggestions on an empty line. `setSlashMenuEnabled` turns it on or off later. */
-  slashMenu?: SlashMenuOptions
-  /** Resolves path images and `![[name]]` embeds into images, audio, video, PDFs and file cards. */
-  files?: FileAdapter
-  /** Resolves and opens `[[wiki links]]`. Without it they stay literal. */
-  wikiLinks?: WikiLinkAdapter
-  /** Defaults to true. See `setEditable`. */
-  editable?: boolean
-  /** See `setTextInputPreferences`. */
-  textInput?: TextInputPreferences
-  /** See `setDisplayPreferences`. */
-  display?: DisplayPreferences
-  /** Replaces built-in text and accessible names. */
-  labels?: Partial<EditorLabels>
-  /** See `setKeymap`. */
-  keymap?: Keymap
-  /** Schemes beyond `http`, `https`, `mailto` and `tel` that links may use, such as `things`.
-   *  Fixed at mount. */
-  linkSchemes?: readonly string[]
-  /** What the editor draws besides text. Fixed at mount. */
-  rendering?: {
-    /** Defaults to true. */
-    codeHighlighting?: boolean
-    /** Defaults to true. */
-    diagramPreview?: boolean
-    /** Draws the caret at text height in formatted mode, where a fine pointer is the primary
-     *  input. Defaults to true. */
-    drawnSelection?: boolean
-  }
-}
-
-const adapterNames = ['images', 'files', 'wikiLinks'] as const
-
-function offeredFormats(
-  value: unknown,
-  name: string,
-): readonly DocumentFormat[] {
-  const formats = expectArray(value, name).map((format, index) =>
-    expectOneOf(format, documentFormats, `${name}[${index}]`),
-  )
-  if (!formats.length)
-    throw invalidArgument(`${name} must list at least one format`)
-  if (new Set(formats).size !== formats.length)
-    throw invalidArgument(`${name} must not list a format twice`)
-  return formats
-}
-
-function editorOptions(value: unknown): EditorOptions {
-  const options =
-    optionalRecord(value, 'options', [
-      ...adapterNames,
-      'editable',
-      'textInput',
-      'display',
-      'labels',
-      'keymap',
-      'linkSchemes',
-      'rendering',
-      'slashMenu',
-      'formats',
-    ]) ?? {}
-  for (const name of adapterNames)
-    optionalRecord(options[name], `options.${name}`)
-  const wiki = options.wikiLinks as WikiLinkAdapter | undefined
-  if (wiki?.suggest != null && typeof wiki.suggest !== 'function')
-    throw invalidArgument('wikiLinks.suggest must be a function')
-  const files = options.files as FileAdapter | undefined
-  if (
-    files?.placeholderAction != null &&
-    typeof files.placeholderAction !== 'function'
-  )
-    throw invalidArgument('files.placeholderAction must be a function')
-  if (files?.imageDrops != null)
-    expectOneOf(files.imageDrops, ['host', 'refuse'], 'files.imageDrops')
-  optionalBoolean(options.editable, 'options.editable')
-  if (!isOmitted(options.textInput))
-    textInputPreferences(options.textInput, 'options.textInput')
-  if (!isOmitted(options.display))
-    displayPreferences(options.display, 'options.display')
-  if (!isOmitted(options.keymap))
-    keymapBindings(options.keymap, 'options.keymap')
-  const linkSchemes = isOmitted(options.linkSchemes)
-    ? undefined
-    : extraLinkSchemes(options.linkSchemes, 'options.linkSchemes')
-  const rendering = optionalRecord(options.rendering, 'options.rendering', [
-    'codeHighlighting',
-    'diagramPreview',
-    'drawnSelection',
-  ])
-  optionalBoolean(
-    rendering?.codeHighlighting,
-    'options.rendering.codeHighlighting',
-  )
-  optionalBoolean(rendering?.diagramPreview, 'options.rendering.diagramPreview')
-  optionalBoolean(rendering?.drawnSelection, 'options.rendering.drawnSelection')
-  const labels = optionalRecord(
-    options.labels,
-    'options.labels',
-    Object.keys(defaultLabels),
-  )
-  return {
-    ...options,
-    formats: isOmitted(options.formats)
-      ? undefined
-      : offeredFormats(options.formats, 'options.formats'),
-    slashMenu: slashMenuOptions(options.slashMenu),
-    linkSchemes,
-    labels:
-      labels &&
-      Object.fromEntries(
-        Object.entries(labels)
-          .filter(([, label]) => !isOmitted(label))
-          .map(([key, label]) => [
-            key,
-            expectString(label, `options.labels.${key}`),
-          ]),
-      ),
-  } as EditorOptions
-}
-
-/** What the editor can do now. Availability is the state at the time of the call, not a promise. */
-export interface CommandState extends DocumentVersion {
-  format: DocumentFormat
-  mode: EditingMode
-  editable: boolean
-  /** Text composition (IME) is in progress. */
-  composing: boolean
-  /** An image import is running. */
-  pending: boolean
-  caret: CaretState
-  /** Present when the selection is in a table. `rows` includes the header row. */
-  table?: { row: number; column: number; rows: number; columns: number }
-  commands: {
-    undo: boolean
-    redo: boolean
-    insertText: boolean
-    paste: boolean
-    replace: boolean
-    replaceSource: boolean
-    insertImages: boolean
-    appendImages: boolean
-    insertPaths: boolean
-    insertFootnote: boolean
-    editReferenceDefinition: boolean
-    format: Record<FormatCommand, boolean>
-    /** Whether `table(command)` applies at the selection now, for every command. */
-    table: Record<TableCommand, boolean>
-    moveBlockUp: boolean
-    moveBlockDown: boolean
-  }
-}
-
-/** The host's handlers, passed to `mount`. Only `changed` is required. `F` is the formats offered. */
-export interface EditorEvents<F extends DocumentFormat = TextDocumentFormat> {
-  /** The document changed. Not sent for a load, a reload or a refused edit. `snapshot` is unchecked: it may hold
-   *  uncommitted composition text and does not wait for a pending import. To save, call `snapshot()`, which refuses while either is under way. */
-  changed(snapshot: DocumentSnapshot<F>): void
-  /** Availability or the caret changed, and once after each load. */
-  commandStateChanged?(state: CommandState): void
-  /** A primary click with Mod on a link. Without it, links don't open. In an editor that can't be
-   *  edited, a plain click opens it too. */
-  openLink?(href: string): void
-  /** The person asked for the context menu on a link. InkKit selects the link, then calls this with the link and
-   *  the pointer position. Without it, the web view's own menu shows. */
-  linkMenu?(link: LinkMenuTarget, point: ClientPoint): void
-  /** The Copy button on a code block was clicked. Without this handler, no button is drawn. */
-  copy?(text: string): void
-  /** A failure that no call is waiting for, such as one in an edit the person made, or a step of
-   *  `destroy` that failed. */
-  error?(error: InkKitError): void
-  /** The person copied or cut a selection that holds an image or a diagram. Resolve after the
-   *  native clipboard write succeeds; a cut removes the selection only then. */
-  clipboard?(content: ClipboardOutput): void | Promise<void>
-}
-
-const requiredEvents = ['changed'] as const
-const optionalEvents = [
-  'commandStateChanged',
-  'openLink',
-  'linkMenu',
-  'copy',
-  'error',
-  'clipboard',
-] as const
-
-export const editorEvents = [
-  ...requiredEvents,
-  ...optionalEvents,
-] as const satisfies readonly (keyof EditorEvents)[]
-const everyEvent: [
-  Exclude<keyof EditorEvents, (typeof editorEvents)[number]>,
-] extends [never]
-  ? true
-  : never = true
-void everyEvent
-
-/** Wraps handlers so a throw goes to `reportError` and never stops InkKit; `clipboard` stays unwrapped because its failure is `clipboard-unavailable`. */
-function hostEvents(value: unknown): EditorEvents {
-  const events = expectRecord(value, 'events', editorEvents)
-  for (const name of editorEvents) {
-    const optional = (optionalEvents as readonly string[]).includes(name)
-    if (
-      typeof events[name] !== 'function' &&
-      !(optional && isOmitted(events[name]))
-    )
-      throw invalidArgument(`events.${name} must be a function`)
-  }
-  return new Proxy(events, {
-    get(target, name) {
-      const handler: unknown = Reflect.get(target, name)
-      if (name === 'clipboard' || typeof handler !== 'function') return handler
-      return (...args: unknown[]) => {
-        try {
-          return handler.apply(target, args)
-        } catch (error) {
-          if (typeof globalThis.reportError === 'function')
-            globalThis.reportError(error)
-          else
-            setTimeout(() => {
-              throw error
-            })
-        }
-      }
-    },
-  }) as unknown as EditorEvents
-}
-
-interface LoadInput {
-  documentId: string
-  generation: number
-  format: DocumentFormat
-  text: string
-}
-
-function documentInput(
-  value: unknown,
-  offered: readonly DocumentFormat[],
-): LoadInput {
-  const input = expectRecord(value, 'input')
-  const documentId = expectString(input.documentId, 'input.documentId')
-  const generation = expectGeneration(input.generation, 'input.generation')
-  const format = expectOneOf(input.format, offered, 'input.format')
-  if (format === 'rtf') {
-    if (!isOmitted(input.text))
-      throw invalidArgument('input.text must be left out for an RTF document')
-    return {
-      documentId,
-      generation,
-      format,
-      text: richTextText(
-        readRichTextDocument(input.document, 'input.document'),
-      ),
-    }
-  }
-  if (!isOmitted(input.document))
-    throw invalidArgument(`input.document must be left out for ${format}`)
-  return {
-    documentId,
-    generation,
-    format,
-    text: expectString(input.text, 'input.text'),
-  }
-}
-
 function publicSnapshot(saved: SavedText): DocumentSnapshot<DocumentFormat> {
   const { documentId, generation, revision, format, text, dirty } = saved
   return format === 'rtf'
@@ -788,64 +222,6 @@ function publicSnapshot(saved: SavedText): DocumentSnapshot<DocumentFormat> {
         dirty,
       }
     : { documentId, generation, revision, format, text, dirty }
-}
-
-function textRange(value: unknown, name: string): void {
-  const range = expectRecord(value, name)
-  expectString(range.snapshotId, `${name}.snapshotId`)
-  for (const end of ['from', 'to'])
-    if (typeof range[end] !== 'number')
-      throw invalidArgument(`${name}.${end} must be a number`)
-}
-
-function headingEntry(value: unknown): void {
-  const heading = expectRecord(value, 'heading')
-  expectString(heading.id, 'heading.id')
-  expectInteger(heading.level, 'heading.level', { min: 1, max: 6 })
-  expectString(heading.text, 'heading.text')
-  expectString(heading.documentId, 'heading.documentId')
-  expectGeneration(heading.generation, 'heading.generation')
-  expectInteger(heading.revision, 'heading.revision', { min: 0 })
-}
-
-const clipboardScopes: readonly ClipboardScope[] = ['document', 'selection']
-
-function clipboardInput(value: unknown): ClipboardInput {
-  const input = expectRecord(value, 'input', [
-    'text',
-    'markdown',
-    'html',
-    'images',
-  ])
-  return {
-    text: expectString(input.text, 'input.text'),
-    markdown: optionalString(input.markdown, 'input.markdown'),
-    html: optionalString(input.html, 'input.html'),
-    images: isOmitted(input.images)
-      ? undefined
-      : expectArray(input.images, 'input.images').map((image, index) =>
-          capturedImage(image, `input.images[${index}]`),
-        ),
-  }
-}
-
-function capturedImage(value: unknown, name: string): CapturedImage {
-  const image = expectRecord(value, name)
-  if (!(image.bytes instanceof Uint8Array))
-    throw invalidArgument(`${name}.bytes must be a Uint8Array`)
-  return {
-    bytes: image.bytes,
-    mimeType: expectString(image.mimeType, `${name}.mimeType`),
-    filename: optionalString(image.filename, `${name}.filename`),
-    source: optionalString(image.source, `${name}.source`),
-  }
-}
-
-interface FacadeCall {
-  host?: string
-  refusal?: InkKitError
-  opened?: number[]
-  events: { name: string | symbol; send: () => void }[]
 }
 
 const stateEvents: readonly (string | symbol)[] = [
@@ -966,7 +342,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       this.refusesHiddenText(this.editor.ctx.get(editorViewCtx), tr),
     write: (content) => this.events.clipboard!(content),
     linkSchemes: () => this.linkSchemes,
-    report: (error) => this.report(error),
+    report: (error) => this.calls.report(error),
   })
   private lastMarkdown = ''
   private readonly session = new DocumentSession()
@@ -982,7 +358,6 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
   private reloading = false
   private readonly findSessions = new Set<EditorFindSession>()
   private loading = false
-  private call?: FacadeCall
   private pairEpoch = 0
   private namingTargets = 0
   private writable = true
@@ -1020,7 +395,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     try {
       markdown = this.document.currentText(view.state.doc)
     } catch (error) {
-      this.report(coded(error, 'preservation'))
+      this.calls.report(coded(error, 'preservation'))
       return
     }
     if (this.literalSurface)
@@ -1039,12 +414,109 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
   private readingKeys: (view: EditorView, event: KeyboardEvent) => boolean =
     () => false
 
+  private readonly calls: EditorCalls = new EditorCalls(this.callTarget())
+
+  private callTarget(): CallTarget {
+    const editor = this
+    return {
+      get destroyed() {
+        return editor.destroyed
+      },
+      get diagnostics() {
+        return editor.diagnostics
+      },
+      get session() {
+        return editor.session
+      },
+      get source() {
+        return editor.source
+      },
+      get search() {
+        return editor.search
+      },
+      get text() {
+        return editor.text
+      },
+      get history() {
+        return editor.history
+      },
+      get root() {
+        return editor.root
+      },
+      get literalSurface() {
+        return editor.literalSurface
+      },
+      get mode() {
+        return editor.mode
+      },
+      set mode(value) {
+        editor.mode = value
+      },
+      get writable() {
+        return editor.writable
+      },
+      set writable(value) {
+        editor.writable = value
+      },
+      get slashMenu() {
+        return editor.slashMenu
+      },
+      set slashMenu(value) {
+        editor.slashMenu = value
+      },
+      get pairEpoch() {
+        return editor.pairEpoch
+      },
+      set pairEpoch(value) {
+        editor.pairEpoch = value
+      },
+      get inputPreferences() {
+        return editor.inputPreferences
+      },
+      set inputPreferences(value) {
+        editor.inputPreferences = value
+      },
+      get displayState() {
+        return editor.displayState
+      },
+      set displayState(value) {
+        editor.displayState = value
+      },
+      get lastMarkdown() {
+        return editor.lastMarkdown
+      },
+      set lastMarkdown(value) {
+        editor.lastMarkdown = value
+      },
+      get loading() {
+        return editor.loading
+      },
+      set loading(value) {
+        editor.loading = value
+      },
+      view: () => editor.editor.ctx.get(editorViewCtx),
+      redraw: () => editor.restoreSurface(),
+      toHost: (error) => editor.events.error?.(error),
+    }
+  }
+
+  private restoreSurface(): { error: unknown } | undefined {
+    const suppressed = this.reportingSuppressed
+    this.reportingSuppressed = true
+    try {
+      this.updateSurface()
+      return undefined
+    } catch (error) {
+      return { error }
+    } finally {
+      this.reportingSuppressed = suppressed
+    }
+  }
+
   private readonly events: EditorEvents<F>
   private readonly linkSchemes: ReadonlySet<string>
   private readonly offered: readonly DocumentFormat[]
   private readonly formatList: readonly OfferedFormat[]
-
-  private readonly sentEvents = new Map<string | symbol, number>()
 
   private constructor(
     events: EditorEvents<F>,
@@ -1056,12 +528,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
         if (!stateEvents.includes(name) || typeof handler !== 'function')
           return handler
         return (...args: unknown[]) => {
-          const send = () => {
-            this.sentEvents.set(name, (this.sentEvents.get(name) ?? 0) + 1)
-            handler.apply(target, args)
-          }
-          if (this.call) this.call.events.push({ name, send })
-          else send()
+          this.calls.queue(name, () => handler.apply(target, args))
         }
       },
     })
@@ -1182,151 +649,6 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       throw new InkKitError('read-only', 'The editor is read-only')
   }
 
-  /** Runs one facade call. A refusal or coded failure undoes every step and drops its events; `internal` keeps both. A nested call runs as part of the outer one. */
-  private facadeCall<T>(operation: () => T, host?: string): T {
-    if (this.call) return operation()
-    const call: FacadeCall = { events: [], host }
-    const before = this.destroyed ? undefined : this.restorePoint()
-    this.call = call
-    let result: T
-    try {
-      result = operation()
-    } catch (error) {
-      const failure = call.refusal ?? coded(error)
-      this.call = undefined
-      this.finish(call, before, failure)
-      throw failure
-    }
-    this.call = undefined
-    this.finish(call, before, call.refusal)
-    if (result instanceof Promise) {
-      const settled = result.catch((error: unknown) => {
-        throw coded(error)
-      })
-      if (!call.refusal) return settled as T
-      settled.catch(() => {})
-      return Promise.reject(call.refusal) as T
-    }
-    if (call.refusal) throw call.refusal
-    return result
-  }
-
-  /** Each event reports the whole of its state, so once a handler's call has sent a newer event of a kind, the remaining ones of that kind are dropped. */
-  private deliver(events: FacadeCall['events']): void {
-    const before = new Map(this.sentEvents)
-    const own = new Map<string | symbol, number>()
-    for (const { name, send } of events) {
-      const count = own.get(name) ?? 0
-      if ((this.sentEvents.get(name) ?? 0) !== (before.get(name) ?? 0) + count)
-        continue
-      own.set(name, count + 1)
-      send()
-    }
-  }
-
-  private restorePoint() {
-    return {
-      state: this.editor.ctx.get(editorViewCtx).state,
-      revision: this.session.mark(),
-      mode: this.mode,
-      focus: this.root.ownerDocument.activeElement,
-      writable: this.writable,
-      slashMenu: this.slashMenu,
-      pairEpoch: this.pairEpoch,
-      source: this.source.capture(),
-      inputPreferences: this.inputPreferences,
-      displayState: this.displayState,
-      lastMarkdown: this.lastMarkdown,
-      search: this.search.capture(),
-      text: this.text.capture(),
-      history: this.history.capture(),
-    }
-  }
-
-  private finish(
-    call: FacadeCall,
-    before: ReturnType<InkKitEditor['restorePoint']> | undefined,
-    failure: InkKitError | undefined,
-  ): void {
-    if (!failure || failure.code === 'internal' || !before) {
-      this.deliver(call.events)
-      return
-    }
-    const view = this.editor.ctx.get(editorViewCtx)
-    if (view.state !== before.state) {
-      // Keeps the change plugin from counting the restored document as another edit.
-      const loading = this.loading
-      this.loading = true
-      try {
-        view.updateState(before.state)
-      } finally {
-        this.loading = loading
-      }
-    }
-    // A fold that the refused edit opened stays open, so the person sees what it would have changed.
-    if (call.opened?.length) openHeadingFolds(view, call.opened)
-    this.session.restore(before.revision)
-    const surfaceChanged =
-      this.mode !== before.mode ||
-      this.writable !== before.writable ||
-      this.inputPreferences !== before.inputPreferences
-    this.mode = before.mode
-    this.writable = before.writable
-    this.slashMenu = before.slashMenu
-    this.pairEpoch = before.pairEpoch
-    this.inputPreferences = before.inputPreferences
-    this.displayState = before.displayState
-    const drawn = surfaceChanged ? this.restoreSurface() : undefined
-    // Replaced after the surface is drawn, so the textarea's next input cannot adopt the refused text.
-    this.source.restore(before.source, this.literalSurface)
-    this.lastMarkdown = before.lastMarkdown
-    this.search.restore(before.search)
-    this.text.restore(before.text)
-    this.history.restore(before.history)
-    if (surfaceChanged) this.restoreFocus(before.focus)
-    // The host hears last, from a whole editor, so its handler sees the restored state and cannot stop the restore.
-    if (drawn)
-      this.report(
-        new InkKitError(
-          'internal',
-          'The failed call could not be undone on screen',
-          { cause: drawn.error },
-        ),
-      )
-  }
-
-  private restoreSurface(): { error: unknown } | undefined {
-    const suppressed = this.reportingSuppressed
-    this.reportingSuppressed = true
-    try {
-      this.updateSurface()
-      return undefined
-    } catch (error) {
-      return { error }
-    } finally {
-      this.reportingSuppressed = suppressed
-    }
-  }
-
-  /** Focus the call moved goes back to `before` if still in the page; focus it did not move stays. */
-  private restoreFocus(before: Element | null): void {
-    const doc = this.root.ownerDocument
-    const current = doc.activeElement
-    if (!current || current === before || !this.root.contains(current)) return
-    const view = this.editor.ctx.get(editorViewCtx)
-    const [shown, hidden] = this.literalSurface
-      ? [this.source.element, view.dom.parentElement]
-      : [view.dom, this.source.element]
-    const usable =
-      before &&
-      before !== doc.body &&
-      before.isConnected &&
-      !hidden?.contains(before)
-    if (usable) (before as HTMLElement).focus({ preventScroll: true })
-    else if (hidden?.contains(current)) shown.focus({ preventScroll: true })
-    else if (!before || before === doc.body) (current as HTMLElement).blur()
-  }
-
   /** Runs without operation events: diagnostics record only what the host or person did. */
   private unrecorded<T>(run: () => T): T {
     this.unrecordedDepth++
@@ -1337,52 +659,12 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     }
   }
 
-  private refuse(error: InkKitError): void {
-    this.diagnostics.capture({
-      kind: 'error',
-      code: error.code,
-      ...(error.code === 'preservation'
-        ? { reason: diagnosticReason(error) }
-        : {}),
-    })
-    if (this.call) this.call.refusal ??= error
-    else if (!this.destroyed) this.events.error?.(error)
-  }
-
-  /** A destroyed editor reports nothing. */
-  private report(error: unknown): void {
-    if (this.destroyed) return
-    this.deliverError(coded(error))
-  }
-
-  private deliverError(failure: InkKitError): void {
-    this.diagnostics.capture({
-      kind: 'error',
-      code: failure.code,
-      ...(failure.code === 'preservation'
-        ? { reason: diagnosticReason(failure) }
-        : {}),
-    })
-    this.events.error?.(failure)
-  }
-
   private naming<T>(operation: () => T): T {
     this.namingTargets++
     try {
       return operation()
     } finally {
       this.namingTargets--
-    }
-  }
-
-  /** Failure goes to `events.error` unless a host call such as `keyDown` is waiting for it. */
-  private forPerson<T>(operation: () => T, otherwise: T): T {
-    try {
-      return operation()
-    } catch (error) {
-      if (this.call) throw error
-      this.report(error)
-      return otherwise
     }
   }
 
@@ -1706,7 +988,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       try {
         session.refresh()
       } catch (error) {
-        this.report(error)
+        this.calls.report(error)
       }
     }
   }
@@ -1779,7 +1061,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     available: (name) =>
       this.ready && this.unrecorded(() => this.commandState()).commands[name],
     run: (name) => {
-      this.forPerson(() => this[name](), true)
+      this.calls.forPerson(() => this[name](), true)
     },
   })
 
@@ -2117,7 +1399,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     } finally {
       if (this.ownsRootClass) this.root.classList.remove('inkkit-root')
     }
-    for (const failure of failures) this.deliverError(coded(failure))
+    for (const failure of failures) this.calls.deliverError(coded(failure))
   }
 
   private keymapPlugin = createKeymapPlugin({
@@ -2125,7 +1407,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     reading: (view, event) => this.readingKeys(view, event),
     keys: (view, event) => this.keys(view, event),
     footnote: (target) =>
-      this.forPerson(() => this.navigateFootnote(target), true),
+      this.calls.forPerson(() => this.navigateFootnote(target), true),
   })
 
   private indentPlugin = createIndentPlugin((view, event) =>
@@ -2154,18 +1436,21 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       'The edit was not applied because it would change text that a fold hides or that has not been shown yet. The section is open now, so the same edit works after the next paint.',
     )
     // A forwarded key is consumed, so `keyDown` reports `true` and the failure goes to the event.
-    if (this.call && this.call.host !== 'keyDown') {
-      this.call.opened = [...(this.call.opened ?? []), ...refusal.sections]
-      this.refuse(error)
-    } else this.report(error)
+    if (this.calls.current && this.calls.current.host !== 'keyDown') {
+      this.calls.current.opened = [
+        ...(this.calls.current.opened ?? []),
+        ...refusal.sections,
+      ]
+      this.calls.refuse(error)
+    } else this.calls.report(error)
     return true
   }
 
   private dispatchTransaction(view: EditorView, tr: Transaction): void {
     // A call whose edit was refused changes nothing more; it throws when it returns.
-    if (this.call?.refusal && tr.docChanged) return
+    if (this.calls.current?.refusal && tr.docChanged) return
     if (this.refusesHiddenText(view, tr)) return
-    if (this.call && tr.docChanged) tr.setMeta(hostEditKey, true)
+    if (this.calls.current && tr.docChanged) tr.setMeta(hostEditKey, true)
     this.document.carry(tr.getMeta(carriedBlocks) ?? [])
     this.suggestions?.beforeTransaction(tr)
     const base = this.suggestionBase ?? view.state
@@ -2190,7 +1475,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
         }
       } catch (error) {
         view.updateState(view.state)
-        this.refuse(
+        this.calls.refuse(
           new InkKitError(
             'preservation',
             this.document.handler.richText
@@ -2240,8 +1525,8 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       context: () => instance.context(),
       adapter: options.images,
       hostTakesImageDrops,
-      onError: (error) => instance.report(error),
-      commit: (apply) => instance.facadeCall(apply),
+      onError: (error) => instance.calls.report(error),
+      commit: (apply) => instance.calls.run(apply),
       literalText: () => instance.literalSurface,
       plainText: () => instance.pastesPlainText,
       pastePlainText: (text) => {
@@ -2271,7 +1556,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       chooseSlash: (session, command, kind) =>
         instance.chooseSlash(session, command, kind),
       chooseWiki: (session, name) => instance.chooseWiki(session, name),
-      report: (error) => instance.report(error),
+      report: (error) => instance.calls.report(error),
     })
     instance.editor = await createMilkdownEditor(
       root,
@@ -2301,9 +1586,9 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
         display: () => instance.currentDisplay(),
         linkSchemes: instance.linkSchemes,
         mutate: (operation) =>
-          instance.forPerson(
+          instance.calls.forPerson(
             () =>
-              instance.facadeCall(() => {
+              instance.calls.run(() => {
                 instance.assertMutation()
                 return !instance.literalSurface && operation()
               }),
@@ -2328,7 +1613,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
             return false
           }
         },
-        report: (error) => instance.report(error),
+        report: (error) => instance.calls.report(error),
         copy: events.copy ? (text) => events.copy?.(text) : undefined,
         openLink: events.openLink
           ? (href) => events.openLink?.(href)
@@ -2358,7 +1643,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       paste: (input) => instance.paste(input),
       refusesImages: (drop) =>
         !options.images && !(drop && hostTakesImageDrops),
-      report: (error) => instance.report(error),
+      report: (error) => instance.calls.report(error),
       reveal: () => instance.revealLiteralSelection(),
     })
     instance.activation = new EditorActivation(root, {
@@ -2370,7 +1655,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       editable: () => instance.writable,
       hint: (link) => instance.linkHint(link),
       linkMenu: (element, point) => instance.linkMenu(element, point),
-      report: (error) => instance.report(error),
+      report: (error) => instance.calls.report(error),
     })
     instance.clipboard.install(root)
     instance.applyInputPolicy()
@@ -2917,7 +2202,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       capture: () => this.adapterCapture(),
       linkSchemes: this.linkSchemes,
       openLink: (href) => this.events.openLink?.(href),
-      report: (error) => this.report(error),
+      report: (error) => this.calls.report(error),
     })
   }
 
@@ -2932,7 +2217,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       composing: () => this.composing,
       pending: () => this.pasteController.pending,
       commandState: () => this.commandState(),
-      run: (operation, fallback) => this.forPerson(operation, fallback),
+      run: (operation, fallback) => this.calls.forPerson(operation, fallback),
       undo: () => this.undo(),
       redo: () => this.redo(),
       openLink: (state) => this.openSelectedLink(state),
@@ -3002,9 +2287,9 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
 
   private chooseWiki(session: SuggestionSession, name: string): void {
     this.suggestions?.close()
-    this.forPerson(
+    this.calls.forPerson(
       () =>
-        this.facadeCall(() => {
+        this.calls.run(() => {
           this.assertMutation()
           const view = this.editor.ctx.get(editorViewCtx)
           if (this.literalSurface || !session.valid?.(view))
@@ -3028,9 +2313,9 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     const chosenState = this.editor.ctx.get(editorViewCtx).state
     this.suggestions?.close()
     const commit = (value: SlashCommandName | { markdown: string }) =>
-      this.forPerson(
+      this.calls.forPerson(
         () =>
-          this.facadeCall(() => {
+          this.calls.run(() => {
             if (
               !capture.isCurrent({ editability: true }) ||
               this.editor.ctx.get(editorViewCtx).state !== chosenState
@@ -3069,7 +2354,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       commit: (markdown) => {
         commit({ markdown })
       },
-      report: (error) => this.report(error),
+      report: (error) => this.calls.report(error),
     })
   }
 
@@ -3192,7 +2477,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     return true
   }
 
-  // The type check below fails to compile when a public method is left out of `facadeCall`.
+  // The type check below fails to compile when a public method is left out of `EditorCalls.run`.
   static {
     const methods = [
       'loadDocument',
@@ -3266,7 +2551,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
           if (name === 'setDiagnosticsEnabled' || name === 'diagnosticReport')
             return method.apply(this, args)
           if (!this.diagnostics.enabled || this.unrecordedDepth)
-            return this.facadeCall(() => method.apply(this, args), name)
+            return this.calls.run(() => method.apply(this, args), name)
           const operation = diagnosticOperation(name)
           const begin = this.diagnostics.begin({
             kind: 'operation',
@@ -3296,7 +2581,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
             throw failure
           }
           try {
-            const result = this.facadeCall(() => method.apply(this, args), name)
+            const result = this.calls.run(() => method.apply(this, args), name)
             // Only a pending result keeps its begin event.
             this.diagnostics.settle(begin, result instanceof Promise)
             return result instanceof Promise
@@ -3317,7 +2602,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       )!.get!
       Object.defineProperty(InkKitEditor.prototype, name, {
         get(this: InkKitEditor) {
-          return this.facadeCall(() => getter.call(this))
+          return this.calls.run(() => getter.call(this))
         },
         configurable: true,
       })

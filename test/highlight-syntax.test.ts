@@ -19,7 +19,8 @@ import {
 } from '../src/inline-highlight'
 import { Preservation } from '../src/preserve'
 import { clipboardContent } from '../src/clipboard'
-import { InkKitEditor, type CaretState } from '../src/editor'
+import { InkKitEditor } from '../src/editor'
+import type { CaretState } from '../src/editor-host-input'
 import type { Ctx } from '@milkdown/kit/ctx'
 import { undo } from '@milkdown/kit/prose/history'
 
