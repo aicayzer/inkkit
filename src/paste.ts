@@ -311,7 +311,12 @@ export class PasteController {
   private dispatch(view: EditorView, tr: Transaction): void {
     this.commit(() => view.dispatch(tr))
   }
-  private insertBlocks(view: EditorView, slice: Slice, range: Anchor): void {
+  private insertBlocks(
+    view: EditorView,
+    slice: Slice,
+    range: Anchor,
+    fromHtml: boolean,
+  ): void {
     const blocks = Fragment.fromArray(
       topLevel(view.state.schema, slice.content),
     )
@@ -321,6 +326,7 @@ export class PasteController {
       view,
       tr
         .setSelection(caretAfter(tr.doc, end, calloutFolds(view, tr)))
+        .setMeta(importedLinksMeta, fromHtml)
         .scrollIntoView(),
     )
   }
@@ -419,6 +425,7 @@ export class PasteController {
       }
       // Markdown parsed into the slice, whose edge spaces the parser drops.
       let source: string | undefined
+      let fromHtml = false
       const plainText =
         input.plainText || this.options.literalText?.() || inCode()
       if (
@@ -569,9 +576,12 @@ export class PasteController {
             source = copied
           } else {
             slice = importableSlice(ctx, parsed)
+            fromHtml = true
             // HTML that shows nothing importable, such as a copied reference definition, pastes the text that came with it.
-            if (!slice.content.size && input.text.trim())
+            if (!slice.content.size && input.text.trim()) {
               slice = plainSlice(schema, input.text)
+              fromHtml = false
+            }
           }
         }
       } else if (images.length) {
@@ -680,7 +690,12 @@ export class PasteController {
         )
       }
       if (target) {
-        this.insertBlocks(view, slice, dropRange(view.state.doc, anchor))
+        this.insertBlocks(
+          view,
+          slice,
+          dropRange(view.state.doc, anchor),
+          fromHtml,
+        )
         return
       }
       const insertion = view.state.doc.resolve(anchor.from)
@@ -692,10 +707,12 @@ export class PasteController {
         insertion.parent.content.size === 0 &&
         slice.content.firstChild?.isBlock
       ) {
-        this.insertBlocks(view, slice, {
-          from: insertion.before(),
-          to: insertion.after(),
-        })
+        this.insertBlocks(
+          view,
+          slice,
+          { from: insertion.before(), to: insertion.after() },
+          fromHtml,
+        )
         return
       }
       // An isolated block such as a table cannot fit inside an empty paragraph, so that block is replaced instead of keeping a spacer.
@@ -715,7 +732,9 @@ export class PasteController {
               new Slice(slice.content, 0, 0),
             ),
             view,
-          ).scrollIntoView(),
+          )
+            .setMeta(importedLinksMeta, fromHtml)
+            .scrollIntoView(),
         )
       } else
         this.dispatch(
@@ -735,7 +754,7 @@ export class PasteController {
             ),
             view,
           )
-            .setMeta(importedLinksMeta, source == null)
+            .setMeta(importedLinksMeta, fromHtml)
             .scrollIntoView(),
         )
     } finally {

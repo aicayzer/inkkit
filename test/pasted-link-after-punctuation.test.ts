@@ -1,6 +1,7 @@
 import { load, withEditor, type Session } from './paste-session'
 import { expect, test } from 'vitest'
 import type { Node } from '@milkdown/kit/prose/model'
+import { importedLinksMeta } from '../src/link-form'
 import { TextSelection } from '@milkdown/kit/prose/state'
 
 const links = (doc: Node) => {
@@ -229,5 +230,102 @@ test('two html links pasted after an emoji both stay links', async () => {
       'Go a😀[www.example.com](http://www.example.com)[www.example.org](http://www.example.org)\n',
     )
     reopens(session, ['http://www.example.com', 'http://www.example.org'])
+  })
+})
+
+const blockHtml = [
+  [
+    'http://example.com',
+    '<p>Go a<a href="http://example.com">http://example.com</a></p>',
+    'Go a<http://example.com>\n',
+  ],
+  [
+    'www.example.com',
+    '<p>Go a😀<a href="http://www.example.com">www.example.com</a></p>',
+    'Go a😀[www.example.com](http://www.example.com)\n',
+  ],
+] as const
+
+async function dropHtml(session: Session, html: string) {
+  const event = new Event('drop', { bubbles: true, cancelable: true })
+  const data: Record<string, string> = { 'text/plain': 'x', 'text/html': html }
+  Object.defineProperties(event, {
+    dataTransfer: {
+      value: {
+        getData: (type: string) => data[type] ?? '',
+        types: Object.keys(data),
+        files: [],
+      },
+    },
+    clientX: { value: 0 },
+    clientY: { value: 0 },
+  })
+  session.view.dom.dispatchEvent(event)
+  for (let tick = 0; tick < 100; tick++)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+}
+
+for (const [text, html, saved] of blockHtml) {
+  test(`html block with ${text} pasted into an empty document saves as ${JSON.stringify(saved)}`, async () => {
+    await withEditor(async (session) => {
+      load(session, '')
+      await session.editor.paste({ text: 'x', html })
+      expect(session.errors).toEqual([])
+      expect(session.editor.snapshot().text).toBe(saved)
+      reopens(session, [links(session.view.state.doc)[0]!.href])
+    })
+  })
+
+  test(`html block with ${text} dropped saves as ${JSON.stringify(saved)}`, async () => {
+    await withEditor(async (session) => {
+      load(session, '')
+      await dropHtml(session, html)
+      expect(session.errors).toEqual([])
+      expect(session.editor.snapshot().text).toBe(saved)
+      reopens(session, [links(session.view.state.doc)[0]!.href])
+    })
+  })
+}
+
+function metas(session: Session) {
+  const seen: unknown[] = []
+  const { view } = session
+  const dispatch = view.props.dispatchTransaction
+  view.setProps({
+    dispatchTransaction(tr) {
+      if (tr.docChanged) seen.push(tr.getMeta(importedLinksMeta))
+      if (dispatch) dispatch.call(view, tr)
+      else view.updateState(view.state.apply(tr))
+    },
+  })
+  return seen
+}
+
+const table =
+  '<table><tr><th>Go a</th></tr><tr><td>b<a href="http://example.com">http://example.com</a></td></tr></table><p><a href="https://example.com/" data-inkkit-reference="x" data-inkkit-label="x" data-inkkit-reference-type="full">text</a></p>'
+
+test('html pasted into an empty quoted paragraph beside a table marks the insertion as imported', async () => {
+  await withEditor(async (session) => {
+    load(session, '> \n')
+    session.view.dispatch(
+      session.view.state.tr.setSelection(
+        TextSelection.create(session.view.state.doc, 2),
+      ),
+    )
+    const seen = metas(session)
+    await session.editor.paste({ text: 'x', html: table })
+    expect(session.errors).toEqual([])
+    expect(session.editor.snapshot().text).toContain('> | Go a')
+    expect(seen).toEqual([true])
+  })
+})
+
+test('plain text never marks an insertion as imported', async () => {
+  await withEditor(async (session) => {
+    atEnd(session, 'Go a\n')
+    const seen = metas(session)
+    await session.editor.paste({ text: 'www.example.com' })
+    expect(seen.length).toBeGreaterThan(0)
+    expect(seen).not.toContain(true)
   })
 })
