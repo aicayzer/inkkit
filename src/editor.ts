@@ -215,8 +215,7 @@ export type Block =
   | { type: 'orderedList' }
   | { type: 'taskList' }
 
-/** `source` shows the Markdown or literal text in a textarea. A TXT document is always `source`, and an
- *  RTF document always `formatted`. */
+/** A TXT document is always `source`, an RTF document always `formatted`. */
 export type EditingMode = 'source' | 'formatted'
 const editingModes: readonly EditingMode[] = ['source', 'formatted']
 
@@ -227,9 +226,7 @@ export interface CaretState {
   block: Block
   /** One quote holds the whole selection; the block is what sits inside it. */
   quoted: boolean
-  /** The address of the link at the caret or, for a range, of the first link in it, as the
-   *  document holds it. Present exactly when `marks` includes `'link'`. For a reference link, it
-   *  is the address its definition gives. A host's Link sheet starts from it. */
+  /** The address of the link at the caret or first in the range, as the document holds it. Present exactly when `marks` includes `'link'`. */
   href?: string
   /** In an RTF document, the alignment of the paragraph that holds the start of the selection. */
   align?: 'left' | 'center' | 'right' | 'justify'
@@ -273,7 +270,6 @@ export interface FormatOptions {
   language?: string
 }
 
-/** Checks a format call's options against its command. */
 function formatOptions(
   command: unknown,
   options: unknown,
@@ -343,8 +339,7 @@ function clientPoint(value: unknown, name: string): ClientPoint {
   }
 }
 
-/** A name in `Keymap`: every format command except `link`, history, link opening, block moves, list indentation,
- *  and every table command. */
+/** A name in `Keymap`. */
 export type ShortcutName =
   | Exclude<FormatCommand, 'link'>
   | 'undo'
@@ -363,7 +358,6 @@ const formatShortcuts = formatCommands.filter(
   (command): command is Exclude<FormatCommand, 'link'> => command !== 'link',
 )
 
-/** Every `ShortcutName`. */
 export const shortcutNames: readonly ShortcutName[] = [
   ...formatShortcuts,
   'undo',
@@ -376,7 +370,6 @@ export const shortcutNames: readonly ShortcutName[] = [
   ...tableCommands.map(tableShortcut),
 ]
 
-/** Checks a keymap and drops omitted entries, so a `null` binding keeps its default. */
 function keymapBindings(value: unknown, name: string): Keymap {
   const record = expectRecord(value, name, shortcutNames)
   const keymap: Record<string, readonly string[]> = {}
@@ -395,8 +388,7 @@ function footnoteLabel(label: string): boolean {
   return !!label && !/[\s\[\]\\]/.test(label) && label.length <= 999
 }
 
-/** Hints for the browser's input features, smart punctuation and typing aids. A field left out
- *  takes its default. */
+/** Hints for the browser's input features. A field left out takes its default. */
 export interface TextInputPreferences {
   spellcheck?: boolean
   autocorrect?: boolean
@@ -411,8 +403,7 @@ export interface TextInputPreferences {
   indent?: 'tab' | 'spaces'
   /** The width of one indent made of spaces: an integer from 1 to 8. Defaults to 4. */
   indentWidth?: number
-  /** How a paste reads the clipboard. `'plainText'` inserts its plain text literally, as
-   *  `pasteAsPlainText` does, in every mode and format. Defaults to `'formatted'`. */
+  /** How a paste reads the clipboard; `'plainText'` inserts its plain text literally. Defaults to `'formatted'`. */
   paste?: PasteRoute
 }
 
@@ -481,28 +472,15 @@ function textInputPreferences(
   }
 }
 
-/** Presentation settings that never touch the document, its revision, history, dirty state,
- *  snapshot, copy or print output. A field left out takes its default. */
+/** Presentation settings that never touch the document, its revision, history or output. A field left out takes its default. */
 export interface DisplayPreferences {
-  /** In formatted mode, a control beside each top-level heading hides what follows it, up to the
-   *  next heading of the same or a higher level. Off unless true. */
+  /** In formatted mode, a control beside each top-level heading hides what follows it. Off unless true. */
   foldHeadings?: boolean
-  /** In formatted mode, each code block shows a number for each line of its text. Off unless
-   *  true. */
+  /** In formatted mode, each code block numbers its lines. Off unless true. */
   codeLineNumbers?: boolean
-  /** In formatted mode, how YAML front matter shows: `'source'`, its YAML as written, or
-   *  `'properties'`, a list of its properties that shows the YAML to edit when clicked or when the
-   *  caret moves into it. `'source'` unless set.
-   *
-   *  `'properties'` needs a reader that loads the first time a document with YAML front matter
-   *  shows that way, so front matter shows as source until the reader has loaded. The list then
-   *  replaces it without a change to the document, its revision, history or snapshot. It waits
-   *  while the caret is in the block and during a text composition, and appears when the caret
-   *  leaves or the composition ends. YAML that is not a readable mapping, or that holds more than
-   *  5,000 values (each alias counts as the values it expands to), stays as source. A reader that fails to load leaves the
-   *  front matter as source and reports one `InkKitError` with the code `internal` to
-   *  `events.error`, with the failure as its `cause`. The editor stays fully usable, and the next
-   *  document or display preference tries the reader again. */
+  /** In formatted mode, how YAML front matter shows: `'source'` (the default) or `'properties'`, a list of its properties.
+   *  YAML that is not a readable mapping, or holds more than 5,000 values, stays as source, as does front matter
+   *  while the reader loads. A reader that fails to load reports one `internal` `InkKitError` to `events.error`. */
   frontMatter?: 'source' | 'properties'
 }
 
@@ -528,8 +506,7 @@ function displayPreferences(value: unknown, name: string): DisplayPreferences {
   }
 }
 
-/** Mount options. Adapters, `formats`, `labels`, `linkSchemes` and `rendering` are fixed at mount;
- *  the rest can change. `F` is the formats offered. */
+/** Mount options. Adapters, `formats`, `labels`, `linkSchemes` and `rendering` are fixed at mount. */
 export interface EditorOptions<F extends DocumentFormat = TextDocumentFormat> {
   /** The formats the host offers, listed by `formats`. Defaults to `['md', 'txt']`. Fixed at mount. */
   formats?: readonly F[]
@@ -568,7 +545,6 @@ export interface EditorOptions<F extends DocumentFormat = TextDocumentFormat> {
 
 const adapterNames = ['images', 'files', 'wikiLinks'] as const
 
-/** Checks the host's format list: at least one known format, none repeated. */
 function offeredFormats(
   value: unknown,
   name: string,
@@ -583,7 +559,6 @@ function offeredFormats(
   return formats
 }
 
-/** Checks mount options and returns them with omitted values removed. */
 function editorOptions(value: unknown): EditorOptions {
   const options =
     optionalRecord(value, 'options', [
@@ -691,19 +666,16 @@ export interface CommandState extends DocumentVersion {
 
 /** The host's handlers, passed to `mount`. Only `changed` is required. `F` is the formats offered. */
 export interface EditorEvents<F extends DocumentFormat = TextDocumentFormat> {
-  /** The document changed. Not sent for a load, a reload or a refused edit. `snapshot` is the text
-   *  at this change, for marking the document edited or scheduling a save. It is not checked as
-   *  `snapshot()` is: during an input-method composition it holds uncommitted text, and it does not
-   *  wait for a pending import. To save, call `snapshot()`, which refuses while either is under way. */
+  /** The document changed. Not sent for a load, a reload or a refused edit. `snapshot` is unchecked and may hold
+   *  uncommitted composition text; to save, call `snapshot()`. */
   changed(snapshot: DocumentSnapshot<F>): void
   /** Availability or the caret changed, and once after each load. */
   commandStateChanged?(state: CommandState): void
   /** A primary click with Mod on a link. Without it, links don't open. In an editor that can't be
    *  edited, a plain click opens it too. */
   openLink?(href: string): void
-  /** The person asked for the context menu on a link, web or wiki. InkKit selects the link, then
-   *  calls this with the link and the pointer position, so the host can show Open, Copy, Edit and
-   *  Remove. Without it, the web view's own menu shows. */
+  /** The person asked for the context menu on a link. InkKit selects the link, then calls this with the link and
+   *  the pointer position. Without it, the web view's own menu shows. */
   linkMenu?(link: LinkMenuTarget, point: ClientPoint): void
   /** The Copy button on a code block was clicked. Without this handler, no button is drawn. */
   copy?(text: string): void
@@ -725,7 +697,6 @@ const optionalEvents = [
   'clipboard',
 ] as const
 
-/** Every member of `EditorEvents`. The type check below fails to compile when one is left out. */
 export const editorEvents = [
   ...requiredEvents,
   ...optionalEvents,
@@ -737,12 +708,7 @@ const everyEvent: [
   : never = true
 void everyEvent
 
-/**
- * Checks the host's handlers and returns them so that an exception thrown by one is the host's: it
- * goes to the platform's `reportError`, never becomes an InkKit error and never stops InkKit's own
- * work or makes a call throw. `clipboard` is left as it is, because its failure is
- * `clipboard-unavailable`.
- */
+/** Wraps handlers so a throw goes to `reportError` and never stops InkKit; `clipboard` stays unwrapped because its failure is `clipboard-unavailable`. */
 function hostEvents(value: unknown): EditorEvents {
   const events = expectRecord(value, 'events', editorEvents)
   for (const name of editorEvents) {
@@ -773,7 +739,6 @@ function hostEvents(value: unknown): EditorEvents {
   }) as unknown as EditorEvents
 }
 
-/** A checked load: the document's text, which for RTF is its canonical JSON. */
 interface LoadInput {
   documentId: string
   generation: number
@@ -781,8 +746,6 @@ interface LoadInput {
   text: string
 }
 
-/** Checks a load's input. A format the host did not offer is refused like an unknown one, and an
- *  RTF document is checked and put in canonical form. */
 function documentInput(
   value: unknown,
   offered: readonly DocumentFormat[],
@@ -813,7 +776,6 @@ function documentInput(
   }
 }
 
-/** The public snapshot of the editor's text for a document. */
 function publicSnapshot(saved: SavedText): DocumentSnapshot<DocumentFormat> {
   const { documentId, generation, revision, format, text, dirty } = saved
   return format === 'rtf'
@@ -828,7 +790,6 @@ function publicSnapshot(saved: SavedText): DocumentSnapshot<DocumentFormat> {
     : { documentId, generation, revision, format, text, dirty }
 }
 
-/** A range's shape. Whether its offsets fit the snapshot is `invalid-range`, checked later. */
 function textRange(value: unknown, name: string): void {
   const range = expectRecord(value, name)
   expectString(range.snapshotId, `${name}.snapshotId`)
@@ -837,7 +798,6 @@ function textRange(value: unknown, name: string): void {
       throw invalidArgument(`${name}.${end} must be a number`)
 }
 
-/** An entry `headings()` returned, which may have gone stale since. */
 function headingEntry(value: unknown): void {
   const heading = expectRecord(value, 'heading')
   expectString(heading.id, 'heading.id')
@@ -882,17 +842,12 @@ function capturedImage(value: unknown, name: string): CapturedImage {
 }
 
 interface FacadeCall {
-  /** The public method the host called, when the call is one. Calls the editor makes for the
-   *  person's own input, such as a paste, have none. */
   host?: string
   refusal?: InkKitError
-  /** The folded sections that a refused edit opened, which stay open when the call is undone. */
   opened?: number[]
-  /** Host events raised during the call, sent when it succeeds and dropped when it fails. */
   events: { name: string | symbol; send: () => void }[]
 }
 
-/** Host events that report the editor's state, which a failed call must not have changed. */
 const stateEvents: readonly (string | symbol)[] = [
   'changed',
   'commandStateChanged',
@@ -1024,14 +979,11 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
   private ownsRootClass = false
   private activation!: EditorActivation
   private reportingSuppressed = false
-  /** A reload keeps each find session's query; a load starts without one. */
   private reloading = false
   private readonly findSessions = new Set<EditorFindSession>()
   private loading = false
   private call?: FacadeCall
-  /** Changes when tracked bracket pairs are to be forgotten, as on a mode switch. */
   private pairEpoch = 0
-  /** Greater than zero while a host operation that names its own targets runs. */
   private namingTargets = 0
   private writable = true
   private inputPreferences: TextInputPreferences = {}
@@ -1055,8 +1007,6 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       this.document.sameDocument(view.state.doc, previous.doc)
     )
       return
-    // Settling typed source brings the document up to a revision and a
-    // change event that were already reported.
     if (this.history.syncing) {
       this.mediaPolicy()
       return
@@ -1089,20 +1039,16 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     () => false
 
   private readonly events: EditorEvents<F>
-  /** The host's extra link schemes, in lower case. */
   private readonly linkSchemes: ReadonlySet<string>
-  /** The formats the host offered, in its order. */
   private readonly offered: readonly DocumentFormat[]
   private readonly formatList: readonly OfferedFormat[]
 
-  /** How many of each state event the host has been sent. */
   private readonly sentEvents = new Map<string | symbol, number>()
 
   private constructor(
     events: EditorEvents<F>,
     private readonly options: EditorOptions<F>,
   ) {
-    // During a facade call, state events wait until the call has succeeded.
     this.events = new Proxy(events, {
       get: (target, name) => {
         const handler: unknown = Reflect.get(target, name)
@@ -1140,12 +1086,10 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     return this.session.context()
   }
 
-  /** The generation of the loaded document, for the composition check of native input. */
   private get generation(): number | undefined {
     return this.session.generation
   }
 
-  /** What `changed` reports for the document's new text. */
   private changeSnapshot(text: string): DocumentSnapshot<F> {
     return publicSnapshot(this.saved(text)) as DocumentSnapshot<F>
   }
@@ -1159,14 +1103,11 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     }
   }
 
-  /** The current text, as `snapshot` checks and reads it. */
   private savedText(expectedGeneration?: unknown): SavedText {
     this.assertCurrent(expectedGeneration)
     return this.saved(this.document.currentText())
   }
 
-  /** Throws unless the document `captured` describes is still current, alive, not composing and
-   *  has no import pending. */
   private assertCaptured(captured: SessionCapture, aborted = false): void {
     this.assertAlive()
     if (aborted || !captured.isCurrent())
@@ -1177,8 +1118,6 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     this.assertCurrent()
   }
 
-  /** Throws unless a deferred cut can still remove what it copied: the document, its revision,
-   *  the editing mode and editability are as they were when the cut started. */
   private assertCut(captured: SessionCapture): void {
     this.assertAlive()
     if (!captured.isCurrent())
@@ -1191,8 +1130,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       )
   }
 
-  /** What file and wiki-link views capture: the adapter context, and whether the same load is
-   *  still current. Edits do not make their work stale. */
+  /** Views capture this; edits do not make their work stale. */
   private adapterCapture(): {
     context: DocumentContext
     isCurrent(): boolean
@@ -1222,8 +1160,6 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       throw new InkKitError('stale-document', 'Document changed')
   }
 
-  /** Checks, in order, that the editor is alive, that `expectedGeneration` is a generation, and
-   *  that the document is loaded, current, not composing and has no import pending. */
   private assertCurrent(expectedGeneration?: unknown): void {
     this.assertReady(expectedGeneration)
     if (
@@ -1245,17 +1181,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       throw new InkKitError('read-only', 'The editor is read-only')
   }
 
-  /**
-   * Runs one facade call, so that its failure reaches the caller once and coded, and a failed call
-   * changes nothing and sends nothing. An edit that the preservation check refuses during the call
-   * is thrown, not sent to `events.error`. When the call fails with a refusal or another coded
-   * failure, every step it took is undone: the document, selection and history return to their
-   * state before the call, with the editing mode, editability, preferences, slash menu and the
-   * source surface's text, and the state events it raised are dropped. An `internal` failure keeps
-   * what happened and sends its events, since the editor's state can no longer be trusted to match.
-   * Anything else thrown arrives as an `InkKitError`. A call made inside another runs as part of
-   * it. Promises reject instead of throwing.
-   */
+  /** Runs one facade call. A refusal or coded failure undoes every step and drops its events; `internal` keeps both. A nested call runs as part of the outer one. */
   private facadeCall<T>(operation: () => T, host?: string): T {
     if (this.call) return operation()
     const call: FacadeCall = { events: [], host }
@@ -1284,9 +1210,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     return result
   }
 
-  /** Sends a finished call's state events in order. Each event reports the whole of its state, so
-   *  once a call made from one of the host's handlers has sent a newer event of a kind, the call's
-   *  remaining events of that kind are out of date and are dropped. */
+  /** Each event reports the whole of its state, so once a handler's call has sent a newer event of a kind, the remaining ones of that kind are dropped. */
   private deliver(events: FacadeCall['events']): void {
     const before = new Map(this.sentEvents)
     const own = new Map<string | symbol, number>()
@@ -1299,7 +1223,6 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     }
   }
 
-  /** What a failed call puts back. */
   private restorePoint() {
     return {
       state: this.editor.ctx.get(editorViewCtx).state,
@@ -1330,7 +1253,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     }
     const view = this.editor.ctx.get(editorViewCtx)
     if (view.state !== before.state) {
-      // Loading keeps the change plugin from counting the restored document as another edit.
+      // Keeps the change plugin from counting the restored document as another edit.
       const loading = this.loading
       this.loading = true
       try {
@@ -1353,16 +1276,14 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     this.inputPreferences = before.inputPreferences
     this.displayState = before.displayState
     const drawn = surfaceChanged ? this.restoreSurface() : undefined
-    // The typed text that a refused call showed is replaced after the surface is drawn, so that
-    // the next input from the textarea cannot adopt it.
+    // Replaced after the surface is drawn, so the textarea's next input cannot adopt the refused text.
     this.source.restore(before.source, this.literalSurface)
     this.lastMarkdown = before.lastMarkdown
     this.search.restore(before.search)
     this.text.restore(before.text)
     this.history.restore(before.history)
     if (surfaceChanged) this.restoreFocus(before.focus)
-    // The host hears of a failed restore last, from an editor that is whole again, so that what
-    // its handler reads or calls is the restored editor, and what it throws cannot stop the restore.
+    // The host hears last, from a whole editor, so its handler sees the restored state and cannot stop the restore.
     if (drawn)
       this.report(
         new InkKitError(
@@ -1373,10 +1294,6 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       )
   }
 
-  /** Shows the surface and input attributes of the restored mode and preferences, which a failed
-   *  call may have half changed. Returns the failure to draw them, which the caller reports as
-   *  `internal` once every step of the restore is done, since the surface may then differ from the
-   *  editor's state; the call's own failure still reaches its caller. */
   private restoreSurface(): { error: unknown } | undefined {
     const suppressed = this.reportingSuppressed
     this.reportingSuppressed = true
@@ -1390,10 +1307,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     }
   }
 
-  /** Puts focus where it was before a failed call, which the call may have moved. Focus that the
-   *  call left on the surface that is hidden again, or moved from where it was into the editor,
-   *  goes back to `before` if that is still in the page, or else to the surface that shows. Focus
-   *  that the call did not move, such as a control inside the editor's container, stays. */
+  /** Focus the call moved goes back to `before` if still in the page; focus it did not move stays. */
   private restoreFocus(before: Element | null): void {
     const doc = this.root.ownerDocument
     const current = doc.activeElement
@@ -1412,9 +1326,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     else if (!before || before === doc.body) (current as HTMLElement).blur()
   }
 
-  /** Calls the editor makes to its own public methods, to publish command state, keep the selection
-   *  in view or finish another method's work. Diagnostics record what the host or person did, so
-   *  these run without operation events. */
+  /** Runs without operation events: diagnostics record only what the host or person did. */
   private unrecorded<T>(run: () => T): T {
     this.unrecordedDepth++
     try {
@@ -1424,7 +1336,6 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     }
   }
 
-  /** Reports a refused edit to the facade call that made it, or else to `events.error`. */
   private refuse(error: InkKitError): void {
     this.diagnostics.capture({
       kind: 'error',
@@ -1437,14 +1348,12 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     else if (!this.destroyed) this.events.error?.(error)
   }
 
-  /** Reports a failure no call is waiting for. A destroyed editor reports nothing: the host has
-   *  torn it down, so a deferred operation that finds it gone has no one to tell. */
+  /** A destroyed editor reports nothing. */
   private report(error: unknown): void {
     if (this.destroyed) return
     this.deliverError(coded(error))
   }
 
-  /** Delivers a failure to `events.error`, destroyed or not. */
   private deliverError(failure: InkKitError): void {
     this.diagnostics.capture({
       kind: 'error',
@@ -1456,8 +1365,6 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     this.events.error?.(failure)
   }
 
-  /** Runs a host operation that names the text it changes, such as a replacement, which may
-   *  therefore change text a fold hides. */
   private naming<T>(operation: () => T): T {
     this.namingTargets++
     try {
@@ -1467,8 +1374,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     }
   }
 
-  /** Runs a facade method for something the person did, such as a shortcut. Its failure goes to
-   *  `events.error`, unless a host call such as `keyDown` is waiting for it. */
+  /** Failure goes to `events.error` unless a host call such as `keyDown` is waiting for it. */
   private forPerson<T>(operation: () => T, otherwise: T): T {
     try {
       return operation()
@@ -1539,7 +1445,6 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
             : (dom.parentElement ?? view.dom)
         const window = this.root.ownerDocument.defaultView!
         const style = window.getComputedStyle(element)
-        // The drawn caret leaves the native one transparent; report the colour people see.
         const bar = literal ? null : drawnCaretBar(view.dom)
         const caretColor = bar
           ? window.getComputedStyle(bar).backgroundColor
@@ -1742,7 +1647,6 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     const previous = this.currentDisplay()
     this.displayState = checked
     const next = this.currentDisplay()
-    // The same preferences change nothing, so they announce nothing.
     if (
       previous.foldHeadings === next.foldHeadings &&
       previous.codeLineNumbers === next.codeLineNumbers &&
@@ -1827,7 +1731,6 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       : (Object.fromEntries(
           tableCommands.map((name) => [name, false]),
         ) as Record<TableCommand, boolean>)
-    // An RTF table cell has no alignment of its own.
     if (rich) tables.alignLeft = tables.alignCenter = tables.alignRight = false
     const caret: CaretState = this.literalSurface
       ? { marks: [], block: { type: 'paragraph' }, quoted: false }
@@ -1863,8 +1766,6 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     }
   }
 
-  /** An image adapter shows and exports an inserted reference, and so does a file adapter. An RTF
-   *  document holds no images. */
   private get canInsertImages(): boolean {
     return (
       (!!this.options.images || !!this.options.files) &&
@@ -1912,12 +1813,11 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       container: this.geometry.container,
       settle: () => {
         this.history.settleSource()
-        // Source steps that were undone cannot be redone from the other mode.
+        // Redo steps from source cannot apply in the other mode.
         this.history.modeChanged()
       },
       text: () => this.savedText().text,
       changed: () => {
-        // Folds belong to one stretch in the formatted surface, so a switch clears them.
         clearHeadingFolds(this.editor.ctx.get(editorViewCtx))
         this.mode = mode
         this.forgetPairs()
@@ -1936,7 +1836,6 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       },
       reveal: () => this.revealCurrentSelection(),
     })
-    // The new surface starts without highlights.
     if (switched) for (const session of this.findSessions) session.reapply()
     return switched
   }
@@ -1978,10 +1877,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     return this.history.redo()
   }
 
-  /** Drops the steps that `undo` took off the history, so `redo` has nothing to bring back. For a
-   *  host that adds content after an undo and must not let a redo resurrect what was undone.
-   *  Returns whether a redo was available. The document, selection, revision and undo steps stay
-   *  as they are, and no `changed` event is sent. */
+  /** Drops the steps `undo` took off the history, so `redo` has nothing to bring back. Returns whether a redo was available. */
   discardUndone(expectedGeneration?: number): boolean {
     this.assertMutation(expectedGeneration)
     const view = this.editor.ctx.get(editorViewCtx)
@@ -2000,13 +1896,9 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     ) as DocumentSnapshot<F>
   }
 
-  /**
-   * The loaded document converted to `format`, which must be offered, with what the conversion
-   * lost. It changes nothing: load the result as a new generation. Markdown converts to RTF and
-   * RTF to Markdown; the same format returns a copy. Throws `invalid-argument` for any other pair,
-   * and `preservation` when the result could not be saved or loaded again, such as a table with
-   * more than 1,000 columns or 100,000 cells in a conversion to RTF.
-   */
+  /** The loaded document converted to `format`, which must be offered, with what the conversion lost. Changes nothing.
+   *  Throws `invalid-argument` unless converting Markdown to RTF or RTF to Markdown (the same format returns a copy),
+   *  and `preservation` when the result could not be saved or loaded again, such as an RTF table past 1,000 columns or 100,000 cells. */
   convertDocument(
     format: DocumentFormat,
     expectedGeneration?: number,
@@ -2087,13 +1979,11 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
         this.unrecorded(() => this.pasteAsPlainText(input.text))
         return
       }
-      // Without plain text only images are left; HTML and Markdown stay unread.
       if (!input.images?.length) return
       input = { text: '', images: input.images }
     }
     if (this.literalSurface) {
       const text = this.document.handler.literalPaste(input)
-      // Text-only surfaces have nowhere to store an image, so an image alone is refused.
       if (!text && input.images?.length && !this.options.images)
         throw imagesRefused()
       this.unrecorded(() => this.pasteAsPlainText(text))
@@ -2122,7 +2012,6 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     const before = this.session.capture()
     const doc = this.editor.ctx.get(editorViewCtx).state.doc
     this.insertPlainText(text)
-    // An RTF paste that changes nothing was refused; it never fails silently.
     if (text && this.refusedRichEdit(doc))
       throw new InkKitError(
         'preservation',
@@ -2131,7 +2020,6 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     return !before.isCurrent()
   }
 
-  /** Whether an RTF edit that should have changed `before` was refused. */
   private refusedRichEdit(before: ProseNode): boolean {
     return (
       this.document.handler.richText != null &&
@@ -2164,11 +2052,8 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     } else insertPlainText(this.editor.ctx.get(editorViewCtx), text)
   }
 
-  /** Runs a table command and returns whether it applied. False in source and TXT modes, outside a
-   *  table for commands that need one, inside a table for `insert`, for `addRowBefore` and
-   *  `deleteRow` when the selection reaches the header row, at a boundary a move can't cross, and
-   *  in an RTF document when a new row or column would make the table larger than RTF allows
-   *  (1,000 columns or 100,000 cells). `commandState` reports the same answer. */
+  /** Runs a table command and returns whether it applied. False in source and TXT modes, outside a table for commands that need one,
+   *  at a boundary a move cannot cross, and in RTF when the result would pass 1,000 columns or 100,000 cells. `commandState` reports the same answer. */
   table(
     command: TableCommand,
     options?: TableOptions,
@@ -2181,9 +2066,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     return tableCommand(this.editor.ctx, command, options)
   }
 
-  /** Moves the blocks at the selection one place up or down in their list, quote, callout, footnote
-   *  or note, as one undo step. Returns whether they moved: false in source and TXT modes, in a
-   *  table, and when they are already first or last. */
+  /** Moves the blocks at the selection one place up or down as one undo step. False in source and TXT modes, in a table, and at either end. */
   moveBlock(
     direction: BlockMoveDirection,
     expectedGeneration?: number,
@@ -2200,9 +2083,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     return true
   }
 
-  /** Cancels pending work, closes the editor's find sessions and releases the editor. It never
-   *  rejects: a teardown step that fails does not stop the rest, and each failure goes to
-   *  `events.error` as `internal`. Afterwards every other member throws `destroyed`. */
+  /** Cancels pending work, closes find sessions and releases the editor. Never rejects: each failed teardown step goes to `events.error` as `internal`. Afterwards every other member throws `destroyed`. */
   async destroy(): Promise<void> {
     if (this.destroyed) return
     const failures: unknown[] = []
@@ -2250,15 +2131,9 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     this.indentKeys(view, event),
   )
 
-  /**
-   * Whether an input would change text the person has not been shown, because a fold hides it or
-   * because the section opened since the last paint. Then nothing changes, the section is open and
-   * `hidden-text` is reported: a facade call throws or rejects with it, and any other input,
-   * which the editor consumes, goes to `events.error`. Paste, typing, keys, cut, drop and
-   * composition get no exemption, inside a facade call or out of it. A host operation that names
-   * its own targets, a history step, a source replacement and a block move, which carries its
-   * nodes unchanged, do.
-   */
+  /** Whether an input would change text the person has not been shown, because a fold hides it or the section opened since the last paint.
+   *  Then nothing changes, the section opens and `hidden-text` is reported. Exempt: host operations that name their own targets,
+   *  history steps, source replacement and block moves. */
   private refusesHiddenText(view: EditorView, tr: Transaction): boolean {
     if (
       this.namingTargets ||
@@ -2277,7 +2152,6 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
       'hidden-text',
       'The edit was not applied because it would change text that a fold hides or that has not been shown yet. The section is open now, so the same edit works after the next paint.',
     )
-    // A forwarded key is consumed, so `keyDown` reports `true` and the failure goes to the event.
     if (this.call && this.call.host !== 'keyDown') {
       this.call.opened = [...(this.call.opened ?? []), ...refusal.sections]
       this.refuse(error)
@@ -2286,7 +2160,6 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
   }
 
   private dispatchTransaction(view: EditorView, tr: Transaction): void {
-    // A call whose edit was refused changes nothing more; it throws when it returns.
     if (this.call?.refusal && tr.docChanged) return
     if (this.refusesHiddenText(view, tr)) return
     if (this.call && tr.docChanged) tr.setMeta(hostEditKey, true)
@@ -2304,8 +2177,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
         try {
           check(next.doc)
         } catch (error) {
-          // Reading a literal block again never adds a refusal: the
-          // edit is then made as it would be without that.
+          // Reading a literal block again never adds a refusal.
           if (
             !applied.transactions.some((step) => step.getMeta(literalRereadKey))
           )
@@ -2331,9 +2203,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     view.updateState(next)
   }
 
-  /** Builds the editor in `root`. It has no document until `loadDocument`. Rejects with
-   *  `invalid-argument` for a bad root, handler or option. The editor's type follows `formats`:
-   *  without `rtf` among them, its documents are text. */
+  /** Builds the editor in `root`, with no document until `loadDocument`. Rejects with `invalid-argument` for a bad root, handler or option. */
   static async mount<F extends DocumentFormat>(
     root: HTMLElement,
     events: EditorEvents<F>,
@@ -2359,7 +2229,6 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     instance.slashMenu = options.slashMenu
     instance.ownsRootClass = !root.classList.contains('inkkit-root')
     root.classList.add('inkkit-root')
-    // Without an image adapter, a file adapter's host takes dropped image files unless it refuses them.
     const hostTakesImageDrops =
       !!options.files && options.files.imageDrops !== 'refuse'
     instance.pasteController = new PasteController({
@@ -2507,16 +2376,13 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     return instance
   }
 
-  /** Replaces the document. The generation must be greater than the loaded one. A failed load
-   *  changes nothing. */
+  /** Replaces the document. The generation must exceed the loaded one. A failed load changes nothing. */
   loadDocument(document: DocumentInput<F>): void {
     this.assertAlive()
     const input = documentInput(document, this.offered)
     this.session.checkLoad(input.generation, 'input.generation')
     const handler = formatHandlers[input.format]
-    // A literal-only format keeps its text on the literal surface, not in the formatted document.
     const markdown = handler.literalOnly ? '' : input.text
-    // Parsed before anything changes, so Markdown that cannot be loaded changes nothing.
     let source: FormatSource
     try {
       source = handler.load(this.editor.ctx, markdown)
@@ -2535,7 +2401,6 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     this.output.cancel()
     this.mediaPolicy()
     this.pasteController.cancelPending()
-    // Views made while the new document loads capture its generation.
     this.diagrams.clear()
     this.session.load(input.documentId, input.generation)
     this.document.resetCaches()
@@ -2546,7 +2411,6 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     if (!this.reloading)
       for (const session of this.findSessions) session.reset()
     this.document.handler = handler
-    // An RTF document has no source text to show.
     this.source.setSourceValue(handler.richText ? '' : input.text)
     this.source.element.setSelectionRange(
       this.source.element.value.length,
@@ -2572,9 +2436,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     )
   }
 
-  /** Replaces the document with a newer version of it, keeping the selection, focus, scroll
-   *  position and Markdown editing mode. With `expectedGeneration`, the loaded document must be
-   *  that generation. */
+  /** Replaces the document with a newer version, keeping selection, focus, scroll position and mode. With `expectedGeneration`, the loaded document must be that generation. */
   reloadDocument(
     document: DocumentInput<F>,
     expectedGeneration?: number,
@@ -2617,8 +2479,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     }
   }
 
-  /** Names the scroll container and the host chrome that overlaps the editor. It replaces earlier
-   *  settings. */
+  /** Names the scroll container and the host chrome that overlaps the editor. */
   setViewport(options: ViewportOptions): void {
     this.assertAlive()
     const record = expectRecord(options, 'options', [
@@ -2654,8 +2515,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     return this.geometry.snapshot()
   }
 
-  /** The readable text and selection. Ranges from it go stale when the document, its revision or
-   *  the mode changes. */
+  /** The readable text and selection. Ranges from it go stale when the document, revision or mode changes. */
   textSnapshot(expectedGeneration?: number): ReadableTextSnapshot {
     this.assertCurrent(expectedGeneration)
     return this.text.snapshot()
@@ -2668,9 +2528,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     return this.text.validate(range)
   }
 
-  /** Selects `range`. `focus` also focuses the editor and `reveal` scrolls the range into view;
-   *  both default to false. Throws `invalid-range` for part of an image label, footnote label or
-   *  callout title. */
+  /** Selects `range`; `focus` and `reveal` default to false. Throws `invalid-range` for part of an image label, footnote label or callout title. */
   selectTextRange(
     range: TextRange,
     options?: { focus?: boolean; reveal?: boolean },
@@ -2699,8 +2557,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     return this.naming(() => this.search.replaceRange(range, text, projection))
   }
 
-  /** Measures ranges in client coordinates, with one array of rectangles for each. It measures only
-   *  when called. */
+  /** Measures ranges in client coordinates, with one array of rectangles each. */
   textRangesRects(
     ranges: readonly TextRange[],
   ): readonly (readonly TextRect[])[] {
@@ -2820,17 +2677,12 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     const count = this.naming(() =>
       this.search.replace(search, replacement, true),
     )
-    // A replacement an RTF document can't hold is refused, so nothing was replaced.
     return count && replacement !== search && this.refusedRichEdit(doc)
       ? 0
       : count
   }
 
-  /**
-   * Opens a find session, which keeps a query and reports its match count and position to
-   * `onChange` whenever they change. Open one session per editor: the editor has one set of
-   * highlights.
-   */
+  /** Opens a find session, which reports its match count and position to `onChange`. Open one per editor: the editor has one set of highlights. */
   findSession(onChange: (state: FindState) => void): FindSession {
     this.assertAlive()
     if (typeof onChange !== 'function')
@@ -2902,7 +2754,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     )
   }
 
-  /** Buffered native typing: input rules apply as if its last character were typed after the rest. */
+  /** Inserts `text` literally at the selection and returns whether the document changed. */
   insertText(text: string, generation: number): boolean {
     this.assertAlive()
     expectString(text, 'text')
@@ -2923,8 +2775,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     const { doc, selection } = view.state
     if (/[\r\n]/.test(text)) this.insertPlainText(text)
     else if (!insertNativeText(view, text)) return false
-    // Text an RTF document can't hold, such as U+0000, is refused. A closer typed over the one that
-    // pairing inserted moves the caret and changes nothing else.
+    // Text an RTF document cannot hold, such as U+0000, is refused.
     return !(
       text &&
       this.refusedRichEdit(doc) &&
@@ -2932,10 +2783,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     )
   }
 
-  /**
-   * A key the host's native input received, run through InkKit's key handling. Returns whether
-   * InkKit handled it; when it did, the host must not also handle it natively.
-   */
+  /** Runs a key the host's native input received through InkKit's key handling. Returns whether InkKit handled it; the host must not then handle it natively. */
   keyDown(input: KeyInput, expectedGeneration: number): boolean {
     this.assertAlive()
     const { key, code, metaKey, ctrlKey, altKey, shiftKey } = keyInput(input)
@@ -2967,7 +2815,6 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     })
   }
 
-  /** Forgets the bracket pairs that pairing tracks, in every mode. */
   private forgetPairs(): void {
     this.pairEpoch++
     this.source?.forgetPairs()
@@ -2985,19 +2832,13 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     }
   }
 
-  /** Moves focus off InkKit's text surfaces. Focus anywhere else, such as in a host control or a
-   *  control InkKit draws, is left alone. */
+  /** Moves focus off InkKit's text surfaces; other focus is left alone. */
   blur(expectedGeneration?: number): void {
     this.assertReady(expectedGeneration)
     this.releaseFocus()
   }
 
-  /**
-   * Resolves wiki links and file embeds again, all of them or those whose `target` is named, after
-   * something they point to changed. A file keeps its card until the new answer differs. Changes no
-   * document state, so it works in a read-only editor and during composition. Source and TXT modes
-   * draw no references; named file answers are invalidated and resolved when formatted mode returns.
-   */
+  /** Resolves wiki links and file embeds again, all or those whose `target` is named. Changes no document state, so it works read-only and during composition. */
   refreshReferences(
     targets?: readonly string[],
     expectedGeneration?: number,
@@ -3016,8 +2857,6 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     })
   }
 
-  /** The hint under a link: only where a Mod-click opens it and a plain click does not, and not
-   *  under a link that already has a tooltip of its own. */
   private linkHint(link: Element): string | undefined {
     if (!this.ready || !this.writable || link.hasAttribute('title'))
       return undefined
@@ -3029,8 +2868,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     return this.options.labels?.linkOpenHint ?? defaultLabels.linkOpenHint
   }
 
-  /** Selects the link a context-menu request landed on, then gives the host the link and where the
-   *  pointer was. False when there is nothing to hand over, so the web view shows its own menu. */
+  /** Selects the link a context-menu request landed on and hands the host the link and pointer position. False when there is nothing to hand over. */
   private linkMenu(element: Element, point: ClientPoint): boolean {
     const handler = this.events.linkMenu
     if (!handler || !this.ready || this.loading || this.literalSurface)
@@ -3077,11 +2915,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     })
   }
 
-  /** Replaces every binding. Keys are in ProseMirror's notation. A key given to two shortcuts goes
-   *  to the later one, in the order history, link opening, formatting, block moves, tables, so it lands the same
-   *  way every time. A table binding passes a key it shares with a block move to the move outside
-   *  a table. List indentation keys apply after all of these, and after the table keys the editor
-   *  keeps for itself. */
+  /** Replaces every binding, in ProseMirror's notation. A key given to two shortcuts goes to the later one, in the order history, link opening, formatting, block moves, tables. */
   setKeymap(keymap: Keymap): void {
     this.assertAlive()
     keymap = keymapBindings(keymap, 'keymap')
@@ -3107,9 +2941,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     this.literalKeys = bindings.literalKeys
   }
 
-  /** Dropped files land as one paragraph per path at the drop point: in place of an empty block, after
-   *  the top-level block otherwise, so a list or quote is not opened up by them. Throws
-   *  `invalid-argument`, and changes nothing, when a path is empty. */
+  /** Inserts dropped files as one paragraph per path at the drop point. Throws `invalid-argument`, changing nothing, when a path is empty. */
   insertPaths(
     paths: string[],
     at: ClientPoint,
@@ -3150,9 +2982,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     )
   }
 
-  /** Adds images as the last blocks of the document and leaves everything else as it is: no focus,
-   *  no scrolling, and the selection stays on the text it covered. For a host that attaches images
-   *  to a document the person is not editing at that moment. Returns false when it does nothing. */
+  /** Adds images as the last blocks, with no focus, scrolling or selection change. Returns false when it does nothing. */
   appendImages(images: ImageInsertion[], expectedGeneration?: number): boolean {
     this.assertAlive()
     images = imageInsertions(images)
@@ -3237,7 +3067,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     })
   }
 
-  /** Returns whether the document or the marks the next typed text takes changed. */
+  /** Runs a format command; `destination` goes only with `link`, `language` only with `codeBlock`. Returns whether the document or the next typed marks changed. */
   format(
     command: FormatCommand,
     options?: FormatOptions,
@@ -3245,7 +3075,6 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
   ): boolean {
     this.assertAlive()
     const checked = formatOptions(command, options)
-    // A rich text link's address loses the spaces at its ends, as a pasted link's does.
     if (checked?.destination !== undefined && this.document.handler.richText)
       checked.destination = checked.destination.trim()
     if (checked?.destination !== undefined)
@@ -3254,7 +3083,6 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     if (this.literalSurface) return false
     const view = this.editor.ctx.get(editorViewCtx)
     const before = view.state
-    // Alignment, and anything an RTF document cannot hold, applies only where it is available.
     if (
       (this.document.handler.richText || command.startsWith('align')) &&
       !this.unrecorded(() => this.commandState()).commands.format[command]
@@ -3277,11 +3105,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     )
   }
 
-  /**
-   * Refuses a link destination that is empty, that opens anything but a web, mail or phone address
-   * or a scheme the host listed, or, in Markdown, that the writer cannot save so that it reads back
-   * the same. In RTF, it also refuses what the rich text link rule refuses.
-   */
+  /** Refuses a destination that is empty, uses a scheme other than web, mail, phone or one the host listed, or that Markdown cannot save so it reads back the same. RTF adds its own link rule. */
   private checkDestination(destination: string, name: string): void {
     const rich = this.document.handler.richText != null
     checkDestination(
@@ -3295,20 +3119,14 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     if (problem) throw invalidArgument(`${name}: ${problem}`)
   }
 
-  /**
-   * With a destination, sets the link: on the whole link that holds the caret or the selection,
-   * keeping its title, or else on the selection. A reference link's shared definition is edited
-   * instead. Without one, removes that whole link, or every link in the selection. Marks waiting
-   * for the next typed text stay waiting.
-   */
+  /** With a destination, sets the link on the whole link at the caret or the selection, keeping its title; a reference link's shared definition is edited instead. Without one, removes the link or every link in the selection. */
   private link(destination: string | undefined): void {
     setLink(this.editor.ctx, destination, (label, value) =>
       this.editReferenceDefinition(label, value),
     )
   }
 
-  /** Changes the destination, and optionally the title, of the shared definition for `label`.
-   *  Returns false when no definition has that label. */
+  /** Changes the destination, and optionally the title, of the definition for `label`. False when none has that label. */
   editReferenceDefinition(
     label: string,
     destination: string,
@@ -3324,7 +3142,6 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     optionalString(title, 'title')
     this.assertMutation(expectedGeneration)
     if (this.literalSurface || this.document.handler.richText) return false
-    // The call names its definition, so it may change one that a fold hides.
     return this.naming(() =>
       editReferenceDefinition(
         this.editor.ctx.get(editorViewCtx),
@@ -3335,8 +3152,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     )
   }
 
-  /** Inserts a footnote reference, and a definition when the label has none, and returns whether
-   *  it did: formatted Markdown only. */
+  /** Inserts a footnote reference, and a definition if the label has none. Formatted Markdown only. */
   insertFootnote(label?: string, expectedGeneration?: number): boolean {
     this.assertAlive()
     const given = optionalString(label, 'label')
@@ -3355,8 +3171,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     return true
   }
 
-  /** Moves to the definition, or the first reference, of the footnote at the caret. Returns whether
-   *  there was one. */
+  /** Moves to the definition, or first reference, of the footnote at the caret. Returns whether there was one. */
   navigateFootnote(
     target: 'definition' | 'reference',
     expectedGeneration?: number,
@@ -3371,8 +3186,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     return true
   }
 
-  // Every public method runs through `facadeCall`, so each failure reaches its caller once, as an
-  // InkKitError. The type check below fails to compile when a public method is left out.
+  // The type check below fails to compile when a public method is left out of `facadeCall`.
   static {
     const methods = [
       'loadDocument',
@@ -3477,7 +3291,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
           }
           try {
             const result = this.facadeCall(() => method.apply(this, args), name)
-            // Only a pending result keeps its begin event, so a call that never settles shows.
+            // Only a pending result keeps its begin event.
             this.diagnostics.settle(begin, result instanceof Promise)
             return result instanceof Promise
               ? result.then(success, refused)

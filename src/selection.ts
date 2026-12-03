@@ -9,7 +9,6 @@ import type { EditorView } from '@milkdown/kit/prose/view'
 import { $prose } from '@milkdown/kit/utils'
 import { SelectionLayer } from './drawn-selection'
 
-/** A painted range and where it was, to tell whether the DOM under it has since been replaced. */
 interface Bounds {
   range: Range
   start: Node
@@ -26,18 +25,13 @@ const bounds = (range: Range): Bounds => ({
   endOffset: range.endOffset,
 })
 
-/**
- * Whether a range still holds the place it was painted at. A DOM range follows its text as
- * ProseMirror edits it, but when a decoration or a view replaces the nodes under it the range
- * moves to their parent, and what it covers is no longer the selected text.
- */
+/** A DOM range moves to the parent when a decoration or view replaces the nodes under it, so it no longer covers the selected text. */
 const unmoved = (painted: Bounds): boolean =>
   painted.range.startContainer === painted.start &&
   painted.range.startOffset === painted.startOffset &&
   painted.range.endContainer === painted.end &&
   painted.range.endOffset === painted.endOffset
 
-/** The stylesheet paints the selection under this name. */
 const name = 'inkkit-selection'
 const activeClass = 'inkkit-selection-active'
 
@@ -49,7 +43,6 @@ interface Span {
   index: number
 }
 
-/** The selected text within each block. */
 function covered(state: EditorState): Span[] {
   const { from, to, empty, visible } = state.selection
   if (empty || !visible) return []
@@ -73,8 +66,7 @@ function covered(state: EditorState): Span[] {
   return text
 }
 
-// These are the content containers of the textblock schemas InkKit installs. Walking
-// them once avoids ProseMirror's root-to-position scan for each selected paragraph.
+// Walking the content containers once avoids ProseMirror's root-to-position scan per paragraph.
 function blockContents(view: EditorView): Element[] {
   return Array.from(
     view.dom.querySelectorAll('p,h1,h2,h3,h4,h5,h6,pre,.inkkit-comment-block'),
@@ -116,7 +108,6 @@ function matchesBlock(node: ProseNode, content: Element | undefined): boolean {
 function blockRange(view: EditorView, span: Span, content: Element): Range {
   const range = view.dom.ownerDocument.createRange()
   range.selectNodeContents(content)
-  // Code controls and trailing caret aids are decorations, not document content.
   const children = Array.from(content.childNodes)
   const decoration = (node: Node) =>
     node instanceof Element &&
@@ -137,8 +128,7 @@ function blockRange(view: EditorView, span: Span, content: Element): Range {
   return range
 }
 
-// Adjacent plain blocks have no controls or decorations between their text. One
-// range paints the same text without making WebKit process thousands of ranges.
+// One range for adjacent plain blocks avoids WebKit processing thousands of ranges.
 function addBlockRanges(
   highlight: { add(range: Range): unknown },
   view: EditorView,
@@ -176,8 +166,7 @@ function addBlockRanges(
   flush()
 }
 
-// The host's choice belongs to the view, which outlives document loads, while a painter
-// is dropped with its last plugin view, which ProseMirror recreates on every state replacement.
+// The host's choice belongs to the view, which outlives loads; a painter is dropped with its last plugin view, which ProseMirror recreates on every state replacement.
 const hostActivation = new WeakMap<EditorView, boolean>()
 
 export function setSelectionHostActive(
@@ -201,20 +190,12 @@ function domRange(view: EditorView, span: Span): Range {
 const rootOf = (view: EditorView) =>
   view.dom.closest<HTMLElement>('.inkkit-root')!
 
-// Paint only selected text, without WebKit filling the surrounding margins.
-// An engine without the Custom Highlight API, or one that cannot style its
-// highlights (Firefox before 149), keeps its own selection, so the editor
-// still mounts and the selection stays visible.
+// Paint only selected text, without WebKit filling the margins. An engine without the Custom Highlight API, or unable to style it (Firefox before 149), keeps its own selection.
 const paintable = () =>
   typeof Highlight === 'function' &&
   'highlights' in CSS &&
   CSS.supports(`selector(::highlight(${name}))`)
 
-/**
- * Whether the view holds the user's input: its formatted surface, or the source or TXT
- * textarea beside it, has focus, or, in a read-only editor that takes no focus, the
- * document selection is inside it.
- */
 function focused(view: EditorView): boolean {
   const doc = view.dom.ownerDocument
   const surface = doc.activeElement
@@ -230,7 +211,6 @@ function focused(view: EditorView): boolean {
   return !view.editable && !!anchor && view.dom.contains(anchor)
 }
 
-/** Whether the focused element takes typing, so a selection kept elsewhere is still what the host is working on. */
 function takesText(element: Element | null): boolean {
   return (
     element instanceof HTMLInputElement ||
@@ -240,16 +220,10 @@ function takesText(element: Element | null): boolean {
   )
 }
 
-/**
- * One document has one selection, so the editors on it share one painter and one highlight.
- * The owner is the editor that most recently held the selection. Its selection is painted
- * in the active colour while it has focus in a focused window, and in the inactive colour
- * otherwise, so a host that selects a range from its search field, or blurs the editor,
- * still shows what is selected. Anything that takes the selection elsewhere releases it.
- */
+/** The editors on one document share one painter and highlight; the owner is the one that last held the selection, painted active only while focused in a focused window. */
 class Painter {
   private static readonly all = new WeakMap<Document, Painter>()
-  // The root is read once: it is gone from the page by the time the view is destroyed.
+  // The root is gone from the page by the time the view is destroyed.
   private readonly views = new Map<EditorView, HTMLElement>()
   private readonly win: Window
   private readonly custom = paintable()
@@ -298,7 +272,6 @@ class Painter {
     }
   }
 
-  /** A transaction gave this view a selection. A focused owner is not taken over by an editor that is not. */
   take(view: EditorView): void {
     if (
       !this.owner ||
@@ -310,7 +283,6 @@ class Painter {
     this.sync()
   }
 
-  /** The owner's document changed, or its selection moved with it. */
   changed(view: EditorView): void {
     if (this.owner === view) this.sync()
   }
@@ -327,9 +299,7 @@ class Painter {
     this.sync()
   }
 
-  // The owner keeps its highlight while focus is in another field, or after the host
-  // blurs it (the engine then drops its own selection). A selection made anywhere else
-  // on the page replaces it, as it would a native selection.
+  // The owner keeps its highlight while focus is in another field or the host blurs it; a selection made elsewhere replaces it.
   private readonly onSelectionChange = () => {
     const owner = this.owner
     if (!owner || focused(owner)) return
@@ -385,11 +355,9 @@ class Painter {
       blocks++
       return false
     })
-    // An unexpected node view keeps the existing mapping, never paints the wrong block.
     if (mapped && contents.length === blocks)
       addBlockRanges(highlight, owner, spans, contents)
     else for (const span of spans) highlight.add(domRange(owner, span))
-    // A drawn layer paints what it can; the rest, and every range without one, is a highlight.
     const layer = this.layers.get(owner)
     const painted = layer ? layer.draw(ranges) : ranges
     if (this.custom) {
@@ -408,14 +376,8 @@ class Painter {
   }
 }
 
-/**
- * Paints the selection. With `drawn`, a layer draws it centred on each line of text, and only
- * text it can't draw behind falls back to a custom highlight.
- */
 export const selectionPlugin = (drawn: boolean) =>
   $prose(() => {
-    // Counts the transactions that set a selection, which separates a view that was given
-    // one from a view whose document changed.
     const key = new PluginKey<number>('selection')
     return new Plugin<number>({
       key,

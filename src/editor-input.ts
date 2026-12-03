@@ -25,10 +25,7 @@ import { continuesParagraph } from './html-syntax'
 
 const quotes = new Set(['blockquote', 'inkkit_callout'])
 
-// A list item that opens with a quote holds an empty first paragraph, because the schema needs
-// one. Once a paragraph has left the quote, the empty one would be written as a `<br />` line, so
-// it goes. A `<br />` line an author wrote reads as the same paragraph, and stays while the quote
-// does.
+// A list item opening with a quote holds an empty first paragraph; once a paragraph leaves the quote it would write as `<br />`, so it goes. An authored `<br />` line stays.
 export function liftQuote(
   state: EditorState,
   range: NodeRange,
@@ -51,14 +48,10 @@ export function liftQuote(
   return tr
 }
 
-// Backspace right after an input rule, such as a typed code fence, takes it back. The handlers for
-// quotes and list items below would otherwise lift or join the block the rule made.
+// Backspace after an input rule takes it back; the quote and list handlers would otherwise lift or join the rule's block.
 export const undoTypedRule = $prose(() => keymap({ Backspace: undoInputRule }))
 
-// Backspace at the start of a quote's or callout's first block is left alone
-// by the preset, or joins the block to the one above; leaving the quote is what
-// a Backspace there means. A callout's only block stays while it holds text,
-// because lifting it would remove the callout and its title.
+// The preset leaves Backspace at a quote's or callout's first block alone or joins upward; it leaves the quote instead. A callout's only block stays while it holds text, since lifting it would remove the title.
 export const quoteBackspace = $prose(() =>
   keymap({
     Backspace: (state, dispatch) => {
@@ -84,11 +77,7 @@ export const quoteBackspace = $prose(() =>
   }),
 )
 
-// A tag alone on the line after a paragraph's text belongs to that paragraph. Split before it, the
-// new paragraph would begin with the tag, which Markdown reads as an HTML block. Enter at the end
-// of the text before such tag lines goes after them, so the tags stay with the paragraph they
-// continue. A task item is left to its own Enter: its new item begins with a task box, so the tag
-// is inline there and the ordinary split is kept.
+// A tag alone on the line after a paragraph belongs to it: a split before it would start a paragraph with the tag, which Markdown reads as an HTML block. A task item keeps the ordinary split.
 export const lazyTagEnter = $prose(() =>
   keymap({
     Enter: (state, dispatch, view) => {
@@ -112,7 +101,6 @@ export const lazyTagEnter = $prose(() =>
           valid &&= child.type.name === 'hardbreak'
           expecting = 'tag'
         } else if (child.isText && !/\S/.test(child.text!)) {
-          // The spaces before the tag.
         } else {
           valid &&=
             child.type.name === 'html' &&
@@ -130,10 +118,7 @@ export const lazyTagEnter = $prose(() =>
   }),
 )
 
-// The preset's Enter in an empty block lifts it out of its parent, splitting
-// the parent when the block is not its last. A callout split that way repeats
-// its header, so Enter there adds a paragraph instead, and leaves the callout
-// only from its last block.
+// The preset's Enter in an empty callout block splits the callout and repeats its header; add a paragraph instead and leave only from the last block.
 export const calloutEnter = $prose(() =>
   keymap({
     Enter: (state, dispatch) => {
@@ -157,10 +142,7 @@ export const calloutEnter = $prose(() =>
   }),
 )
 
-// With `continueLists` off, Return in a list item's text splits the paragraph inside the same item
-// instead of starting the next item. A document that holds one paragraph in an item, such as RTF,
-// takes a line break there instead. Return in an empty paragraph still leaves the list, so a list
-// can be ended from the keyboard.
+// With `continueLists` off, Return splits the paragraph inside the item (RTF, with one paragraph per item, takes a line break). Return in an empty paragraph still leaves the list.
 export const listItemEnter = (continueLists: () => boolean) =>
   $prose((ctx) =>
     keymap({
@@ -192,7 +174,6 @@ export const listItemEnter = (continueLists: () => boolean) =>
     }),
   )
 
-// The preset copies the completed state when it splits a task.
 export const taskItemEnter = $prose(() =>
   keymap({
     Enter: (state, dispatch) => {
@@ -222,17 +203,13 @@ export const taskItemEnter = $prose(() =>
   }),
 )
 
-// The preset lifts only an item's first line, which cannot leave on its own while the item holds
-// more, such as a nested list: at the top of a document Backspace did nothing, and below another block
-// it merged the line upward and left an empty bullet. The whole item is lifted instead, and a nested
-// list it held joins the items that followed, since both now sit at one level.
+// The preset lifts only an item's first line, which cannot leave while the item holds more: lift the whole item, and a nested list joins the items that followed.
 export const listItemBackspace = $prose(() =>
   keymap({
     Backspace: (state, dispatch) => {
       const { $from, empty } = state.selection
       if (!empty || $from.parentOffset > 0 || $from.depth < 3) return false
       const item = $from.node(-1)
-      // Joining an empty task backward leaves its paragraph inside the previous task.
       if (
         item.type.name === 'list_item' &&
         item.attrs.checked != null &&
@@ -264,8 +241,6 @@ export const listItemBackspace = $prose(() =>
   }),
 )
 
-// Lifting an item out of a list that no item holds, the preset leaves a nested list the item held
-// beside the items that followed. Out of a nested list it joins the two itself.
 export const liftItem: Command = (state, dispatch) => {
   const itemType = state.schema.nodes.list_item!
   const { $from, $to } = state.selection
@@ -290,9 +265,7 @@ export const liftItem: Command = (state, dispatch) => {
   return true
 }
 
-// Backspace in the empty line left by ending a list in the middle removes it and joins the two
-// lists again, as they were before. In the empty item left by ending a nested list in the middle,
-// it moves the item back into the nested list before it, with the items it took along.
+// Backspace in the empty line left by ending a list mid-way rejoins the lists; in an empty item left by ending a nested list it moves back into the nested list.
 export const rejoinLists = $prose(() =>
   keymap({
     Backspace: (state, dispatch) => {
@@ -319,7 +292,6 @@ export const rejoinLists = $prose(() =>
           return false
         if (dispatch) {
           const at = $from.before(-1)
-          // The end of the content of the list the item before ends with.
           const end = at - 2
           const tr = state.tr
             .delete(at, at + container.nodeSize)
@@ -350,9 +322,7 @@ export const rejoinLists = $prose(() =>
   }),
 )
 
-// Enter in an empty item in the middle of a nested list split that list around a line left in the
-// item holding it, which Markdown cannot write, so the edit was refused. The item moves out a level
-// instead, as the last item of a nested list does, and the items after it become its own.
+// Enter in an empty mid-list nested item would split the list around a line Markdown cannot write, so the edit was refused; the item moves out a level instead.
 export const nestedItemEnter = $prose(() =>
   keymap({
     Enter: (state, dispatch) => {
@@ -373,12 +343,7 @@ export const nestedItemEnter = $prose(() =>
   }),
 )
 
-// Items an edit moves between lists, such as ending a list in the middle or lifting an item out a
-// level, keep the attributes ProseMirror copies with them, which then disagree with their new list.
-// An item takes its list's kind, which the reopened Markdown would give it. A list split from an
-// ordered list, which ProseMirror starts from the first list's number, continues from the items
-// left before it, as Markdown written so numbers it. Items are followed by position, since
-// relabelling replaces their nodes.
+// Items moved between lists keep attributes that disagree with their new list: take the list's kind, and number a list split from an ordered list from the items before it. Items are followed by position since relabelling replaces nodes.
 export const movedListItems = $prose(
   () =>
     new Plugin({
@@ -393,7 +358,6 @@ export const movedListItems = $prose(
         const maps = transactions.flatMap((tr) => tr.mapping.maps)
         const mapping = new Mapping(maps)
         const inverse = mapping.invert()
-        // The ordered list and index of the item whose content starts at a position.
         const itemAt = (doc: ProseNode, pos: number) => {
           const $pos = doc.resolve(pos)
           return $pos.depth > 1 &&
@@ -419,7 +383,6 @@ export const movedListItems = $prose(
           const origin = back.deleted
             ? undefined
             : itemAt(oldState.doc, back.pos)
-          // The original list itself, which lost the items before this one.
           if (!origin?.index || mapping.map(origin.at, 1) === pos) return
           const $list = doc.resolve(pos)
           let before = 0
@@ -437,9 +400,7 @@ export const movedListItems = $prose(
             )
               before++
           }
-          // A part split at its own level continues the numbering. A list
-          // that comes to follow the first line of an item starts from 1,
-          // since Markdown reads a list after a line only when it does.
+          // A list that follows an item's first line starts from 1, since Markdown reads a list after a line only then.
           const order = before
             ? Number(origin.list.attrs.order) + before
             : $list.parent.type === itemType
@@ -499,8 +460,7 @@ function isList(node: ProseNode): boolean {
   return node.type.name === 'bullet_list' || node.type.name === 'ordered_list'
 }
 
-// Two lists of one kind side by side are written with a changed marker to keep them apart, and the
-// document shows a gap between them, so an edit that leaves them so joins them.
+// Two adjacent lists of one kind are written with a changed marker, so an edit that leaves them so joins them.
 function joinLists(tr: Transaction, start: number, index: number): void {
   const $start = tr.doc.resolve(start)
   const before = $start.parent.maybeChild(index - 1)

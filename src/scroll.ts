@@ -1,13 +1,7 @@
-/** Rounds a distance away from zero, to a whole number of pixels. */
 export const scrollOutward = (distance: number) =>
   distance > 0 ? Math.ceil(distance) : Math.floor(distance)
 
-/**
- * Scrolls an element by a distance and returns what it did not scroll. A
- * scroll position is a whole number of pixels in some engines, so a fraction
- * is rounded away from zero: rounded to nothing, a reveal would leave the last
- * fraction of the target outside the element.
- */
+/** Scrolls by a distance and returns what it did not scroll. Some engines scroll whole pixels, so a fraction rounds away from zero: rounded to nothing, a reveal would leave the target's last fraction outside. */
 export function scrollWholePixels(
   element: HTMLElement,
   vertical: number,
@@ -18,8 +12,7 @@ export function scrollWholePixels(
     left = element.scrollLeft
   const target = top + scrollOutward(vertical)
   const last = element.scrollHeight - element.clientHeight
-  // Only padding is left beyond the target, so show it: a reveal that stops
-  // at the first or last line would otherwise hide that padding.
+  // Only padding is left beyond the target, so show it.
   element.scrollTop =
     vertical < 0 && target <= padding.top
       ? 0

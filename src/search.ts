@@ -37,8 +37,6 @@ interface HighlightState {
   deco: DecorationSet
 }
 
-// Keep the library's query/command state and match semantics, but do not
-// rebuild every match when only the selection or one block changed.
 export function search(): Plugin {
   const original = baseSearch()
   return new Plugin<HighlightState>({
@@ -341,8 +339,7 @@ export function replaceFormattedRange(
   const start = view.state.doc.resolve(from)
   const end = view.state.doc.resolve(to)
   let textOnly = start.parent === end.parent && start.parent.inlineContent
-  // Visit only the block's own content. Walking the document would also
-  // visit the list, quote or table around the block and refuse the range.
+  // Visit only the block's own content: walking the document would reach the enclosing list, quote or table and refuse the range.
   if (textOnly)
     start.parent.nodesBetween(start.parentOffset, end.parentOffset, (node) => {
       if (!node.isText) textOnly = false

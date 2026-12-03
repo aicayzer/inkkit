@@ -33,7 +33,6 @@ interface SuggestionHost {
 }
 let sequence = 0
 
-/** One focused text surface owns one suggestions list; providers own only matching and edits. */
 export class Suggestions {
   private session?: SuggestionSession
   private view?: EditorView
@@ -162,7 +161,6 @@ export class Suggestions {
       const glyph = document.createElement('span')
       glyph.className = 'inkkit-suggestion-glyph'
       glyph.setAttribute('aria-hidden', 'true')
-      // Generated content keeps the row's readable text equal to its name.
       glyph.dataset.glyph = row.glyph
       element.append(glyph, document.createTextNode(row.name))
       element.addEventListener('mousedown', (event) => event.preventDefault())
@@ -197,8 +195,7 @@ export class Suggestions {
     const right = viewport.right - 4
     const bottom = viewport.bottom - 4
     this.popup.style.maxWidth = `${Math.max(0, right - left)}px`
-    // Measure the CSS row limit again when a keyboard or pinch zoom changes
-    // the visible viewport, so a previously shortened list can grow back.
+    // Re-measure the CSS row limit when a keyboard or pinch zoom changes the visible viewport.
     this.popup.style.maxHeight = ''
     const naturalHeight = this.popup.getBoundingClientRect().height
     const below = Math.max(0, bottom - caret.bottom - 4)

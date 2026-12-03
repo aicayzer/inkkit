@@ -35,9 +35,6 @@ import {
   unrepresentable,
 } from './rich-text-prose'
 
-// Conversion between Markdown and rich text. It is the one module that reads both formats; the
-// rich text handler itself reaches no Markdown code.
-
 class Losses {
   private readonly counts = new Map<FormatLossCode, number>()
   add(code: FormatLossCode): void {
@@ -66,11 +63,9 @@ const richMarks: Readonly<Record<string, RichTextMark['type']>> = {
 const isList = (node: ProseNode) =>
   node.type.name === 'bullet_list' || node.type.name === 'ordered_list'
 
-/** Reads a formatted Markdown document as rich text, counting what RTF cannot hold. */
 class MarkdownReader {
   readonly lost = new Losses()
 
-  /** Appends text, counting characters RTF can't hold, which become U+FFFD. */
   private append(
     builder: InlineBuilder,
     text: string,
@@ -106,17 +101,14 @@ class MarkdownReader {
         result.push({ type: 'link', href })
       } else result.push({ type })
     }
-    // RTF keeps no underline on a link.
     if (
       result.some((mark) => mark.type === 'link') &&
       result.some((mark) => mark.type === 'underline')
     )
       this.lost.add('link-underline')
-    // The schema keeps superscript and subscript apart; a heading's bold may repeat a strong mark.
     return canonicalMarks(result)
   }
 
-  /** Appends a textblock's inline content. */
   inline(
     node: ProseNode,
     builder: InlineBuilder,
@@ -178,7 +170,6 @@ class MarkdownReader {
     })
   }
 
-  /** The blocks for `node`, `depth` lists deep. */
   blocks(node: ProseNode, depth: number): RichTextBlock[] {
     switch (node.type.name) {
       case 'paragraph':
@@ -211,7 +202,6 @@ class MarkdownReader {
         const blocks: RichTextBlock[] = []
         node.forEach((child) => blocks.push(...this.blocks(child, depth)))
         const label = `[${String(node.attrs.label)}] `
-        // The label leads the note's first paragraph, as the note reads in clipboard text.
         const first = blocks[0]
         const builder = new InlineBuilder()
         builder.text(first?.type === 'paragraph' ? label : label.trim(), [])
@@ -247,11 +237,9 @@ class MarkdownReader {
             : 'image',
         )
         return []
-      // A reference definition shows nothing; the links that use it keep its address.
       case 'reference_definition':
         return []
       default: {
-        // An unknown container gives up its text.
         if (node.isTextblock) return [this.paragraph(node)]
         const blocks: RichTextBlock[] = []
         node.forEach((child) => blocks.push(...this.blocks(child, depth)))
@@ -280,7 +268,6 @@ class MarkdownReader {
     return { type: 'table', rows }
   }
 
-  /** A table inside a list item, as lines of tab-separated cells. */
   private tableLines(node: ProseNode): RichTextBlock[] {
     const table = this.table(node) as RichTextBlock & { type: 'table' }
     return table.rows.map((row) => {
@@ -356,7 +343,6 @@ class MarkdownReader {
   }
 }
 
-/** A formatted Markdown document as rich text, with what RTF could not hold. */
 export function markdownToRichText(doc: ProseNode): {
   document: RichTextDocument
   lost: readonly FormatLoss[]
@@ -364,7 +350,6 @@ export function markdownToRichText(doc: ProseNode): {
   const reader = new MarkdownReader()
   const blocks: RichTextBlock[] = []
   doc.forEach((node) => blocks.push(...reader.blocks(node, 0)))
-  // The editor's one empty paragraph is an empty document.
   if (
     blocks.length === 1 &&
     blocks[0]!.type === 'paragraph' &&
@@ -374,8 +359,6 @@ export function markdownToRichText(doc: ProseNode): {
   return { document: { version: 1, blocks }, lost: reader.lost.list() }
 }
 
-/** A rich text document as Markdown, with what Markdown could not hold: alignment. Underline,
- *  superscript and subscript are written as `<u>`, `<sup>` and `<sub>`. */
 export function richTextToMarkdown(
   ctx: Ctx,
   document: RichTextDocument,
@@ -384,8 +367,7 @@ export function richTextToMarkdown(
   const { schema } = ctx.get(editorViewCtx).state
   const ready = markdownReady(document, lost)
   const text = serialize(ctx, htmlBreaksInCells(richTextToProse(schema, ready)))
-  // The Markdown must read back as the document less its alignment, or the conversion would lose
-  // something it doesn't report.
+  // The Markdown must read back as the document less its alignment, or the conversion would lose something unreported.
   let reread: RichTextDocument | undefined
   try {
     reread = markdownToRichText(ctx.get(parserCtx)(text)).document
@@ -400,18 +382,12 @@ export function richTextToMarkdown(
   return { text, lost: lost.list() }
 }
 
-/** Marks that show on a space: moving a space out of one changes what the reader sees. */
 const visibleOnSpace = new Set<RichTextMark['type']>([
   'underline',
   'strikethrough',
   'link',
 ])
 
-/**
- * `content` as Markdown can write it. An emphasis, strikethrough, link or HTML mark can't start or
- * end with a space, so leading and trailing spaces move outside the run, and a run of only spaces
- * loses its marks. A code span keeps its spaces. Counts `mark-spaces` where a visible mark moved.
- */
 function markdownInlines(
   content: readonly RichTextInline[],
   lost: Losses,
@@ -423,8 +399,7 @@ function markdownInlines(
       continue
     }
     let marks = inline.marks ?? []
-    // A code span of only spaces is written without its other marks, and would otherwise run
-    // into a code span beside it; it keeps only its code mark.
+    // A code span of only spaces is written with only its code mark, or it would run into a neighbouring code span.
     if (
       /^ +$/.test(inline.text) &&
       marks.some((mark) => mark.type === 'code')
@@ -457,11 +432,6 @@ function markdownInlines(
   return builder.finish()
 }
 
-/**
- * `document` as Markdown can hold it, with what that drops counted in `lost`: alignment, a mark's
- * edge spaces, a paragraph's only line break, which Markdown reads back as an empty paragraph, and
- * empty paragraphs at the end, which Markdown doesn't keep.
- */
 function markdownReady(
   document: RichTextDocument,
   lost: Losses,
@@ -491,7 +461,6 @@ function markdownReady(
     }
   }
   const blocks = document.blocks.map(block)
-  // Markdown keeps no empty paragraph at the end of a document.
   while (
     blocks.length > 1 &&
     blocks.at(-1)!.type === 'paragraph' &&
@@ -503,7 +472,6 @@ function markdownReady(
   return { version: 1, blocks }
 }
 
-/** Whether two documents are the same, counting one empty paragraph as an empty document. */
 function sameDocument(a: RichTextDocument, b: RichTextDocument): boolean {
   const text = (document: RichTextDocument) =>
     JSON.stringify(
@@ -516,8 +484,6 @@ function sameDocument(a: RichTextDocument, b: RichTextDocument): boolean {
   return text(a) === text(b)
 }
 
-/** Markdown for content copied from a rich text document. Unlike a conversion it reports no
- *  losses and isn't read back: a copy may lose alignment. */
 export function richContentMarkdown(ctx: Ctx, content: Slice): string {
   const { schema } = ctx.get(editorViewCtx).state
   const empty = schema.topNodeType.createAndFill()!
@@ -533,8 +499,6 @@ export function richContentMarkdown(ctx: Ctx, content: Slice): string {
   return serialize(ctx, htmlBreaksInCells(doc))
 }
 
-/** `node` with each line break in a table cell written as `<br />`, since a cell is one line of
- *  Markdown. */
 function htmlBreaksInCells(node: ProseNode, inCell = false): ProseNode {
   if (node.type.name === 'hardbreak')
     return inCell

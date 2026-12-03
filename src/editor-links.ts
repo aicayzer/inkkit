@@ -29,7 +29,6 @@ export function checkDestination(
     throw invalidArgument(
       `${name} must be relative, or an address with an allowed scheme (http, https, mailto, tel or one of linkSchemes), with no control characters`,
     )
-  // A rich text link keeps any address that link safety allows; only Markdown must also write it.
   if (!markdown) return
   const { schema } = ctx.get(editorViewCtx).state
   const written = serialize(
@@ -61,10 +60,7 @@ export function setLink(
   const { selection, storedMarks } = state
   const { from, to, empty } = selection
   const stored = empty ? type.isInSet(storedMarks ?? []) : undefined
-  // Links end at their edges, so a caret at a link's end, where typing
-  // continues or leaves it, is still at that link.
   const beside = empty ? (selection.$from.nodeBefore?.marks ?? []) : []
-  // A stored link that the caret already sits in is that link, kept when another mark was toggled.
   if (
     stored &&
     !stored.isInSet(selection.$from.marks()) &&
@@ -86,7 +82,6 @@ export function setLink(
       : (state.doc.nodeAt(from)?.marks ?? []),
   )
   const extent = mark && markRun(state.doc, mark, from, to)
-  // Steps clear the stored marks; the ones other than the old link are put back.
   const keepStored = (tr: Transaction, link?: ProseMark) => {
     if (!storedMarks) return tr
     const kept = type.removeFromSet(storedMarks)
@@ -154,7 +149,6 @@ export function editReferenceDefinition(
     url: destination,
     title: title == null ? definition.node.attrs.title : singleLine(title),
   })
-  // A refused edit makes the call throw `preservation` and change nothing.
   view.dispatch(transaction)
   return true
 }
@@ -185,8 +179,6 @@ export function openSelectedLink(
       runtime.report(coded(error, 'file-unavailable'))
     }
   } else {
-    // Prefer the character after a boundary, then the one before it, just
-    // as a caret at either end of a rendered link belongs to that link.
     const mark = [selection.$from.nodeAfter, selection.$from.nodeBefore]
       .flatMap((node) => node?.marks ?? [])
       .find((mark) => mark.type.name === 'link')

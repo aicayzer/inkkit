@@ -8,9 +8,7 @@ import { Plugin } from '@milkdown/kit/prose/state'
 import { $prose } from '@milkdown/kit/utils'
 import { createDropIndicatorPlugin } from 'prosemirror-drop-indicator'
 
-// Milkdown's drop indicator, except that it does not hide once the editor is
-// gone. The indicator hides 30 ms after a drop or drag end, and setting its
-// state after the editor is destroyed throws.
+// Milkdown's drop indicator, but not hidden once the editor is gone: setting its state after destroy throws.
 const dropIndicator = $prose((ctx) => {
   let live = false
   const plugin = createDropIndicatorPlugin({

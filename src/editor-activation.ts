@@ -9,12 +9,8 @@ interface ActivationRuntime {
   view(): EditorView
   footnote(): void
   openLink(href: string): void
-  /** Whether the person can edit. When not, a plain click opens a link. */
   editable(): boolean
-  /** What to draw under a link that the pointer rests on, or undefined for no hint. */
   hint(link: Element): string | undefined
-  /** Hands a link's context-menu request to the host. False when the host takes none or `element`
-   *  is not a link, so the web view's own menu shows. */
   linkMenu(element: Element, point: ClientPoint): boolean
   report(error: unknown): void
 }
@@ -36,7 +32,6 @@ function clickedReference(
   }
 }
 
-/** Owns link and footnote activation listeners on the editor root. */
 export class EditorActivation {
   private untrackModifier?: () => void
   private readonly hint: LinkHint
@@ -73,7 +68,7 @@ export class EditorActivation {
     if (!element) return false
     const identifier = element.getAttribute('data-inkkit-footnote-reference')
     const view = this.runtime.view()
-    // The reference that was activated, not the first one with its label, which a fold may hide.
+    // The reference activated, not the first with its label, which a fold may hide.
     const position =
       clickedReference(view, element, identifier) ??
       footnoteReferencePosition(view.state.doc, identifier)
@@ -104,11 +99,9 @@ export class EditorActivation {
     if (this.activateFootnote(event)) return
     const anchor = (event.target as HTMLElement).closest('a[href]')
     if (!anchor) return
-    // A read-only surface is not editable, so the browser would follow the link itself;
-    // only the host opens links.
+    // A read-only surface is not editable, so the browser would follow the link itself; only the host opens links.
     event.preventDefault()
     if (!opensLink(event, this.runtime.editable())) return
-    // Rendering has already refused addresses outside the allowed schemes.
     const href = anchor.getAttribute('href')
     if (href) this.runtime.openLink(href)
   }

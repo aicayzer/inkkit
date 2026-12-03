@@ -40,7 +40,6 @@ export function insertPlainText(view: EditorView, text: string): void {
           .replaceSelection(new Slice(Fragment.from(paragraph), 1, 1))
           .scrollIntoView()
     if (!transaction) return
-    // Dispatch validates after appended plugins have normalized the edit.
     const isolated = lines.length > 1
     view.dispatch(isolated ? closeHistory(transaction) : transaction)
     if (isolated)
@@ -100,7 +99,6 @@ export function insertImages(
       : view.state.tr.replaceSelection(
           new Slice(Fragment.fromArray(blocks), 0, 0),
         )
-  // After the last image, so typing continues below it rather than in the block that follows.
   const last = blocks.at(-1)!.firstChild
   let after: number | undefined
   tr.doc.descendants((node, pos) => {
@@ -133,7 +131,6 @@ export function appendImages(
   return true
 }
 
-// One paragraph per image: each is read back as a standalone image block where one fits.
 function imageBlocks(schema: Schema, images: ImageInsertion[]): ProseNode[] {
   return images.map((image) =>
     schema.nodes.paragraph!.create(
@@ -147,8 +144,7 @@ function imageBlocks(schema: Schema, images: ImageInsertion[]): ProseNode[] {
   )
 }
 
-// A table cell holds one line, so the images sit side by side where the selection was, with no
-// space between them: a space beside an image in a cell is saved as `&#x20;`.
+// A space beside an image in a table cell is saved as `&#x20;`, so the images sit together.
 function insertInlineImages(view: EditorView, images: ImageInsertion[]): void {
   const { state } = view
   const oneLine = (text: string) => text.replace(/\s*[\r\n]+\s*/g, ' ')

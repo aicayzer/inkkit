@@ -10,8 +10,7 @@ import {
 import { commentsVisible } from './comments'
 import type { BlockMoveDirection } from './types'
 
-// The nodes whose children move among themselves. A list item is not one: a
-// move inside an item moves the item, with any sublist it holds.
+// A move inside a list item moves the item, with its sublist.
 const containers = new Set([
   'doc',
   'blockquote',
@@ -29,18 +28,14 @@ const tableParts = new Set([
   'table_header',
 ])
 
-/** On a move's transaction, the blocks it carried, so their source can go
- *  with them. */
 export const carriedBlocks = new PluginKey<readonly ProseNode[]>(
   'carriedBlocks',
 )
 
 interface Move {
-  /** The container's depth and the index range of the blocks that move. */
   depth: number
   start: number
   end: number
-  /** The index range of the neighbours they move past. */
   past: [number, number]
 }
 
@@ -48,11 +43,6 @@ const frontMatter = (node: ProseNode) =>
   node.type.name === 'literal_markdown' &&
   /^(?:---|\+\+\+)[ \t]*\r?\n/.test(node.textContent)
 
-/**
- * The move a selection makes, or `'boundary'` when its blocks are already
- * first or last in their container, or `undefined` when it has no blocks to
- * move, such as in a table, where the table's own row moves apply.
- */
 function plan(
   state: EditorState,
   direction: BlockMoveDirection,
@@ -64,11 +54,9 @@ function plan(
   const range = $from.blockRange($to, (node) => containers.has(node.type.name))
   if (!range) return undefined
   const container = range.parent
-  // Front matter is read only at the start of the note, so it stays first.
   const first = range.depth === 0 && frontMatter(container.child(0)) ? 1 : 0
   if (range.startIndex < first) return undefined
-  // A comment the person can't see is not a place to move to: the move goes
-  // past it and the next block they can see.
+  // A comment the person can't see is not a place to move to.
   const hidden = (index: number) =>
     !commentsVisible(state) &&
     container.child(index).type.name === 'comment_block'
@@ -90,7 +78,6 @@ function plan(
   }
 }
 
-/** Whether `moveBlock` would move the blocks at the selection. */
 export function canMoveBlock(
   state: EditorState,
   direction: BlockMoveDirection,
@@ -98,11 +85,6 @@ export function canMoveBlock(
   return typeof plan(state, direction) === 'object'
 }
 
-/**
- * `'move'` when `moveBlock` would move the blocks at the selection,
- * `'boundary'` when they are already first or last in their container, and
- * undefined when there are none to move, as in a table.
- */
 export function blockMove(
   state: EditorState,
   direction: BlockMoveDirection,
@@ -111,11 +93,6 @@ export function blockMove(
   return typeof move === 'object' ? 'move' : move
 }
 
-/**
- * Moves the blocks at the selection past their neighbour in `direction`, as
- * one step that keeps the moved and the passed nodes as they are, so their
- * authored source travels with them. Returns undefined when nothing moves.
- */
 export function moveBlockTransaction(
   state: EditorState,
   direction: BlockMoveDirection,
@@ -141,7 +118,6 @@ export function moveBlockTransaction(
   const tr = state.tr
     .replaceWith(from, to, Fragment.fromArray(reordered))
     .setMeta(carriedBlocks, reordered)
-  // The selection keeps its place in the moved text.
   const shift = up
     ? -passed.reduce((size, node) => size + node.nodeSize, 0)
     : passed.reduce((size, node) => size + node.nodeSize, 0)

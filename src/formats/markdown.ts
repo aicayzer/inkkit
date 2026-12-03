@@ -16,8 +16,6 @@ import { hasAuthoredImagesInLiterals, printableMarkdown } from '../print'
 import { InkKitError } from '../types'
 import type { FormatHandler } from './types'
 
-/** Markdown, read and saved through source preservation, so an unedited file saves exactly and an
- *  edit changes only the bytes it touched. */
 export const markdownFormat: FormatHandler = {
   format: 'md',
   promise: 'exact',
@@ -58,7 +56,6 @@ export const markdownFormat: FormatHandler = {
   },
   async clipboard({ snapshot, all, version, output, run, assertCurrent }) {
     const { schema, selection } = output.ctx().get(editorViewCtx).state
-    // A partial copy in the source editor reads only the selected source.
     const doc =
       all || !output.sourceMode()
         ? output.exportDocument(snapshot.text)

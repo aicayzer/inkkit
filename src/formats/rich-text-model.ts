@@ -8,35 +8,25 @@ import type {
   RichTextTableCell,
 } from '../types'
 
-// The rules and messages mirror `apple/Sources/InkKitRTF/Validation.swift`, so a document the
-// host's converter accepts loads here, and the canonical form is the same on both sides.
+// Rules and messages mirror `apple/Sources/InkKitRTF/Validation.swift`, so the host's converter and this agree on canonical form.
 
-/** The deepest list nesting RTF can hold (`\ilvl` 0 to 8). */
 export const maximumListDepth = 9
 
-/** The largest first number of an ordered list that RTF writes and reads back unchanged, as
- *  measured with the host's converter. */
+/** The largest ordered-list start RTF writes and reads back unchanged, as measured with the host's converter. */
 export const maximumListStart = 2_147_483_647
 
-/** The most columns, and cells, a table may have. The host's converter refuses a larger table
- *  when it reads RTF, because every row is as wide as the widest and a short file could declare
- *  millions of empty cells, so a document with one is refused here rather than saved as a file
- *  that cannot be reopened. */
+/** The host's converter refuses a larger table when it reads RTF (a short file could declare millions of empty cells), so one is refused here rather than saved unreadable. */
 export const maximumTableColumns = 1_000
 export const maximumTableCells = 100_000
 
-/** Whether a table of this size is within both limits. */
 export function tableFits(rows: number, columns: number): boolean {
   return columns <= maximumTableColumns && rows * columns <= maximumTableCells
 }
 
-/** Characters a run never holds: they would change the structure, stand for an attachment or end
- *  the text when RTF is written. */
 const forbidden = /[\u0000\n\r\u000b\u000c\u0085\u2028\u2029\ufffc]/
 const loneSurrogate =
   /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/
 
-/** Why a run cannot hold `text`, or undefined. Loading and editing share the rule. */
 export function textProblem(text: string): string | undefined {
   const bad = forbidden.exec(text)
   if (bad) return `text cannot hold ${scalarName(bad[0])}`
@@ -44,19 +34,14 @@ export function textProblem(text: string): string | undefined {
   return undefined
 }
 
-/** Why `href` cannot be a link's address, or undefined. Any address that is not empty and holds
- *  no control character is kept, as the host's converter keeps it; loading, editing, paste and the
- *  converter share the rule. Edits and paste also apply InkKit's link safety. */
 export function linkProblem(href: string): string | undefined {
   if (!href) return 'a link needs an address'
   if (/[\u0000-\u001f\u007f-\u009f]/.test(href))
     return 'a link address cannot hold a control character'
-  // An address follows the rule for text too, such as no lone surrogate.
   const problem = textProblem(href)
   return problem && `a link address ${problem.replace(/^text /, '')}`
 }
 
-/** The canonical order of marks. */
 export const markRank = {
   bold: 0,
   italic: 1,
@@ -96,8 +81,7 @@ function scalarName(text: string): string {
   return `U+${code.padStart(4, '0')}`
 }
 
-/** Collects inline content in canonical form: adjacent runs with equal marks merge, and each run
- *  is NFC after merging, because joining two NFC strings can leave a sequence that composes. */
+// Joining two NFC strings can leave a sequence that composes, so runs are NFC after merging.
 export class InlineBuilder {
   readonly content: RichTextInline[] = []
   private marksKey?: string
@@ -130,8 +114,7 @@ export class InlineBuilder {
   }
 }
 
-/** Marks in canonical order. A link's run never also has underline: a link's underline is how it
- *  is drawn, so RTF readers report it on every link. */
+// A link's underline is how it is drawn, so RTF readers report it on every link.
 export function canonicalMarks(marks: readonly RichTextMark[]): RichTextMark[] {
   const sorted = [...marks].sort((a, b) => markRank[a.type] - markRank[b.type])
   return sorted.some((mark) => mark.type === 'link')
@@ -332,11 +315,6 @@ function readList(
     : { type: 'list', ordered: block.ordered, start, items }
 }
 
-/**
- * Checks `value` as a version 1 document and returns its canonical form: marks sorted, a link's
- * underline removed, adjacent equal runs merged, runs in NFC, and `start` of 1 left out. Throws
- * `invalid-argument` naming the first problem, under `path`.
- */
 export function readRichTextDocument(
   value: unknown,
   path: Path,
@@ -353,20 +331,14 @@ export function readRichTextDocument(
   return { version: 1, blocks }
 }
 
-/** The text that stands for a canonical document inside the editor: its JSON. Two documents are
- *  the same exactly when their texts are. */
 export function richTextText(document: RichTextDocument): string {
   return JSON.stringify(document)
 }
 
-/** The document a text from `richTextText` stands for, as a new object. */
 export function richTextFromText(text: string): RichTextDocument {
   return JSON.parse(text) as RichTextDocument
 }
 
-/** Text from outside a document, such as a paste or another format, as canonical runs: a line or
- *  paragraph separator inside a paragraph becomes a line break, and characters RTF cannot hold as
- *  text become U+FFFD, so that no character disappears. */
 export function appendText(
   builder: InlineBuilder,
   text: string,
@@ -385,9 +357,7 @@ export function appendText(
   })
 }
 
-/** Typed or pasted text as paragraphs: each paragraph separator ends one, including a final one,
- *  so inserting `'a\n'` leaves the caret in a new paragraph. A line separator is a line break.
- *  Unlike the host's `RichTextDocument(plainText:)`, which reads a file, nothing is trimmed. */
+/** Unlike the host's `RichTextDocument(plainText:)`, which reads a file, nothing is trimmed: `'a\n'` leaves the caret in a new paragraph. */
 export function textBlocks(text: string): RichTextBlock[] {
   if (text === '') return []
   return text.split(/\r\n|[\n\r\u000c\u0085\u2029]/).map((line) => {

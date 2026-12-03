@@ -26,8 +26,6 @@ import type {
   FileAdapter,
 } from './types'
 
-// Definitions copied with the text that uses them are left out, as its links
-// show their addresses. Definitions copied on their own are what was copied.
 function onlyDefinitions(content: Fragment): boolean {
   let only = content.childCount > 0
   content.forEach((node) => {
@@ -41,8 +39,7 @@ interface ClipboardContent {
   html: string
 }
 
-// Clipboard text is the visible document, not Markdown serialization: escaping
-// punctuation or trailing spaces here leaks source syntax into other apps.
+// Clipboard text is the visible document: escaping punctuation or trailing spaces would leak source syntax into other apps.
 export function clipboardText(
   content: Fragment,
   missingImages: ReadonlySet<string> = new Set(),
@@ -108,8 +105,6 @@ function nodeText(
             childIndex === 0 && lineIndex === 0 ? prefix + line : indent + line,
           )
           .join('\n')
-        // Nested lists follow their parent directly; subsequent paragraphs keep
-        // their blank line and every continuation stays inside its list item.
         blocks.push((childIndex > 0 && !nestedList ? '\n' : '') + indented)
       })
       items.push(blocks.length ? blocks.join('\n') : prefix.trimEnd())
@@ -140,8 +135,7 @@ function nodeText(
   return clipboardText(node.content, missingImages, fileDescriptions)
 }
 
-/** `linkSchemes` are the schemes beyond the built-in ones that a copied link keeps. Print and paste
- *  leave it out, so they keep only the built-in ones. */
+/** `linkSchemes` are the extra schemes a copied link keeps; print and paste omit it. */
 function clipboardDOM(
   content: Fragment,
   schema: Schema,
@@ -150,8 +144,7 @@ function clipboardDOM(
   content = shareableFragment(content)
   const container = document.createElement('div')
   const serializer = DOMSerializer.fromSchema(schema)
-  // Construct image elements without a source so detached clipboard DOM never
-  // fetches authored references or temporary presentation URLs.
+  // Image elements are built without a source so detached clipboard DOM never fetches authored references.
   const nodes: DOMSerializer['nodes'] = {
     ...serializer.nodes,
     inkkit_wiki_link: (node) => [
@@ -168,14 +161,12 @@ function clipboardDOM(
   }
   const safe = new DOMSerializer(nodes, {
     ...serializer.marks,
-    // The editor shows such a link without an address; as an element it
-    // would paste back as a link to nothing, so it copies as its text.
+    // The editor shows such a link without an address; as an element it would paste back as a link to nothing.
     link: (mark, inline) =>
       isSafeLinkTarget(String(mark.attrs.href ?? ''), linkSchemes)
         ? serializer.marks.link!(mark, inline)
         : ['span', 0],
   })
-  // A node that draws inline content of its own, such as a callout's title, draws it with these rules.
   for (const type of Object.values(schema.nodes)) {
     const draw = type.spec.serializeWith
     if (draw) nodes[type.name] = (node) => draw(node, safe)
@@ -192,7 +183,6 @@ function clipboardDOM(
     reference.removeAttribute('tabindex')
     reference.removeAttribute('role')
   }
-  // The editor's roles and names describe its own view, not the copied text.
   for (const element of container.querySelectorAll(
     '[data-inkkit-footnote-definition], .inkkit-literal-markdown',
   )) {
@@ -226,8 +216,7 @@ function clipboardSerializer(
 ): DOMSerializer {
   const serializer = DOMSerializer.fromSchema(schema)
   const safe = new DOMSerializer(serializer.nodes, serializer.marks)
-  // Drag transport shares the clipboard policy. Keep the original slice for
-  // moves within this editor; only the DOM sent outside it loses private data.
+  // Drag transport keeps the original slice for moves within this editor; only DOM sent outside loses private data.
   safe.serializeFragment = (content, options = {}, target) => {
     const output =
       target ?? (options.document ?? document).createDocumentFragment()
@@ -251,7 +240,6 @@ export const visibleClipboard = $prose(
     }),
 )
 
-/** Export a frozen document fragment; presentation URLs never enter the clipboard. */
 export async function portableClipboard(
   content: Fragment,
   schema: Schema,
@@ -370,7 +358,6 @@ export async function portableClipboard(
       code.parentElement!.before(warning)
     }
   }
-  // Native attachment slots follow DOM order, including generated diagrams.
   const orderedImages: ClipboardImage[] = []
   for (const element of container.querySelectorAll('img')) {
     const diagram = element.closest('[data-inkkit-mermaid]')
@@ -387,7 +374,6 @@ export async function portableClipboard(
     element.setAttribute('data-inkkit-image-slot', String(orderedImages.length))
     orderedImages.push(item)
   }
-  // Scriptable links and event attributes are not part of semantic rich text.
   for (const element of container.querySelectorAll('*')) {
     for (const attribute of [...element.attributes])
       if (

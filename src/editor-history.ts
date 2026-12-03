@@ -32,11 +32,7 @@ interface HistoryRuntime {
   loading(operation: () => void): void
 }
 
-// A pause in source typing longer than this ends an undo step, as in the
-// formatted editor's history.
 const sourceGroupDelay = 500
-// Earlier undo steps of typed source that the formatted document has not taken
-// in; the oldest merge into the next beyond this many.
 const sourceStepLimit = 100
 
 interface HistoryBranch {
@@ -53,13 +49,7 @@ const isHistoryState = (value: unknown): value is HistoryPluginState =>
   'undone' in value &&
   typeof (value as HistoryPluginState).undone?.constructor?.empty === 'object'
 
-/**
- * Empties the formatted document's redo stack and keeps every undo step. ProseMirror's history
- * clears the stack only when an edit lands, and offers no call for it, so this replaces the
- * plugin's state through the plugin's own transaction meta. It checks the result against
- * `undoDepth` and `redoDepth` before it changes anything, so a ProseMirror update that changes
- * the state's shape fails here, in `test/discard-undone.test.ts`, and not silently.
- */
+/** Empties the formatted redo stack through the plugin's own transaction meta, since ProseMirror offers no call. It checks `undoDepth` and `redoDepth` first, so a change to ProseMirror's state shape fails in `test/discard-undone.test.ts`. */
 export function discardFormattedRedo(view: EditorView): void {
   const { state } = view
   if (redoDepth(state) === 0) return
@@ -87,21 +77,16 @@ interface TypedSource {
   text: string
   from: number
   to: number
-  // Where the caret and selection were before this step began.
   before: { from: number; to: number }
-  // An edit that is not typing, which later typing does not join.
   closed: boolean
 }
 
 export class SourceHistory {
   // Pending text is authoritative before the formatted document takes it in.
-  // Typed undo steps operate on text alone until an operation settles it.
   private pendingSource?: TypedSource
   private typedSteps: TypedSource[] = []
   private undoneSteps: TypedSource[] = []
-  // Replay formatted undos before reaching the source steps they preceded.
   private formattedUndone = 0
-  // Source edits invalidate the formatted redo tail, but retain earlier undos.
   private formattedRedoLimit?: number
   private historyDirection?: 'undo' | 'redo'
   private lastSourceInput = 0
@@ -130,7 +115,6 @@ export class SourceHistory {
     this.formattedUndone = 0
   }
 
-  /** Drops the redo steps of typed source, and the count of formatted ones that wait behind them. */
   discardUndone(): void {
     this.undoneSteps = []
     this.formattedUndone = 0
@@ -149,8 +133,6 @@ export class SourceHistory {
     )
   }
 
-  /** What a failed call puts back with `restore`. A step is never changed after it is made, so
-   *  the lists are copied and the steps are not. */
   capture() {
     return {
       pendingSource: this.pendingSource,
@@ -191,8 +173,6 @@ export class SourceHistory {
   ): boolean {
     if (!this.runtime.writable())
       throw new InkKitError('read-only', 'The editor is read-only')
-    // Source edits take the same steps whether typed or not; an edit that is
-    // not typing ends the typing step before it and is closed to the next.
     if (this.runtime.literal())
       return this.deferSource(text, from, to, native, isolated)
     return this.commitSource(
@@ -204,11 +184,6 @@ export class SourceHistory {
     )
   }
 
-  /**
-   * Takes typed source without parsing it. Parsing, preservation and replacing
-   * the formatted document cost as much as a document load, so they wait for
-   * the next thing that needs them.
-   */
   private deferSource(
     text: string,
     from: number | undefined,
@@ -244,7 +219,6 @@ export class SourceHistory {
     }
     this.pendingSource = pending
     this.runtime.changed()
-    // Text that did not come from the textarea is shown there.
     if (!native) this.runtime.showSource(pending.text, pending.from, pending.to)
     this.runtime.publish(text)
     return true
@@ -255,10 +229,6 @@ export class SourceHistory {
     if (this.typedSteps.length > sourceStepLimit) this.typedSteps.shift()
   }
 
-  /**
-   * Undoes or redoes typed source that the formatted document has not taken
-   * in, on the text alone. Returns whether there was a step to take.
-   */
   private stepTypedSource(direction: 'undo' | 'redo'): boolean {
     const current = this.pendingSource
     let text: string, from: number, to: number
@@ -283,7 +253,6 @@ export class SourceHistory {
     return true
   }
 
-  /** Brings the formatted document up to the source that was typed. */
   settleSource(): void {
     const pending = this.pendingSource
     if (!pending) return
@@ -297,7 +266,6 @@ export class SourceHistory {
       if (
         this.commitSource(
           pending.text,
-          // A step of its own, whatever edit follows within the group delay.
           true,
           pending.from,
           pending.to,
@@ -348,7 +316,6 @@ export class SourceHistory {
         from: before?.from ?? this.runtime.selection().from,
         to: before?.to ?? this.runtime.selection().to,
       })
-      // History must retain the source caret even when the formatted document has no corresponding position.
       this.runtime.loading(() => {
         view.dispatch(
           view.state.tr
@@ -393,7 +360,6 @@ export class SourceHistory {
         undoSmartPunctuation(view.state, view.dispatch)) ||
       this.stepFormattedHistory('undo')
     if (undone) {
-      // Source steps that were undone come back after the formatted ones.
       if (this.runtime.literal() && this.undoneSteps.length)
         this.formattedUndone++
       else this.undoneSteps = []
@@ -413,7 +379,6 @@ export class SourceHistory {
         this.formattedUndone = 0
       }
       if (this.stepTypedSource('redo')) return true
-      // Typing after an undo ended the formatted history's redo steps.
       if (this.pendingSource) return false
     }
     return this.stepFormattedHistory('redo')

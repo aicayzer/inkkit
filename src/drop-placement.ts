@@ -8,12 +8,6 @@ import {
 import type { EditorView } from '@milkdown/kit/prose/view'
 import { isComment } from './comments'
 
-/**
- * Where blocks dropped at a point go: in place of an empty top-level
- * paragraph at or beside the point, otherwise after the top-level block under the
- * point, or beside a top-level leaf such as an image rather than inside it. The result is a range
- * to replace; an insertion point has `from` equal to `to`.
- */
 export function blockDropRange(
   view: EditorView,
   x: number,
@@ -22,14 +16,11 @@ export function blockDropRange(
   const { doc, selection } = view.state
   const hit = view.posAtCoords({ left: x, top: y })
   const $pos = doc.resolve(hit?.pos ?? selection.from)
-  // Only an empty paragraph is a placeholder; an empty heading or code block
-  // was written.
   const empty = (node: Node | null | undefined) =>
     node?.type.name === 'paragraph' && node.content.size === 0
   if ($pos.depth === 1 && empty($pos.parent))
     return { from: $pos.before(1), to: $pos.after(1) }
   if ($pos.depth > 0) return { from: $pos.after(1), to: $pos.after(1) }
-  // A point in the margin beside an empty paragraph, as in an empty note.
   if (empty($pos.nodeAfter))
     return { from: $pos.pos, to: $pos.pos + $pos.nodeAfter!.nodeSize }
   if (empty($pos.nodeBefore))
@@ -42,15 +33,7 @@ export function blockDropRange(
   return { from: at, to: at }
 }
 
-/**
- * A caret just after inserted blocks that end at `pos`: at the end of the
- * last text block, or a gap cursor after a block that holds no text, such as
- * a rule or table. After a block that shows no text, such as a rule, an image
- * or a comment, it goes to the next text first. It never selects a node, so
- * typing never replaces one, and never goes inside a comment or a folded
- * callout, where typing would change text the reader can't see or didn't
- * choose.
- */
+/** Never selects a node, so typing never replaces one, and never goes inside a comment or folded callout, where typing would change text the reader can't see. */
 export function caretAfter(
   doc: Node,
   pos: number,
@@ -71,7 +54,6 @@ export function caretAfter(
   const before = $pos.nodeBefore
   if (before?.isTextblock && !concealed(doc.resolve(pos - 1)))
     return TextSelection.create(doc, pos - 1)
-  // `valid` is public at run time but missing from the type declarations.
   const gap = GapCursor as unknown as { valid($pos: ResolvedPos): boolean }
   const forward = before && !showsText(before) ? shownText(doc, pos, 1) : null
   if (forward) return forward
@@ -95,7 +77,6 @@ export function caretAfter(
     return found
   }
 
-  // The nearest text position from `pos` in direction `dir` that isn't hidden.
   function shownText(doc: Node, pos: number, dir: number): Selection | null {
     let $from = doc.resolve(pos)
     for (;;) {
@@ -110,7 +91,6 @@ export function caretAfter(
   }
 }
 
-/** Capture reader folding before dispatch, then map it to the new document. */
 export function calloutFolds(
   view: EditorView,
   tr: Transaction,
@@ -129,10 +109,6 @@ export function calloutFolds(
   return folds
 }
 
-/**
- * Puts the caret just after what the transaction's last step inserted, so
- * typing continues after pasted or dropped content instead of replacing it.
- */
 export function caretAfterInsertion(
   tr: Transaction,
   view?: EditorView,

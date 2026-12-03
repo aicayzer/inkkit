@@ -8,8 +8,6 @@ const copyIcon =
 const doneIcon =
   '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-6.5"/></svg>'
 
-// The button reads the block's text when clicked, so the same widget can stay
-// mounted while the block is edited.
 function copyButton(
   onCopy: (text: string) => void,
   label: string,

@@ -22,7 +22,6 @@ export type DiagnosticState = {
 export type DiagnosticEvent = {
   sequence: number
   elapsedMs: number
-  /** Consecutive identical occurrences this event stands for. Absent means one. */
   count?: number
   kind:
     | 'input'
@@ -74,7 +73,7 @@ export type DiagnosticEvent = {
     | 'unexpected'
 }
 
-/** Declared CSS configuration and geometry, measured only when a report is requested. */
+/** Declared CSS configuration and geometry, measured only on request. */
 export type DiagnosticPresentation = {
   fontFamily: string
   fontSize: number
@@ -98,7 +97,7 @@ export type DiagnosticPresentation = {
   scroll: { left: number; top: number }
 }
 
-/** An opt-in local report. Disabling diagnostics clears all retained events and the incident. */
+/** An opt-in local report. Disabling diagnostics clears retained events. */
 export type DiagnosticReport = {
   schemaVersion: 1
   enabled: boolean
@@ -122,7 +121,6 @@ type Prepared = Omit<DiagnosticEvent, 'sequence'>
 const ringSize = 200
 const tailSize = 40
 
-/** The events that freeze an incident. They are never merged, so a trigger stays visible on its own. */
 const triggers = (event: Detail): boolean =>
   event.code === 'preservation' ||
   event.code === 'internal' ||
@@ -138,7 +136,6 @@ function sameFields(
   return true
 }
 
-/** Every field except when it happened. Generic, so a field added later also separates events. */
 function repeats(last: DiagnosticEvent, next: Prepared): boolean {
   const selection = (state: DiagnosticState) => state.selection ?? {}
   return (
@@ -167,7 +164,6 @@ export class Diagnostics {
   private sequence = 0
   private events: DiagnosticEvent[] = []
   private incident?: DiagnosticReport['incident']
-  /** A call's begin event, held until the call is known to need it. */
   private held?: Prepared
   private dispose?: () => void
   private latestState: DiagnosticState = {
@@ -196,12 +192,7 @@ export class Diagnostics {
     }
   }
 
-  /**
-   * Holds the begin event of a public call. A synchronous call that succeeds with nothing else
-   * recorded meanwhile needs only its outcome, so `settle` drops the held event. Anything recorded
-   * during the call, a refusal, an asynchronous result or a report request writes it first, in
-   * order, so the events a call caused stay between its begin and its outcome.
-   */
+  /** A synchronous call that succeeds with nothing else recorded needs only its outcome, so `settle` drops the held begin event; anything recorded meanwhile writes it first, keeping order. */
   begin(detail: Detail): object | undefined {
     try {
       if (!this.enabled) return undefined
@@ -218,7 +209,7 @@ export class Diagnostics {
       if (keep) this.release()
       else this.held = undefined
     } catch {
-      // As for `capture`.
+      // Diagnostics must never interrupt editing.
     }
   }
 
@@ -273,9 +264,7 @@ export class Diagnostics {
           input,
         })
       })
-    // A key the editor handles itself prevents its default, so the browser
-    // fires no beforeinput or input for it. Listening as the event bubbles
-    // sees that decision. Only the category is kept, never the key.
+    // A key the editor handles prevents its default, so the browser fires no beforeinput or input; listening on bubble sees that decision. Only the category is kept.
     listen(
       root,
       'keydown',
@@ -358,7 +347,6 @@ export class Diagnostics {
     const event: DiagnosticEvent = { ...prepared, sequence: ++this.sequence }
     const last = this.events.at(-1)
     if (last && !triggers(last) && !triggers(event) && repeats(last, event)) {
-      // A new object, so the frozen incident and a full tail keep the copy they hold.
       const merged = { ...event, count: (last.count ?? 1) + 1 }
       this.events[this.events.length - 1] = merged
       const tail = this.incident?.tail
@@ -380,11 +368,10 @@ export class Diagnostics {
   }
 
   report(presentation?: DiagnosticPresentation): DiagnosticReport {
-    // A call still running when the report is taken has begun, whatever it returns.
     try {
       if (this.enabled) this.release()
     } catch {
-      // As for `capture`.
+      // Diagnostics must never interrupt editing.
     }
     return structuredClone({
       schemaVersion: 1,
