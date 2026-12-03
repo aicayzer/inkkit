@@ -21,8 +21,7 @@ type TaskControl = HTMLSpanElement & {
   refresh(): void
 }
 
-// The marker is a pseudo-element, so its events target the list item. Keep
-// clicks in the item's padding or nested-list margins out of the control.
+// The marker is a pseudo-element, so its events target the list item; keep clicks in the item's padding or nested-list margins out of the control.
 function onTaskMarker(event: MouseEvent): boolean {
   const target = event.target
   if (
@@ -88,8 +87,7 @@ export function taskListPlugin(run: (operation: () => boolean) => boolean) {
                 const at = getPos()
                 const focused = document.activeElement === checkbox
                 run(() => at != null && toggleTaskAt(view, at - 1))
-                // Changing list-item attributes may replace its DOM. Restore a
-                // keyboard-focused control, but never steal pointer focus.
+                // Changing list-item attributes may replace its DOM; restore a keyboard-focused control, but never steal pointer focus.
                 if (focused && at != null)
                   (view.nodeDOM(at - 1) as HTMLElement | null)
                     ?.querySelector<HTMLElement>(
@@ -134,8 +132,7 @@ export function taskListPlugin(run: (operation: () => boolean) => boolean) {
           ranges.push([rest.map(from, -1), rest.map(to, 1)]),
         )
       })
-      // Attribute-only steps can have no mapped range. Ordinary typing never
-      // scans unchanged blocks, including in a document with no tasks.
+      // Attribute-only steps can have no mapped range; ordinary typing never scans unchanged blocks.
       if (ranges.length === 0) {
         const start = tr.before.content.findDiffStart(tr.doc.content)
         const end = tr.before.content.findDiffEnd(tr.doc.content)

@@ -25,8 +25,7 @@ const series = [
   '#00c0e8',
 ]
 
-// Resolve the palette once per output snapshot. The light scheme evaluates
-// host light-dark() colors for the white export card, even in a dark editor.
+// The light scheme evaluates host light-dark() colors for the white export card, even in a dark editor.
 export function captureDiagramTheme(root?: HTMLElement): DiagramTheme {
   const doc = root?.ownerDocument ?? document
   const card = doc.createElement('div')
@@ -149,7 +148,6 @@ function rebaseIDs(svg: SVGSVGElement): void {
   }
 }
 
-/** Apply presentation to cached geometry without running the layout again. */
 export function themedDiagram(
   source: string,
   root?: HTMLElement,
@@ -168,8 +166,6 @@ export function themedDiagram(
     if (element.tagName.toLowerCase() === 'style')
       element.textContent = privateVariables(element.textContent ?? '')
   }
-  // A neutral halo keeps percentage labels readable over arbitrary host colors
-  // and updates through CSS with the preview's light or dark background.
   for (const label of svg.querySelectorAll('.pele-slice-labels text')) {
     label.setAttribute('fill', `var(${namespace}fg, #1c1c1e)`)
     label.setAttribute('stroke', `var(${namespace}bg, #ffffff)`)

@@ -55,6 +55,5 @@ export function normalizeTableColumnAlignment(
     return normalizeTableAlignment(element)
   const table = element.closest('table')
   const header = table?.rows[0]?.cells[element.cellIndex]
-  // GFM represents alignment once per column, independently of cell direction.
   return normalizeTableAlignment(header ?? element)
 }

@@ -1,7 +1,3 @@
-// The parts of CommonMark's HTML block rules that InkKit needs: which line
-// starts an HTML block, and which of those can interrupt a paragraph.
-
-// Elements whose tags start an HTML block that does interrupt a paragraph.
 const blockNames = new Set(
   (
     'address article aside base basefont blockquote body caption center col ' +
@@ -21,10 +17,6 @@ const rawElement = /^ {0,3}<(?:pre|script|style|textarea)(?:[ \t>]|$)/i
 const blockElement = /^ {0,3}<\/?([A-Za-z][A-Za-z0-9-]*)(?:[ \t]|\/?>|$)/
 const declaration = /^ {0,3}<(?:!--|\?|![A-Za-z]|!\[CDATA\[)/
 
-/**
- * Whether `line` is a single tag with nothing else on it, and one that cannot
- * interrupt a paragraph, so that a paragraph's next line reads as part of it.
- */
 export function continuesParagraph(line: string): boolean {
   const match = loneTag.exec(line)
   const name = (match?.[1] ?? match?.[2])?.toLowerCase()
@@ -33,7 +25,6 @@ export function continuesParagraph(line: string): boolean {
   )
 }
 
-/** Whether a block of Markdown that begins with `text` is an HTML block. */
 export function startsHTMLBlock(text: string): boolean {
   const line = text.split(/\r\n|\r|\n/, 1)[0]!
   if (rawElement.test(line) || declaration.test(line)) return true

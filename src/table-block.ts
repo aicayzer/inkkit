@@ -17,8 +17,6 @@ import { editorLabels } from './labels'
 import { tableCommand } from './tables'
 import type { EditorLabels, TableCommand } from './types'
 
-/** Runs an edit for the person using the controls, as a facade call: it is
- *  refused while read-only, and a refused edit changes nothing. */
 export const tableControlCtx = $ctx<
   (operation: () => boolean) => boolean,
   'inkkitTableControl'
@@ -29,15 +27,12 @@ interface Cell {
   row: number
   column: number
 }
-/** Where a caret was in a cell: its distance from the position before the cell. */
 interface Caret {
   cell: Cell
   offset?: number
 }
 
-/** The row or column a control acts on, drawn as highlighted cells. It is a
- *  decoration, not a cell selection, so no undo step can bring back a
- *  selected line for the next key to replace. */
+/** A decoration, not a cell selection, so no undo step can bring back a selected line for the next key to replace. */
 interface Line {
   table: number
   axis: Axis
@@ -45,7 +40,6 @@ interface Line {
 }
 const lineKey = new PluginKey<Line | null>('inkkitTableLine')
 
-/** Where line `index` is after line `from` moves to `to`. */
 function moved(index: number, from: number, to: number): number {
   if (index === from) return to
   if (from < to && index > from && index <= to) return index - 1
@@ -134,14 +128,6 @@ function button(label: string, icon: string): HTMLButtonElement {
 let menuCount = 0
 const views = new WeakMap<EditorView, Set<TableBlockView>>()
 
-/**
- * Draws a table with a control for the active column and row. The active cell
- * is the one under the pointer, else the one holding the selection. Each
- * control is a button: activating it selects its column or row and opens a
- * menu of the operations on it, and the arrow keys or a drag move it. Every
- * operation runs the facade's table command, so it keeps the same source
- * guarantees and refusals.
- */
 class TableBlockView implements NodeView {
   dom: HTMLElement
   contentDOM: HTMLTableSectionElement
@@ -153,12 +139,10 @@ class TableBlockView implements NodeView {
   private readonly marker: HTMLElement
   private readonly buttons: { axis: Axis; element: HTMLButtonElement }[] = []
   private hover?: Cell
-  // Held while a menu is open or focus is in the controls, so the controls
-  // stay on their cell when the pointer moves on.
+  // Held while a menu is open or focus is in the controls, so they stay on their cell when the pointer moves on.
   private pinned?: Cell
   private open?: Axis
-  // The caret to put back when focus returns to the text, so typing never
-  // lands on a selected row or column.
+  // Put back when focus returns to the text, so typing never lands on a selected row or column.
   private origin?: Caret
   private frame = 0
   private drag?: {
@@ -309,7 +293,6 @@ class TableBlockView implements NodeView {
     return this.view.editable && !this.view.composing
   }
 
-  /** The cell that holds the selection head, when it is in this table. */
   private selected(): Cell | undefined {
     const pos = this.getPos()
     if (pos === undefined) return undefined
@@ -340,7 +323,6 @@ class TableBlockView implements NodeView {
     return this.pinned ?? this.hover ?? this.selected()
   }
 
-  /** Brings the controls in line with the document, selection and pointer. */
   refresh(): void {
     const map = TableMap.get(this.node)
     const fits = (cell?: Cell) =>
@@ -349,7 +331,6 @@ class TableBlockView implements NodeView {
         : undefined
     this.pinned = fits(this.pinned)
     this.hover = fits(this.hover)
-    // A hold lasts while a menu is open or focus is in the controls.
     if (!this.open && !this.focused) {
       this.pinned = undefined
       this.origin = undefined
@@ -357,7 +338,6 @@ class TableBlockView implements NodeView {
     if (this.open && !this.pinned) this.close()
     const active = this.active()
     const hidden = !this.editable || !active
-    // Refreshed on every transaction, so only changes reach the DOM.
     if (this.controls.hidden !== hidden) this.controls.hidden = hidden
     if (hidden) {
       this.close()
@@ -435,7 +415,6 @@ class TableBlockView implements NodeView {
   ): void {
     const axis = menu.dataset.inkkitAxis as Axis
     const size = menu.getBoundingClientRect()
-    // Below the column control or beside the row control, kept inside the block.
     const left =
       axis === 'column' ? x - size.width / 2 : x + this.grips.row.offsetWidth
     menu.style.left = `${Math.max(0, Math.min(left, width - size.width))}px`
@@ -467,14 +446,12 @@ class TableBlockView implements NodeView {
     this.refresh()
   }
 
-  /** Starts using the controls: holds the active cell and the caret. */
   private engage(): Cell | undefined {
     this.pinned ??= this.active()
     this.origin ??= this.caret()
     return this.pinned
   }
 
-  /** The caret in this table, when the selection is one. */
   private caret(): Caret | undefined {
     const { selection } = this.view.state
     const cell = this.selected()
@@ -487,7 +464,6 @@ class TableBlockView implements NodeView {
     return { cell, offset }
   }
 
-  /** Puts a collapsed caret in a cell, at its offset or the end of its text. */
   private collapse(caret: Caret): void {
     const start = this.tableStart
     if (start === undefined) return
@@ -506,7 +482,6 @@ class TableBlockView implements NodeView {
       this.view.dispatch(this.view.state.tr.setSelection(selection))
   }
 
-  /** Ends using the controls: the caret goes back and the text has focus. */
   private returnToText(caret: Caret | undefined): void {
     this.close()
     this.pinned = undefined
@@ -517,7 +492,6 @@ class TableBlockView implements NodeView {
     this.refresh()
   }
 
-  /** Highlights a row or column of this table, or none. */
   private highlight(line: { axis: Axis; index: number } | undefined): void {
     const table = this.getPos()
     const next = line && table !== undefined ? { table, ...line } : null
@@ -536,8 +510,6 @@ class TableBlockView implements NodeView {
     )
   }
 
-  /** Puts the caret in `cell` to run a command on its row or column; the
-   *  caret keeps its place when it is already in that cell. */
   private from(cell: Cell): void {
     const origin = this.origin
     this.collapse(
@@ -569,8 +541,7 @@ class TableBlockView implements NodeView {
     })
     this.menus[axis].hidden = false
     this.grips[axis].setAttribute('aria-expanded', 'true')
-    // A pointer press leaves focus in the text; the menu takes it, so Escape
-    // reaches it and typing can't replace the selected line.
+    // A pointer press leaves focus in the text; the menu takes it, so Escape reaches it and typing cannot replace the selected line.
     this.grips[axis].focus({ preventScroll: true })
     this.refresh()
   }
@@ -596,8 +567,6 @@ class TableBlockView implements NodeView {
     this.returnToText(done ? target : base)
   }
 
-  /** Where the caret goes after a menu command on the line through `cell`:
-   *  into the new line after an addition, else back to its own cell. */
   private after(command: TableCommand, cell: Cell, base: Caret): Caret {
     const { row, column } = base.cell
     switch (command) {
@@ -621,9 +590,7 @@ class TableBlockView implements NodeView {
     }
   }
 
-  /** After a command that applied, puts the caret in place within the same
-   *  facade call, so its events and any host edit they prompt see a caret,
-   *  never the cells a move command selects. */
+  /** Placed within the same facade call so its events and any host edit see a caret, never the cells a move command selects. */
   private then(applied: boolean, caret: Caret): boolean {
     if (applied) this.collapse(caret)
     return applied
@@ -649,7 +616,6 @@ class TableBlockView implements NodeView {
     const cell = this.engage()
     if (!this.editable || !cell) return
     this.from(cell)
-    // The control, the highlight and the caret follow the moved line.
     const index = axis === 'column' ? 'column' : 'row'
     const to = cell[index] + (/Up|Left/.test(command) ? -1 : 1)
     const origin = this.origin ?? { cell }
@@ -714,7 +680,7 @@ class TableBlockView implements NodeView {
         : [...this.contentDOM.rows]
     const boxes = lines.map((line) => line.getBoundingClientRect())
     const point = drag.axis === 'column' ? event.clientX : event.clientY
-    // The boundary the pointer is nearest to; the header row stays first.
+    // The header row stays first.
     let boundary = boxes.filter((box) =>
       drag.axis === 'column'
         ? box.left + box.width / 2 < point
@@ -798,8 +764,7 @@ const tableBlockView = $view(
   (ctx) => (node, view, getPos) => new TableBlockView(ctx, node, view, getPos),
 )
 
-/** Node views see document changes only; this passes on selection and
- *  editability changes too. */
+/** Node views see document changes only; this passes on selection and editability changes too. */
 const tableControlsPlugin = $prose(
   () =>
     new Plugin<Line | null>({

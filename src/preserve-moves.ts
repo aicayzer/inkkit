@@ -9,9 +9,7 @@ import {
 import { correspondence } from './preserve-alignment'
 import { parentKey } from './preserve-list'
 
-// Origin lookup belongs to the loaded baseline; only the move record changes per save.
 export class MoveOrigins {
-  // The move record is scoped to one save; origins stay cached for this baseline.
   current?: WeakSet<ProseNode>
   private origins?: WeakMap<ProseNode, number[]>
 
@@ -21,8 +19,6 @@ export class MoveOrigins {
     private readonly blockForms: string[],
   ) {}
 
-  // Whether a move carried `node` or a block inside it, so that a node equal
-  // to its original can still be written differently.
   carries(node: ProseNode): boolean {
     const moves = this.current
     if (!moves) return false
@@ -34,8 +30,6 @@ export class MoveOrigins {
     return found
   }
 
-  // Where each baseline block sits in the baseline, by node: its index among
-  // the top-level blocks, then among the children of each block above it.
   private originIndex(): WeakMap<ProseNode, number[]> {
     if (this.origins) return this.origins
     const origins = new WeakMap<ProseNode, number[]>()
@@ -50,13 +44,7 @@ export class MoveOrigins {
     return (this.origins = origins)
   }
 
-  // Pairs the current blocks with the originals. Without block moves, this is
-  // `correspondence`. A top-level block a move carried, that is still a node
-  // of the baseline, is paired with its own original before the others are
-  // matched, so a copy of its text elsewhere can't take its source or give it
-  // another's. Back beside a neighbor it had in the source, it is paired in
-  // place, as if it had not moved; otherwise it keeps its source as a moved
-  // block.
+  // A moved top-level block still in the baseline is paired with its own original first, so a copy of its text elsewhere cannot take its source; back beside a former neighbour it is paired in place.
   pairing(doc: ProseNode, current: string[]): Pairing {
     const moves = this.current
     if (!moves || this.baseline.childCount !== this.blocks.length)
@@ -90,9 +78,6 @@ export class MoveOrigins {
     const after = current.flatMap((_, index) =>
       pinned.has(index) ? [] : [index],
     )
-    // A block that is still a node of the baseline is matched with its own
-    // original, so a copy of it elsewhere can't take its place when a move
-    // has left its neighbors out of order.
     const present = new Map<number, number>()
     for (const index of after) {
       const origin = origins.get(doc.child(index))
@@ -116,17 +101,13 @@ export class MoveOrigins {
       const match = matched[at]
       if (match !== undefined) positions[index] = before[match]
     })
-    // The paired original after each current block, so a carried block back
-    // in its own place is paired there, as if it had not moved.
     const next: number[] = new Array(current.length)
     let following = this.blocks.length
     for (let index = current.length - 1; index >= 0; index--) {
       next[index] = following
       if (positions[index] !== undefined) following = positions[index]!
     }
-    // The original of each block that is still a node of the baseline. A
-    // carried block between two of them in their source order is in its own
-    // place, as after Undo, even when blocks around it were deleted since.
+    // A carried block between two of them in source order is in its own place, as after Undo, even when blocks around it were deleted.
     const own = (index: number) => {
       const origin = origins.get(doc.child(index))
       return origin?.length === 1 ? origin[0]! : undefined
@@ -161,8 +142,6 @@ export class MoveOrigins {
     }
   }
 
-  // The blocks that read the same as the originals they are paired with, but
-  // hold children a move carried, so their source can change.
   private within(
     doc: ProseNode,
     positions: Array<number | undefined>,
@@ -182,10 +161,6 @@ export class MoveOrigins {
     return within
   }
 
-  // Where block moves carried the children of the current block `node`,
-  // paired with the original at `original`: for each list, quote, callout or
-  // footnote of the original, by where it starts in the source, the original
-  // index of each child a move carried, by its current index.
   carriedChildren(node: ProseNode, original: number): Reorder | undefined {
     const moves = this.current
     if (!moves || this.baseline.childCount !== this.blocks.length) return

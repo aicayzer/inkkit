@@ -5,8 +5,7 @@ import { type SourceNode } from './preserve-types'
 import { parseDoc, parseTree, write } from './preserve-parse'
 import { definitionLabel, semanticSignature } from './preserve-shape'
 
-// The empty paragraph in a list is a complete break line after its markers.
-// Other HTML can consume surrounding blocks and never gets this exception.
+// The empty paragraph in a list is a complete break line; other HTML can consume surrounding blocks.
 function breakLine(line: string, containers: boolean): boolean {
   return lineBreakHTML(
     containers
@@ -28,11 +27,7 @@ export class DefinitionContext {
       readonly { label: string; text: string }[] | undefined,
   ) {}
 
-  // Every definition in the source, in order. A block's links can depend on
-  // definitions and nothing else outside it, so parsing it with these gives
-  // the meaning it has in the document.
-  // The definitions a block's text can refer to: only a bracketed label that
-  // matches one can resolve, so the others need not be parsed with it.
+  // A block's links depend on definitions and nothing else outside it; only a bracketed label that matches one can resolve.
   definitions(
     text: string,
   ): { text: string; blocks: number; nodes: number } | undefined {
@@ -52,8 +47,7 @@ export class DefinitionContext {
     return { text: appended, blocks: sources.length, nodes }
   }
 
-  // The block's text followed by what it can depend on elsewhere in the
-  // document, or undefined when that cannot be known from the block alone.
+  // Undefined when what it depends on elsewhere cannot be known from the block alone.
   inContext(
     text: string,
     containerBreaks = false,
@@ -80,7 +74,6 @@ export class DefinitionContext {
       : { text, blocks: 1, nodes: 1 }
   }
 
-  // The first block of text as the document would read it in place.
   parseLocally(text: string): ProseNode | undefined {
     const local = this.inContext(text)
     if (!local) return undefined
@@ -88,8 +81,6 @@ export class DefinitionContext {
     return parsed.childCount === local.nodes ? parsed.firstChild! : undefined
   }
 
-  // Canonical Markdown for a block and its source tree, read in the same
-  // context, so references in it resolve as they do in the document.
   canonicalTree(
     text: string,
     containerBreaks = false,
@@ -105,11 +96,7 @@ export class DefinitionContext {
       : undefined
   }
 
-  // Whether `text` reads as `nodes` in place. HTML blocks, HTML comments and
-  // `%%` comments can span blocks, so text holding them is not read alone;
-  // the `<br />` line an empty paragraph is written as is the exception. A
-  // paragraph after the text must still read as a paragraph of its own, which
-  // shows that nothing in the text runs on into what follows it.
+  // HTML blocks, HTML comments and `%%` comments can span blocks, so text holding them is not read alone, except the `<br />` line of an empty paragraph. A following paragraph must still read as its own.
   readsAs(text: string, nodes: ProseNode[], containerBreaks = false): boolean {
     if (
       text.includes('%%') ||

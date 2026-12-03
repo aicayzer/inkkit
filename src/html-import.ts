@@ -27,13 +27,7 @@ import { isSafeLinkTarget, isScriptAddress } from './link-safety'
 import { semanticSignature } from './preserve-shape'
 import { singleLine } from './references'
 
-// HTML can carry values that the Markdown writer saves as they are, so content
-// imported from HTML is kept only where its saved Markdown reads back as the
-// same structure in InkKit, and where no reading of it holds an address that
-// HTML import refuses. InkKit's own syntax, such as wiki links, literal source
-// and comments, is read differently by other apps, so the saved Markdown is
-// also read as GitHub Flavored Markdown, as strict CommonMark, and as
-// CommonMark with raw HTML turned off.
+// Imported HTML is kept only where its saved Markdown reads back as the same structure in GFM, strict CommonMark and CommonMark without raw HTML, and holds no refused address.
 
 const standard = () => ({
   extensions: [
@@ -52,7 +46,7 @@ const standard = () => ({
   ],
 })
 
-// An app that turns raw HTML off reads the Markdown inside HTML as text.
+// An app with raw HTML off reads the Markdown inside HTML as text.
 const withoutRawHTML = {
   extensions: [{ disable: { null: ['htmlFlow', 'htmlText'] } }],
 }
@@ -88,11 +82,6 @@ class Check {
 
   private base?: EditorState
 
-  /**
-   * The document as the editor holds it once inserted, after the editor's
-   * plugins have normalised it, such as a paragraph holding only an image
-   * becoming an image block.
-   */
   private settled(doc: Node): Node {
     this.base ??= EditorState.create({
       schema: this.schema,
@@ -104,16 +93,10 @@ class Check {
     return state === this.base ? doc : state.doc
   }
 
-  /** Whether these blocks, saved and read back, give the same structure. */
   readsBack(blocks: readonly Node[]): boolean {
     return this.reading(blocks) === true
   }
 
-  /**
-   * The blocks in a form that reads back as itself: as they are, or as their
-   * Markdown reads back when the only difference is a link that the reader
-   * makes of text, such as a bare web address.
-   */
   kept(blocks: readonly Node[]): Node[] | undefined {
     const reading = this.reading(blocks)
     if (reading === true) return [...blocks]
@@ -150,7 +133,6 @@ class Check {
     return semanticSignature(this.settled(doc))
   }
 
-  /** Index of the first block that reads back differently in context. */
   firstDifference(blocks: readonly Node[]): number {
     try {
       const doc = this.schema.topNodeType.createChecked(null, blocks)
@@ -172,7 +154,6 @@ class Check {
   }
 }
 
-// An address that GitHub Flavored Markdown reads from text as a link.
 function autolink(href: string, text: string): boolean {
   return [text, `http://${text}`, `mailto:${text}`].includes(href)
 }
@@ -221,7 +202,6 @@ function text(schema: Schema, value: string, marks?: readonly Mark[]) {
   return value ? [schema.text(value, marks)] : []
 }
 
-/** The node's text as plain paragraphs, one for each line that has text. */
 function paragraphs(check: Check, node: Node): Node[] {
   const { schema } = check
   const source = node.isLeaf
@@ -249,11 +229,7 @@ function literalSource(node: Node): string {
   return source
 }
 
-/**
- * Whether other readers take the comment as InkKit does: its text must not end
- * it early, and GitHub Flavored Markdown, which has no `%%` comments, must
- * read the text of one as plain text.
- */
+/** GFM has no `%%` comments, so it must read a comment's text as plain text. */
 function commentHolds(node: Node): boolean {
   const body = node.textContent
   if (commentTextEndsEarly(String(node.attrs.syntax), body)) return false
@@ -277,19 +253,11 @@ function plainComment(check: Check, node: Node): Node[] {
   return [schema.nodes.paragraph!.create(null, text(schema, body))]
 }
 
-/**
- * Literal source and comments: InkKit shows their text, so they are kept only
- * where every reading agrees. A literal that does not read back as itself,
- * ending where it was written, becomes a code block with the same text. A
- * `%%` comment whose text other readers would take as Markdown becomes an HTML
- * comment, which they hide, and a comment that still does not hold becomes
- * plain text.
- */
+/** A literal that does not read back as itself becomes a code block; a `%%` comment other readers would parse as Markdown becomes an HTML comment, then plain text. */
 function opaque(check: Check, node: Node): Node[] {
   const { schema } = check
   const name = node.type.name
   // A literal must also end where it was written, so a paragraph follows it.
-  // One that holds only whitespace holds nothing.
   if (name === 'literal_markdown')
     return !literalSource(node).trim()
       ? []
@@ -338,11 +306,6 @@ function plainMarks(schema: Schema, marks: readonly Mark[]): readonly Mark[] {
   )
 }
 
-/**
- * The block with InkKit's own metadata removed: inline nodes other than images
- * and line breaks become their text, links lose their reference, callouts
- * become quotes, definitions are dropped and code fences take default markers.
- */
 function plainForm(check: Check, node: Node): Node[] {
   const { schema } = check
   const name = node.type.name
@@ -386,7 +349,7 @@ function repair(check: Check, block: Node): Node[] {
     const plain = check.kept(plainForm(check, block))
     if (plain) return plain
   } catch {
-    /* A plain form that the schema refuses falls back to text. */
+    // A plain form that the schema refuses falls back to text.
   }
   return paragraphs(check, block)
 }
@@ -397,8 +360,7 @@ function blocks(check: Check, content: Fragment): Node[] {
   const kept = check.kept(result)
   if (kept) return kept
   let repaired = result.flatMap((node) => repair(check, node))
-  // Blocks that read back alone can still merge with a neighbour. The first
-  // block that differs takes its plain form, then becomes text, then goes.
+  // Blocks that read back alone can still merge with a neighbour. The first block that differs takes its plain form, then becomes text, then goes.
   const simplified = new Set<Node>()
   for (
     let attempt = 0, limit = repaired.length * 3 + 1;
@@ -431,8 +393,7 @@ function blocks(check: Check, content: Fragment): Node[] {
 function openDepth(content: Fragment, open: number, start: boolean): number {
   let depth = 0
   let node = start ? content.firstChild : content.lastChild
-  // Code and preserved source are never opened, so their text is not joined
-  // to the paragraph they are inserted beside.
+  // Code and preserved source are never opened, so their text is not joined to the paragraph beside them.
   while (
     depth < open &&
     node &&
@@ -446,10 +407,6 @@ function openDepth(content: Fragment, open: number, start: boolean): number {
   return depth
 }
 
-/**
- * The slice's nodes as blocks a document holds, wrapped as insertion would
- * wrap them: inline nodes in a paragraph and list items in a list.
- */
 export function topLevel(schema: Schema, content: Fragment): Node[] {
   const top = schema.topNodeType.contentMatch
   const result: Node[] = []
@@ -488,10 +445,7 @@ export function topLevel(schema: Schema, content: Fragment): Node[] {
   return result
 }
 
-/**
- * How far the start of a slice of several blocks is open, no deeper than its
- * first isolating block, such as a table, which insertion places whole.
- */
+/** No deeper than the first isolating block, such as a table, which insertion places whole. */
 function placedWhole(content: Fragment, open: number): number {
   let node = content.firstChild
   for (let depth = 0; depth < open && node; depth++) {
@@ -501,11 +455,6 @@ function placedWhole(content: Fragment, open: number): number {
   return open
 }
 
-/**
- * Returns the slice with every part whose Markdown would read back as
- * different structure replaced by a form that reads back the same, keeping as
- * much of its text and formatting as possible.
- */
 export function importableSlice(ctx: Ctx, slice: Slice): Slice {
   const first = slice.content.firstChild
   if (!first) return slice
@@ -513,17 +462,14 @@ export function importableSlice(ctx: Ctx, slice: Slice): Slice {
   const inline = first.isInline
   const content = Fragment.fromArray(topLevel(check.schema, slice.content))
   const result = Fragment.fromArray(blocks(check, content))
-  // Inline nodes beside blocks were wrapped, so that form is the one to
-  // insert; other wrapping, such as list items in a list, is left to insertion.
+  // Inline nodes beside blocks were wrapped, so that form is the one to insert.
   let inlineCount = 0
   slice.content.forEach((node) => {
     if (node.isInline) inlineCount++
   })
   const mixed = inlineCount > 0 && inlineCount < slice.content.childCount
   if (result.eq(content) && !mixed) {
-    // A block that insertion places whole, such as a table, leaves the slice
-    // opened deeper than what follows it holds, which fails when a wrapped run
-    // is what follows. The slice is not opened beyond that block.
+    // A block that insertion places whole leaves the slice opened deeper than what follows, which fails when a wrapped run follows.
     const wrapped = content.childCount > 1 && !content.eq(slice.content)
     const start = openDepth(
       slice.content,

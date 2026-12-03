@@ -30,10 +30,7 @@ interface LineNumbers {
 
 const lineNumberKey = new PluginKey<LineNumbers>('inkkitCodeLineNumbers')
 
-/**
- * A decoration on each numbered block. It carries the attribute the stylesheet keys on, and its
- * arrival or removal is what makes ProseMirror ask the block's view whether it still fits.
- */
+/** Its arrival or removal is what makes ProseMirror ask the block's view whether it still fits. */
 function blockDecorations(node: ProseNode, pos: number): Decoration[] {
   return [
     Decoration.node(
@@ -57,16 +54,11 @@ function decorations(doc: ProseNode): DecorationSet {
   return DecorationSet.create(doc, found)
 }
 
-/** What the browser draws on one line of code: a run of text and the highlight classes it has. */
 interface Run {
   text: string
   classes: string
 }
 
-/**
- * The code's lines as runs, from the text and the highlight decorations that colour it, so the
- * mirror of a wrapped block draws each run with the same classes as the code does.
- */
 function lineRuns(text: string, inner: DecorationSource): Run[][] {
   const spans: { from: number; to: number; classes: string }[] = []
   inner.forEachSet((set) => {
@@ -109,19 +101,7 @@ function sameRuns(left: readonly Run[] | undefined, right: readonly Run[]) {
   )
 }
 
-/**
- * The code block's own DOM holds the numbers beside its text, in a gutter that is not part of the
- * editable content. The text stays the only content of `code`, so the browser edits it as it
- * would without numbers.
- *
- * Without wrapping, every line is one line tall, so the gutter is one element that draws all the
- * numbers from a data attribute, one to a line, and the lines fall where the code's do. With
- * wrapping, a line can be several lines tall, so each line has an entry holding a hidden mirror
- * of it, built from the same highlight classes as the code and drawing its text from a data
- * attribute. The mirror takes the code's font, width and wrapping, so the browser places the next
- * number by flow, and a font, token or width change reflows it with the text. It holds no text
- * nodes, so it never enters a selection, a DOM range, a search or the clipboard.
- */
+/** The gutter is outside the editable content and the text stays the only content of `code`, so the browser edits it as it would without numbers. */
 class CodeBlockView implements NodeView {
   readonly dom: HTMLElement
   readonly contentDOM: HTMLElement
@@ -156,10 +136,7 @@ class CodeBlockView implements NodeView {
     this.fill(outer, inner)
   }
 
-  /**
-   * A change of preference reaches a block as a changed decoration, and the view then gives way
-   * to one built for the new preference.
-   */
+  /** A preference change reaches a block as a changed decoration, and the view gives way to one built for it. */
   update(
     node: ProseNode,
     outer: readonly Decoration[],
@@ -189,7 +166,6 @@ class CodeBlockView implements NodeView {
     return this.gutter?.contains(event.target as Node | null) ?? false
   }
 
-  /** The numbers, and in a wrapped block the mirror of each line, and the gutter's width. */
   private fill(outer: readonly Decoration[], inner: DecorationSource): void {
     const gutter = this.gutter!
     const text = this.node.textContent
@@ -218,7 +194,6 @@ class CodeBlockView implements NodeView {
     }
   }
 
-  /** One entry for each line, holding a mirror that draws the line's runs from data attributes. */
   private mirror(text: string, inner: DecorationSource): void {
     const lines = lineRuns(text, inner)
     while (this.entries.length < lines.length) {
@@ -247,7 +222,6 @@ class CodeBlockView implements NodeView {
   }
 }
 
-/** Turns line numbers on or off in the transaction. */
 export function setLineNumbers(tr: Transaction, enabled: boolean): void {
   tr.setMeta(lineNumberKey, enabled)
 }
@@ -304,7 +278,7 @@ export const codeLineNumbers = $prose(
     }),
 )
 
-/** The decorations the plugin holds, for tests that count how many blocks an edit rebuilt. */
+/** For tests that count how many blocks an edit rebuilt. */
 export function lineNumberDecorations(state: EditorState): DecorationSet {
   return lineNumberKey.getState(state)?.decorations ?? DecorationSet.empty
 }

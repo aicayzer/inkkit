@@ -19,7 +19,6 @@ import { type MoveOrigins } from './preserve-moves'
 import { isPreservationRefusal } from './preserve-error'
 import { ItemRegions } from './preserve-item-regions'
 
-// Validated block and item results are cached only for this loaded source.
 export class LocalEdits {
   private readonly itemRegions: ItemRegions
   private readonly blockEdits = new WeakMap<
@@ -68,8 +67,7 @@ export class LocalEdits {
     for (let index = 0; index <= doc.childCount; index++) {
       const node = index < doc.childCount ? doc.child(index) : undefined
       const before = node && this.loaded.baseline.child(index)
-      // A block a move carried from another place is paired with its own
-      // original, which only the whole-document path does.
+      // A block a move carried from elsewhere is paired with its own original, which only the whole-document path does.
       if (node && node !== before && this.movement.current?.has(node))
         return undefined
       if (
@@ -94,16 +92,14 @@ export class LocalEdits {
       previous = block.end
     }
     output += this.loaded.source.slice(previous)
-    // Front matter is found by reading from the start of the file to the next
-    // delimiter line, which an edited block can supply.
+    // Front matter is found by reading from the start of the file to the next delimiter line, which an edited block can supply.
     return sourceFrontmatter(withoutLeadingBOM(output)) ===
       sourceFrontmatter(withoutLeadingBOM(this.loaded.source))
       ? output
       : undefined
   }
 
-  // Whole-document matching pairs adjacent edited blocks by resemblance, which
-  // can pair one with its neighbour's original. Keep its result exactly.
+  // Whole-document matching pairs adjacent edited blocks by resemblance, which can pair one with its neighbour's original; keep its result exactly.
   private pairedInPlace(doc: ProseNode, run: number[]): boolean {
     if (
       run.some((index) =>
@@ -120,8 +116,7 @@ export class LocalEdits {
     return result.every((position, at) => position === at)
   }
 
-  // Inline content other than text and line breaks can depend on other blocks
-  // or carry attributes that a reparse does not reproduce.
+  // Inline content other than text and line breaks can depend on other blocks or carry attributes a reparse does not reproduce.
   private static plainInline(node: ProseNode): boolean {
     let plain = true
     node.descendants((child) => {
@@ -156,8 +151,7 @@ export class LocalEdits {
     )
   }
 
-  // Validates a changed block on its own when nothing outside it can change
-  // what it means, so a keystroke does not serialize and reparse the document.
+  // Validates a changed block alone when nothing outside it can change what it means, so a keystroke does not serialize and reparse the document.
   private localBlock(index: number, node: ProseNode): string | undefined {
     const before = this.loaded.baseline.child(index)
     const block = this.loaded.blocks[index]!
@@ -170,8 +164,7 @@ export class LocalEdits {
     if (node.type.name === 'bullet_list' || node.type.name === 'ordered_list')
       return this.localItems(index, node)
     const code = node.type.name === 'code_block'
-    // Indented code is rewritten fenced, and the blocks after it can then read
-    // differently.
+    // Indented code is rewritten fenced, so the blocks after it can read differently.
     if (
       code &&
       !/^ {0,3}(?:`{3,}|~{3,})/.test(
@@ -216,7 +209,6 @@ export class LocalEdits {
           return parsed.childCount === 1 ? parsed.firstChild! : undefined
         })()
       : this.context.parseLocally(text)
-    // The authored fence is presentation the editor keeps from loading.
     const same = (node: ProseNode) =>
       code
         ? node.type === expected.type &&
@@ -226,8 +218,7 @@ export class LocalEdits {
     return reopened && same(reopened) ? text : undefined
   }
 
-  // A list is one block, so typing in one item of a long list validates that
-  // item alone, read as the only item of a list with the same marker.
+  // Typing in one item of a long list validates that item alone, read as the only item of a list with the same marker.
   private localItems(index: number, node: ProseNode): string | undefined {
     const before = this.loaded.baseline.child(index)
     const block = this.loaded.blocks[index]!
@@ -236,8 +227,7 @@ export class LocalEdits {
     const source = this.loaded.source.slice(offset)
     if (list.type !== 'list' || list.children?.length !== before.childCount)
       return undefined
-    // Whole-document matching would read a list that now matches another one
-    // as moved there.
+    // Whole-document matching would read a list that now matches another as moved there.
     for (let other = 0; other < this.loaded.baseline.childCount; other++) {
       const candidate = this.loaded.baseline.child(other)
       if (
@@ -251,7 +241,6 @@ export class LocalEdits {
     const marker = authoredMarker(list, source)
     if (before.childCount !== node.childCount)
       return this.structuralItems(before, node, block)
-    // Items a block move carried within this list, and below it.
     const reorder = this.movement.current
       ? this.movement.carriedChildren(node, index)
       : undefined
@@ -267,7 +256,6 @@ export class LocalEdits {
       )
         continue
       const moved = carried?.get(at)
-      // A carried item keeps its source only where both trees agree on it.
       const from =
         moved !== undefined && list.children[moved] ? moved : undefined
       let retained = this.itemEdits.get(item)
@@ -325,9 +313,6 @@ export class LocalEdits {
     }
   }
 
-  // The source of an item a block move carried from `original`'s place to
-  // `place`'s, when it reads there as the same item with the same marker and
-  // spacing as that place.
   private movedItem(
     node: ProseNode,
     item: ProseNode,
@@ -350,9 +335,7 @@ export class LocalEdits {
     return this.readsAsItem(node, item, text, place, source)
   }
 
-  // `text` in place of the item at `ast`, when it starts with the same marker
-  // and spacing, which set the column that continuation lines and blocks after
-  // the list are read against, and reads alone as `item`.
+  // The marker and spacing set the column that continuation lines and later blocks are read against.
   private readsAsItem(
     list: ProseNode,
     item: ProseNode,
@@ -372,7 +355,6 @@ export class LocalEdits {
     if (reopened?.type !== list.type || reopened.childCount !== 1)
       return undefined
     const reread = reopened.firstChild!
-    // The label and spacing of an item come from its list.
     const { label: _label, spread: _spread, ...attrs } = reread.attrs
     const { label: _l, spread: _s, ...expected } = item.attrs
     return reread.type === item.type &&
@@ -398,8 +380,6 @@ export class LocalEdits {
       !sameBlocks(item, before) ||
       !LocalEdits.plainInline(item) ||
       !LocalEdits.plainInline(before) ||
-      // The authored item is compared with the edit, so it must read the same
-      // in this context too.
       !this.context.inContext(source.slice(start, end))
     )
       return undefined
@@ -415,8 +395,7 @@ export class LocalEdits {
     )
     const after = local?.node.children?.[0]
     if (!local || local.node.children!.length !== 1 || !after) return undefined
-    // Whether an item is spread depends on the blank lines around it, which an
-    // edit that keeps its blocks does not change.
+    // Whether an item is spread depends on the blank lines around it, which an edit keeping its blocks does not change.
     let text = retainSource(
       ast,
       { ...after, spread: ast.spread },

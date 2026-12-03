@@ -30,7 +30,6 @@ import { type LoadedSource } from './preserve-source'
 import { type DefinitionContext } from './preserve-context'
 import { type MoveOrigins } from './preserve-moves'
 
-// Local and whole-document saves share the same reconstruction and marker choices.
 export class Reconstruction {
   private linkEdits = false
 
@@ -53,11 +52,7 @@ export class Reconstruction {
     private readonly movement: Pick<MoveOrigins, 'carriedChildren'>,
   ) {}
 
-  // Two lists of one kind side by side are one list unless their markers
-  // differ, so each run of adjacent lists gets markers that alternate. A list
-  // written afresh changes first, then an edited list. An unchanged list keeps
-  // its source unless a move changed one of its neighbours; otherwise the
-  // reopen check refuses.
+  // Two adjacent lists of one kind are one list unless their markers differ, so adjacent runs alternate markers; otherwise the reopen check refuses.
   private separateLists(
     doc: ProseNode,
     pieces: string[],
@@ -79,8 +74,6 @@ export class Reconstruction {
     )
     const moved = (index: number) =>
       positions[index] == null && this.loaded.originalForms.has(current[index]!)
-    // Beside its source neighbour, or beside new blocks only, with nothing
-    // between them in the source moved elsewhere.
     const inPlace = (index: number, step: -1 | 1): boolean => {
       const own = positions[index]!
       let next = index + step
@@ -104,8 +97,6 @@ export class Reconstruction {
         if (elsewhere.has(this.loaded.blocks[at]!.form)) return false
       return true
     }
-    // An unchanged list changes only to part from a list with its marker across
-    // a boundary that a move disturbed, and one moved on both sides first.
     const cost = (index: number): number => {
       if (kept[index] === 'canonical' || kept[index] === 'moved') return 1
       if (kept[index] === 'edited') return 10
@@ -147,7 +138,6 @@ export class Reconstruction {
           }
         return choices
       })
-      // Fewest and cheapest changes, with adjacent markers always different.
       const best = options.map((choices) => choices.map(() => Infinity))
       const from = options.map((choices) => choices.map(() => -1))
       options[0]!.forEach((choice, j) => (best[0]![j] = choice.cost))
@@ -189,10 +179,6 @@ export class Reconstruction {
       : undefined
   }
 
-  // The gap the whole-document path writes before the current block at
-  // `index`: the authored text between two blocks paired one after the other,
-  // otherwise a blank line. The first block keeps the file's head when it is
-  // paired with the first original.
   gap(index: number, positions: Array<number | undefined>): string {
     const position = positions[index]
     const block = position == null ? undefined : this.loaded.blocks[position]
@@ -204,7 +190,6 @@ export class Reconstruction {
           : ''
     const previous = positions[index - 1]
     // Appending after the last authored block keeps its trailing whitespace.
-    // The existing reparse still decides whether the new block is separate.
     if (previous === this.loaded.blocks.length - 1 && position == null) {
       const ending = this.loaded.source.slice(this.loaded.blocks[previous]!.end)
       const lines = ending.replace(/\r\n?/g, '\n')
@@ -219,10 +204,6 @@ export class Reconstruction {
       : this.loaded.lineEnding.repeat(2)
   }
 
-  // What the whole-document path writes for the current blocks from `from` to
-  // `to`, and the gap before each. `canonical` is those blocks written as
-  // canonical Markdown, and `tree` its parse, with the block at `from` as its
-  // first child, when it reads back as one node for each block.
   private build(
     doc: ProseNode,
     positions: Array<number | undefined>,
@@ -235,8 +216,7 @@ export class Reconstruction {
   ): { gaps: string[]; pieces: string[]; kept: Kept[] } {
     const transformed = (index: number) =>
       tree!.transformed.children[index - from] as unknown as SourceNode
-    // The editor also holds a block that failed to parse as literal Markdown,
-    // which the transformed tree does not show.
+    // The editor also holds a block that failed to parse as literal Markdown, which the transformed tree does not show.
     if (tree) {
       const failed: SourceNode[] = []
       for (let index = from; index < to; index++)
@@ -244,9 +224,7 @@ export class Reconstruction {
           failed.push(transformed(index))
       markLiterals(tree.raw, tree.transformed, failed)
     }
-    // An original between the blocks paired around these is one an edit
-    // could have joined into them. Pairing keeps order, so only the blocks
-    // paired from just before `from` to just after `to` can lie between.
+    // Pairing keeps order, so only blocks paired from just before `from` to just after `to` can lie between.
     const paired = new Set<Block>()
     for (
       let index = Math.max(0, from - 1);
@@ -256,8 +234,6 @@ export class Reconstruction {
       const position = positions[index]
       if (position != null) paired.add(this.loaded.blocks[position]!)
     }
-    // The children each edited list or quote keeps at its start and end,
-    // which a part split from the same original cannot also be.
     const taken = new Set<SourceNode>()
     if (tree)
       for (let index = from; index < to; index++) {
@@ -354,8 +330,6 @@ export class Reconstruction {
     return { gaps, pieces, kept }
   }
 
-  // The canonical Markdown of `nodes` and its parse, which locates each block
-  // in it when it reads back as one node for each.
   private canonicalBlocks(
     doc: ProseNode,
     nodes: ProseNode[],
@@ -382,7 +356,6 @@ export class Reconstruction {
     }
   }
 
-  // The canonical Markdown of the whole document and its parse.
   private canonicalDocument(doc: ProseNode): {
     canonical: string
     tree?: { raw: Root; transformed: Root }
@@ -403,9 +376,7 @@ export class Reconstruction {
     }
   }
 
-  // Canonical Markdown for `nodes`. An empty paragraph at the end of a
-  // document is written as nothing, so a paragraph is added after one there,
-  // and `extra` counts it.
+  // An empty trailing paragraph is written as nothing, so one is added after it, and `extra` counts it.
   private writeBlocks(
     doc: ProseNode,
     nodes: ProseNode[],
@@ -425,10 +396,6 @@ export class Reconstruction {
     return { written, extra }
   }
 
-  // The runs of changed blocks, each between two blocks the edit left as they
-  // were, or an end of the document. A block is unchanged when it is paired
-  // with an original of the same form, and the text between two unchanged
-  // blocks is kept when they are paired with consecutive originals.
   runs(
     positions: Array<number | undefined>,
     current: string[],
@@ -468,10 +435,7 @@ export class Reconstruction {
     return runs
   }
 
-  // Whether each run reads as it does in the document when it is read with
-  // the definitions it refers to, which holds when every definition is a
-  // top-level block that no run adds, changes or removes. Otherwise changed
-  // blocks are read in the canonical Markdown of the whole document.
+  // Run reading alone is valid only when every definition is a top-level block no run adds, changes or removes; otherwise changed blocks are read in the whole document's canonical Markdown.
   readAlone(
     doc: ProseNode,
     positions: Array<number | undefined>,
@@ -495,8 +459,6 @@ export class Reconstruction {
     })
   }
 
-  // What the whole-document path writes for the changed blocks of a run, read
-  // from their own canonical Markdown.
   runPieces(
     doc: ProseNode,
     positions: Array<number | undefined>,
@@ -525,7 +487,6 @@ export class Reconstruction {
     )
   }
 
-  // Whether a block is or holds a link or footnote definition.
   private static defines(node: ProseNode): boolean {
     let found = false
     node.descendants((child) => {
@@ -536,8 +497,6 @@ export class Reconstruction {
     return found || /^(?:reference|footnote)_definition$/.test(node.type.name)
   }
 
-  // Runs `run` with the blocks whose links changed form written from the
-  // edit instead of kept from the source.
   withLinkEdits<T>(run: () => T): T {
     this.linkEdits = true
     try {
@@ -547,11 +506,7 @@ export class Reconstruction {
     }
   }
 
-  // Runs `retain`, which keeps the source of `block` where it reads as `node`,
-  // so that its links count as changed when a link of `node` is written
-  // another way than the original, such as an address given angle brackets.
-  // Only such blocks do, so a link the canonical writer would spell another
-  // way, in a block the edit left its links alone in, keeps its source.
+  // Only blocks whose links are written another way than the original, such as an address given angle brackets, count as changed; others keep their source.
   private retainingForms<T>(block: Block, node: ProseNode, retain: () => T): T {
     if (!this.linkEdits) return retain()
     const forms = (value: ProseNode): string => {
@@ -576,10 +531,6 @@ export class Reconstruction {
       : retain()
   }
 
-  // The whole document written from `pairing`. Unchanged blocks keep their
-  // source and the text between them. Each run of changed blocks is written
-  // from its own canonical Markdown, or, when a run can't be read alone,
-  // every block from the whole document's.
   writeDocument(
     doc: ProseNode,
     current: string[],
@@ -609,8 +560,7 @@ export class Reconstruction {
     if (this.endsAsAuthored(positions, carried))
       output += this.loaded.source.slice(this.loaded.blocks.at(-1)!.end)
     else if (output) output += finalCodeEnding(doc) ?? this.loaded.lineEnding
-    // A `---` rule that opens the file reads back as front matter when
-    // another `---` line follows, whether it is new or moved there.
+    // A `---` rule that opens the file reads back as front matter when another `---` line follows.
     const bom = leadingBOMLength(output)
     if (
       doc.firstChild?.type.name === 'hr' &&
@@ -620,9 +570,6 @@ export class Reconstruction {
     return output
   }
 
-  // Whether the text after the last block stays as authored: the last block
-  // is paired with the last original, or a move carried the last original
-  // elsewhere and a carried block ends the note.
   endsAsAuthored(
     positions: Array<number | undefined>,
     carried: Carried,

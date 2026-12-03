@@ -318,7 +318,6 @@ function cleanSemantics(
     if (
       (/^(left|center|right)$/.test(alignment) &&
         /^(TH|TD)$/.test(element.tagName)) ||
-      // Only an RTF paragraph has an alignment.
       (/^(center|right|justify)$/.test(alignment) && element.tagName === 'P')
     )
       element.setAttribute('style', `text-align: ${alignment}`)

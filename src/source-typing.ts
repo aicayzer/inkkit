@@ -1,23 +1,14 @@
-/**
- * Typing aids for the source and TXT surfaces: bracket pairing, list continuation and indentation.
- * Each function reads the surface's text, with `\n` line endings, and the selection, and returns
- * the one replacement that makes the edit. The surface applies it, and the document's own line
- * endings are restored there.
- */
+/** Functions read the surface's text (with `\n` line endings) and selection and return one replacement; the surface restores the document's own line endings. */
 
-/** One replacement in the surface's text. */
 export interface SourceChange {
-  /** The range of the current text that `text` replaces. */
   from: number
   to: number
   text: string
 }
 
 export interface SourceEdit {
-  /** The replacements, in order and apart, in offsets of the current text. Each is applied to the
-   *  document's own source where it falls, so every line ending it does not touch stays as it was. */
+  /** Applied to the document's own source where each falls, so line endings it does not touch stay as they were. */
   changes: SourceChange[]
-  /** The selection after the edit, in the new text. */
   selection: { from: number; to: number }
 }
 
@@ -46,13 +37,11 @@ export function isPairedOpener(text: string): boolean {
   return Object.hasOwn(closers, text)
 }
 
-/** Whether a quote typed after `previous` may pair. An apostrophe in a word stays single. */
+/** An apostrophe in a word stays single. */
 export function quoteMayPair(previous: string | undefined): boolean {
   return !previous || !/[\p{L}\p{N}]/u.test(previous)
 }
 
-/** Whether a bracket or quote typed before `next` may pair: the end of a line, white space or a
- *  closing bracket. */
 export function pairsBefore(next: string | undefined): boolean {
   return next === undefined || /\s/u.test(next) || closingBrackets.has(next)
 }
@@ -66,11 +55,6 @@ function firstCharacter(text: string): string | undefined {
   return point === undefined ? undefined : String.fromCodePoint(point)
 }
 
-/**
- * The edit for typing `typed` at the selection with pairing on: the opener and its closer with the
- * caret between them, or a selection on one line wrapped, or nothing when the character types
- * as itself.
- */
 export function pairEdit(
   value: string,
   start: number,
@@ -105,16 +89,10 @@ const quotePrefix = /^(?: {0,3}>[ ]?)*/
 const itemPattern =
   /^(?<indent>[ \t]*)(?<marker>[-*+]|\d{1,9}[.)])(?:(?<gap>[ \t]+)(?<task>\[[ xX]\](?:[ \t]+|$))?|$)/
 
-/**
- * Where the Markdown parser puts the text's list items: the offset of the marker of each item that
- * is empty, or whose text starts on the marker's line as a paragraph, a heading or a table. An
- * item that opens with code, a quote, HTML or a rule, or whose content starts on a later line, is
- * not in the set, and neither is a line the parser reads as code, HTML, a comment or a thematic
- * break. The text is in `\n` line endings, as the surface shows it.
- */
+/** Items opening with code, a quote, HTML or a rule, or whose content starts on a later line, are not in the set. */
 export type ListItems = ReadonlySet<number>
 
-/** Reads the list items when it is needed, so that text without an item line is never parsed. */
+/** Parsed only when needed, so text without an item line is never parsed. */
 export type ItemsReader = () => ListItems
 
 const noItems: ItemsReader = () => new Set()
@@ -128,7 +106,7 @@ interface Tree {
 const containers = new Set(['root', 'blockquote', 'list', 'listItem'])
 const itemStarts = new Set(['paragraph', 'heading', 'table'])
 
-/** The list items of a parsed tree. `shift` is the length of a byte order mark the parser skipped. */
+/** `shift` is the length of a byte order mark the parser skipped. */
 export function listItemsOf(tree: unknown, shift: number): ListItems {
   const items = new Set<number>()
   const visit = (node: Tree) => {
@@ -149,7 +127,6 @@ export function listItemsOf(tree: unknown, shift: number): ListItems {
   return items
 }
 
-/** Where the YAML or TOML front matter at the start of the text ends, or 0. */
 export function frontMatterEnd(value: string): number {
   const shift = value.startsWith('\uFEFF') ? 1 : 0
   const match = /^(---|\+\+\+)\r?\n[\s\S]*?\r?\n\1(?:\r?\n|$)/.exec(
@@ -159,16 +136,12 @@ export function frontMatterEnd(value: string): number {
 }
 
 interface ItemLine {
-  /** The text before the marker: quote prefix is first, then the indentation. */
   quote: string
   indent: string
   marker: string
   gap: string
-  /** The task marker and the space after it, such as `[x] `. */
   task: string
-  /** Where the item's own text starts in the line. */
   contentStart: number
-  /** Where the marker starts in the line. */
   markerAt: number
 }
 
@@ -188,7 +161,6 @@ function itemLine(line: string): ItemLine | undefined {
   }
 }
 
-/** The item on the line that starts at `from`, when the parser reads one there. */
 function itemAt(
   value: string,
   from: number,
@@ -215,12 +187,7 @@ function lineBounds(value: string, offset: number) {
   return { from, to: next < 0 ? value.length : next }
 }
 
-/**
- * Return in a list item line: the next item with the same indentation, marker and quote prefix,
- * or nothing but the quote prefix when the item has no text. Returns undefined when the parser
- * does not read the line as a list item paragraph, or the caret is before the item's text, so
- * Return adds a plain line.
- */
+/** Undefined when the parser does not read the line as a list item paragraph, or the caret is before the item's text, so Return adds a plain line. */
 export function continueListEdit(
   value: string,
   start: number,
@@ -233,7 +200,6 @@ export function continueListEdit(
   if (!item) return undefined
   const column = start - bounds.from
   const empty = line.slice(item.contentStart).trim() === ''
-  // Before the item's text, or at its start, Return adds a plain line.
   if (
     empty
       ? column < item.markerAt + item.marker.length || start !== end
@@ -265,8 +231,6 @@ export function indentUnit(style: IndentStyle): string {
   return style.indent === 'tab' ? '\t' : ' '.repeat(style.width)
 }
 
-/** The lines a Tab or Shift-Tab changes: those of the selection, not counting a last line that
- *  the selection only reaches the start of. */
 function selectedLines(
   value: string,
   start: number,
@@ -289,11 +253,9 @@ function selectedLines(
   return lines
 }
 
-/** Where `offset` ends up after `changes`, which are apart and in order. */
 function shifted(changes: readonly SourceChange[], offset: number): number {
   let moved = offset
   for (const { from, to, text } of changes) {
-    // A caret at an insertion point stays before the inserted text.
     if (to > from ? offset >= to : offset > to)
       moved += text.length - (to - from)
     else if (offset > from) moved += from + text.length - offset
@@ -301,12 +263,7 @@ function shifted(changes: readonly SourceChange[], offset: number): number {
   return moved
 }
 
-/**
- * Tab. A caret or a selection within one line takes one indent there; on a Markdown list item
- * line the indent goes at the start of the line, so the item nests. A selection across lines
- * indents each line that has text. Each indent is its own change, so the line endings between
- * lines are not touched.
- */
+/** On a Markdown list item line the indent goes at the line start so the item nests; each indent is its own change, so line endings are untouched. */
 export function indentEdit(
   value: string,
   start: number,
@@ -316,7 +273,6 @@ export function indentEdit(
 ): SourceEdit {
   const unit = indentUnit(style)
   const lines = selectedLines(value, start, end)
-  // Markdown has a quote prefix that an indent goes after.
   const at = (line: { from: number; to: number }) =>
     items
       ? line.from + quotePrefix.exec(value.slice(line.from, line.to))![0].length
@@ -351,7 +307,6 @@ export function indentEdit(
   }
 }
 
-/** Shift-Tab: removes one indent, a tab or up to `width` spaces, from each selected line. */
 export function outdentEdit(
   value: string,
   start: number,

@@ -206,9 +206,7 @@ const from: FromExtension = {
   },
 }
 
-// A block comment is written on three lines unless it was alone on one line,
-// and then only while it holds no line ending. An inline comment is written
-// on three when it was marked so.
+// A block comment is written on three lines unless it was alone on one line, and then only while it holds no line ending. An inline comment is written on three when it was marked so.
 const onThreeLines = (isBlock: boolean, block: unknown, value: string) =>
   isBlock ? block !== false || /[\r\n]/.test(value) : Boolean(block)
 
@@ -388,8 +386,7 @@ function commentNode(inline: boolean) {
     // A block comment must permit typing after it without entering its source.
     createGapCursor: !inline,
     attrs: { syntax: { default: 'html' }, block: { default: !inline } },
-    // A comment element in inserted HTML shows its text, so it imports as
-    // that text rather than as a comment, which starts hidden.
+    // A comment element in inserted HTML imports as its text, not as a comment, which starts hidden.
     parseDOM: [],
     toDOM: (node) => [
       inline ? 'span' : 'div',
@@ -403,9 +400,7 @@ function commentNode(inline: boolean) {
     ],
     parseMarkdown: {
       match: (node) => node.type === mdastType,
-      // Milkdown's closeNode drops the marks open around a node, which would
-      // end formatting around an inline comment at the comment. Added whole,
-      // the comment takes those marks and they carry on after it.
+      // Milkdown's closeNode drops the marks open around a node, which would end formatting at an inline comment; added whole, the comment takes them.
       runner: (state, node, type) => {
         state.addNode(
           type,
@@ -463,22 +458,14 @@ export function setCommentVisibility(view: EditorView, visible: boolean): void {
   )
 }
 export const comments = [commentInline, commentBlock, commentVisibility].flat()
-/**
- * Whether text inside a comment ends it early for a reader other than InkKit.
- * HTML ends a comment at `-->` or `--!>`, and treats a start of `>` or `->` as
- * an empty comment. A `%%` comment ends at its next `%%`.
- */
+/** HTML ends a comment at `-->` or `--!>`, and reads a start of `>` or `->` as an empty comment. */
 export function commentTextEndsEarly(syntax: string, text: string): boolean {
   return syntax === 'obsidian'
     ? text.includes('%%')
     : /^-?>/.test(text) || text.includes('-->') || text.includes('--!>')
 }
 
-/**
- * Refuses an edit that gives a comment text which ends it early. A comment
- * that already held that text before the edit is left alone, so a note that
- * has one still loads and can be edited elsewhere.
- */
+/** A comment that already held such text is left alone, so a note that has one still loads. */
 export function assertCommentsEndWhereWritten(
   before: ProseNode,
   after: ProseNode,
@@ -505,14 +492,9 @@ export function assertCommentsEndWhereWritten(
   })
 }
 
-/** Marks a transaction that replaces the document with source given as written. */
 export const sourceReplacement = 'inkkit:sourceReplacement'
 
-/**
- * Whether an edit is typed or inserted by a person in the formatted editor. A
- * history step restores a document the editor already accepted, and a source
- * replacement is the author's own text, so neither is checked.
- */
+/** A history step restores an accepted document and a source replacement is the author's own text, so neither is checked. */
 export function isWrittenEdit(tr: Transaction): boolean {
   return !isHistoryTransaction(tr) && !tr.getMeta(sourceReplacement)
 }

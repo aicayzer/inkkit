@@ -42,9 +42,7 @@ import { rowPipes, retainShortRow } from './preserve-table'
 import { retainLiteral, holdsLiteral } from './preserve-literal'
 import { PreservationRefusal } from './preserve-error'
 
-// A break written as trailing spaces takes in the spaces or tabs written
-// before it, so it keeps that spelling only after other bytes, such as the
-// `&#x20;` of an encoded space.
+// A break written as trailing spaces takes in spaces or tabs before it, so it keeps that spelling only after other bytes such as `&#x20;`.
 function takesBlanks(
   kept: SourceNode | undefined,
   source: string,
@@ -59,7 +57,6 @@ function takesBlanks(
   )
 }
 
-// Patch changed leaves so an adjacent edit retains authored delimiters and labels.
 export function retainSource(
   before: SourceNode,
   after: SourceNode,
@@ -67,15 +64,9 @@ export function retainSource(
   canonical: string,
   lineEnding: string,
   inTable = false,
-  // The header's cell count, for the rows of a table.
   width?: number,
-  // Whether a link sits before and after this node.
   beside: readonly [boolean, boolean] = [false, false],
-  // Children of originals an edit joined into this node.
   joined: readonly SourceNode[] = [],
-  // Children that a block move carried to other places, by where the parent
-  // starts in `source`: the original index of each moved child, by its
-  // index in `after`.
   reorder?: Reorder,
   afterBreak = false,
 ): string {
@@ -105,10 +96,7 @@ export function retainSource(
     !numbered.has(before) &&
     before.position?.start.offset != null
   ) {
-    // An ordered list can come to start from another number, such as the
-    // part after a split, or lose the items before the first it keeps. Its
-    // items keep their source, and those written in sequence stay in sequence
-    // from the new start, at their authored width.
+    // An ordered list can start from another number, such as the part after a split; its items keep their source, and those in sequence stay in sequence from the new start.
     const own = { ...before, start: after.start }
     numbered.add(own)
     const text = retainSource(
@@ -160,7 +148,6 @@ export function retainSource(
     typeof after.checked === 'boolean' &&
     before.checked !== after.checked
   ) {
-    // A ticked or cleared task keeps its source; only its box changes.
     const text = retainSource(
       { ...before, checked: after.checked },
       after,
@@ -207,8 +194,7 @@ export function retainSource(
       )
       const originalLine =
         (before.value ?? '').replace(/\r\n?/g, '\n').split('\n')[0] ?? ''
-      // A fence whose code is empty or starts with a blank line has no line
-      // to take the indent from but its closing one.
+      // A fence whose code is empty or starts blank has no line to take the indent from but its closing one.
       const first = originalLine ? lines[0] : undefined
       const gutter =
         first === undefined
@@ -216,7 +202,6 @@ export function retainSource(
           : first.endsWith(originalLine)
             ? first.slice(0, first.length - originalLine.length)
             : opening[1]!
-      // A code block without code is written as a fence with no line inside.
       const body = after.value
         ? after.value.replace(/\r\n?/g, '\n').split('\n')
         : []
@@ -253,8 +238,6 @@ export function retainSource(
         text,
       )
     const authored = parts(raw)
-    // The canonical writer knows when a destination needs angle brackets, such
-    // as for a space, and how to escape it.
     const written = parts(canonical.slice(newStart, newEnd))?.[2]
     if (authored && written) {
       const angle = authored[2]!.startsWith('<') && !written.startsWith('<')
@@ -290,8 +273,7 @@ export function retainSource(
     !before.children?.length &&
     after.children?.length
   ) {
-    // An empty cell's range is only its pipe and padding, so its new content
-    // goes inside them rather than through the whole-range boundary check.
+    // An empty cell's range is only its pipe and padding, so new content goes inside them.
     const from = after.children[0]!.position?.start.offset
     const to = after.children.at(-1)!.position?.end.offset
     if (from == null || to == null)
@@ -313,8 +295,6 @@ export function retainSource(
     after.children[0]?.type !== 'paragraph' &&
     !spacer(after.children[0])
   ) {
-    // The item now opens with an empty line before a block, which is written
-    // as no line. The blocks after it keep their authored source.
     const retained = retainSource(
       { ...before, children: before.children.slice(1) },
       { ...after, spread: before.spread },
@@ -332,8 +312,7 @@ export function retainSource(
     if (!/\r?\n[ \t]*\r?\n/.test(gap)) {
       const from = first.position!.start.offset! - start
       const to = before.children[1]!.position!.start.offset! - start
-      // Without a separating blank line, an HTML break would absorb the
-      // following block. Omit only the retained introduction and its gap.
+      // Without a blank line, an HTML break would absorb the following block.
       return retained.startsWith(source.slice(start, start + to))
         ? retained.slice(0, from) + retained.slice(to)
         : retained
@@ -364,8 +343,7 @@ export function retainSource(
       canonical.slice(newStart, newEnd),
       afterBreak,
     )
-  // A literal block's tree does not show all of its text, such as spaces
-  // that open a line, so a block holding one is compared line by line.
+  // A literal block's tree does not show all its text, such as leading spaces, so it is compared line by line.
   if (
     signature(before) === signature(after) &&
     ownShape(before) === ownShape(after) &&
@@ -374,7 +352,6 @@ export function retainSource(
     !reorderedWithin(before, reorder)
   )
     return raw
-  // A block lifted out of a list or quote keeps its source.
   if (before.type !== after.type) {
     const lifted = liftedSource([before], after, source)
     if (lifted !== undefined) return lifted
@@ -382,8 +359,7 @@ export function retainSource(
   const marker = sameList(before, after)
     ? authoredMarker(before, source)
     : undefined
-  // GFM finds addresses after punctuation in a pass that gives the address
-  // and the text around it no position; such children are written afresh.
+  // GFM finds addresses after punctuation in a pass that leaves them no position; such children are written afresh.
   const located = (nodes: SourceNode[]) =>
     nodes.every((node) => node.position?.start.offset != null)
   if (
@@ -404,8 +380,7 @@ export function retainSource(
     const reorderable = before.type === 'table' || before.type === 'tableRow'
     const gutters = childGutters(before, after, source, canonical)
     const moves = reorder?.get(parentKey(before))
-    // Equal rows or cells can differ in spelling, so each one that stayed in
-    // place keeps its own source before any moved one is matched.
+    // Equal rows or cells can differ in spelling, so each one that stayed in place keeps its own source before a moved one is matched.
     const retained = new Set<number>(
       reorderable
         ? before.children.flatMap((child, index) =>
@@ -416,10 +391,9 @@ export function retainSource(
     before.children.forEach((child, index) => {
       const incoming = after.children![index]!
       const carried = moves?.get(index)
+      // A child the move carried here keeps its own source when it reads as the same child.
       const movedIndex = !reorderable
-        ? // A child the move carried here keeps its own source when it reads
-          // as the same child.
-          carried !== undefined &&
+        ? carried !== undefined &&
           before.children![carried] !== undefined &&
           same(before.children![carried]!, incoming)
           ? carried
@@ -439,10 +413,7 @@ export function retainSource(
           'source-location',
           'A source token has no location',
         )
-      // Markdown leaves the spaces and tabs before a line ending out of the
-      // text that starts with it, so they sit between that text and the node
-      // before. They are kept with the text, which drops them when an edit
-      // leaves a space or tab before them.
+      // Markdown leaves blanks before a line ending out of the text that starts with it; they are kept with the text.
       if (
         index > 0 &&
         movedIndex < 0 &&
@@ -522,7 +493,6 @@ export function retainSource(
         movedIndex >= 0 &&
         movedIndex !== index
       ) {
-        // Cell positions own different pipe boundaries at the row edges.
         const originalFrom = original.children?.[0]?.position?.start.offset
         const originalTo = original.children?.at(-1)?.position?.end.offset
         const from = child.children?.[0]?.position?.start.offset
@@ -614,13 +584,9 @@ export function retainSource(
       )
     )
       suffix--
-    // The source with the last `suffix` children kept as authored, or
-    // undefined where those children must be written afresh.
     const beforeChildren = before.children
     const afterChildren = after.children
     const write = (suffix: number): string | undefined => {
-      // Keep both authored formatting delimiters when inserting/removing inline
-      // children. A cell's pipe and padding also sit outside its content.
       const wrapped =
         (before.type === 'tableCell' || formatting.has(before.type)) &&
         beforeChildren.length > 0 &&
@@ -633,10 +599,7 @@ export function retainSource(
       const newLast = wrapped
         ? afterChildren.at(-1)!.position?.end.offset
         : newEnd
-      // In a quote, a list's range takes in the `>` of the blank lines after
-      // it, and so does the range of an item that ends with a sublist. They
-      // separate the list from what follows, so the kept part ends where the
-      // innermost last item does and the separator comes from the canonical text.
+      // In a quote, a list's range includes the `>` of the blank lines after it; the kept part ends where the innermost last item does.
       const ending = (node: SourceNode): SourceNode => {
         const last = node.children?.at(-1)
         return last &&
@@ -645,9 +608,7 @@ export function retainSource(
           ? ending(last)
           : node
       }
-      // The delimiter row follows the header and belongs to no row. Alignment
-      // is part of the table's own shape, so it is unchanged here, and a kept
-      // header keeps the delimiter row as written.
+      // Alignment is part of the table's shape, so a kept header keeps its delimiter row as written.
       const header = (text: string, offset: number | undefined) =>
         before.type === 'table' && prefix === 1 && offset != null
           ? delimiterRowEnd(text, offset)
@@ -742,8 +703,6 @@ export function retainSource(
               ),
             lineEnding,
           )
-        // The run takes in a break written as spaces that would take in the
-        // spaces or tabs the run now ends with.
         if (
           suffix &&
           inlineParents.has(before.type) &&
@@ -758,8 +717,6 @@ export function retainSource(
           source.slice(start, first) +
           retainBoundaryText(
             run +
-              // An unchanged suffix can now follow a break. Keep its spelling,
-              // but retain the escapes required at the new line boundary.
               (inlineParents.has(before.type)
                 ? retainBoundaryText(
                     source.slice(to, last),
@@ -778,9 +735,7 @@ export function retainSource(
     const written = write(suffix) ?? (suffix ? write(suffix - 1) : undefined)
     if (written !== undefined) return written
   }
-  // A list can end after blank lines that its container gave it; keep the
-  // authored ones rather than add the canonical ones beside them, unless the
-  // list became tight or loose, which those lines can undo.
+  // A list can end after blank lines its container gave it; keep the authored ones unless the list became tight or loose.
   const lastAfter = after.children?.at(-1)?.position?.end.offset
   const lastBefore = before.children?.at(-1)?.position?.end.offset
   const trailing =

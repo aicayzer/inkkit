@@ -11,12 +11,7 @@ import {
 import { regutter } from './preserve-list'
 import { htmlMarkTypes } from './inline-html-marks'
 
-// The text Markdown inline source reads as, with the source offset of each of
-// its characters; undefined where it holds more than escapes and entities, or
-// line endings when `lines` is set. A line ending reads as LF without the
-// spaces and tabs before it or the quote markers and indentation after it,
-// which paragraph text leaves out; the offset before it is where those spaces
-// start, so text typed at the end of a line goes before them.
+// A line ending reads as LF without the spaces and tabs before it or the quote markers and indentation after it; the offset before it is where those spaces start.
 export function decodedOffsets(
   raw: string,
   lines = false,
@@ -25,8 +20,7 @@ export function decodedOffsets(
   let decoded = ''
   for (let index = 0; index < raw.length;) {
     const rest = raw.slice(index)
-    // Only a run of spaces and tabs from its start can lead to a line
-    // ending, which keeps a long run linear.
+    // A run of spaces and tabs only from its start can lead to a line ending, which keeps a long run linear.
     const line =
       /[ \t]/.test(raw[index - 1] ?? '') && /[ \t]/.test(raw[index]!)
         ? undefined
@@ -43,8 +37,7 @@ export function decodedOffsets(
     else if (token) {
       const element = document.createElement('textarea')
       element.innerHTML = token
-      // A name that is no reference, such as `&am;`, is the characters it is
-      // spelled with.
+      // A name that is no reference, such as `&am;`, is the characters it is spelled with.
       if (element.value === token) token = undefined
       else value = element.value
     }
@@ -55,9 +48,7 @@ export function decodedOffsets(
   return { decoded, offsets }
 }
 
-// GFM finds addresses after punctuation in a pass after parsing, which gives
-// the address and the text split around it no position. Each such run of
-// children is found in the source between its located neighbours.
+// GFM finds addresses after punctuation in a pass after parsing, leaving the address and the text around it no position.
 export function locateChildren(node: SourceNode, text: string): void {
   const children = node.children
   const start = node.position?.start.offset
@@ -104,10 +95,7 @@ export function locateChildren(node: SourceNode, text: string): void {
   }
 }
 
-// A run's text and source offsets. Other inline nodes take one opaque token,
-// compared by structure rather than spelling, so a mark that splits a text
-// node does not prevent retaining the text around it. Links and opaque nodes
-// are indivisible and take their canonical form when an edit touches them.
+// Other inline nodes take one opaque token, so a mark that splits a text node does not prevent retaining the text around it.
 function runOffsets(
   nodes: readonly SourceNode[],
   text: string,
@@ -133,7 +121,6 @@ function runOffsets(
     const start = node.position?.start.offset
     const end = node.position?.end.offset
     if (start == null || end == null) return undefined
-    // Container indentation belongs to the break, before the following text.
     if (afterBreak && start >= at && /^[ \t>]*$/.test(text.slice(at, start))) {
       at = start
       offsets[offsets.length - 1] = start
@@ -145,7 +132,6 @@ function runOffsets(
     if (label !== undefined && (raw === label || angle)) {
       links.push([decoded.length, decoded.length + label.length])
       decoded += label
-      // An edit widens to whole links, so only their ends are used.
       for (let index = 1; index <= label.length; index++)
         offsets.push(
           index === label.length ? end : start + index + Number(angle),
@@ -171,9 +157,7 @@ function runOffsets(
   return at === to ? { decoded, offsets, links, breaks, tokens } : undefined
 }
 
-// A run keeps its source outside the edit. The edit, widened to the inline
-// syntax it touches before or after, is written as the canonical writer
-// writes it: kept escapes or delimiters could change how new neighbours read.
+// The edit, widened to the inline syntax it touches, is written as the canonical writer writes it: kept escapes or delimiters could change how new neighbours read.
 export function retainRun(
   before: readonly SourceNode[],
   after: readonly SourceNode[],
@@ -217,9 +201,7 @@ export function retainRun(
     )
   for (let widened = true; widened;) {
     widened = false
-    // Attention delimiters can require a neighbouring character reference:
-    // a==.==b needs encoded letters so the punctuation stays highlighted.
-    // Authored references already provide that boundary and keep their form.
+    // A neighbouring character reference can be required: `a==.==b` needs encoded letters so the punctuation stays highlighted.
     if (prefix > 0 && encodedBoundary(prefix - 1, prefix - 1)) {
       prefix--
       widened = true
@@ -228,10 +210,7 @@ export function retainRun(
       suffix--
       widened = true
     }
-    // A break written as trailing spaces would take in a space or tab
-    // written before it, so the break is written as the canonical writer
-    // writes it. Only the bytes written before the break decide this: an
-    // encoded space there is not taken in.
+    // A break written as trailing spaces would take in a space or tab before it, unless that space is encoded.
     if (
       suffix > 0 &&
       old.breaks.has(a.length - suffix) &&
@@ -249,9 +228,7 @@ export function retainRun(
       suffix--
       widened = true
     }
-    // One entity can read as several characters. A boundary inside it has
-    // the same source offset as the next boundary, so widen to include the
-    // whole entity rather than retaining or dropping only part of its value.
+    // One entity can read as several characters, so widen to the whole entity.
     for (const { offsets, decoded } of [old, now]) {
       while (prefix > 0 && offsets[prefix] === offsets[prefix + 1]) {
         prefix--
@@ -295,7 +272,6 @@ export function retainRun(
   )
 }
 
-// A space or tab, plain or as a reference.
 const blankToken = '(?:[ \\t]|&#(?:[xX]0*(?:20|9)|0*(?:32|9));|&Tab;)'
 
 export function retainText(
@@ -303,11 +279,8 @@ export function retainText(
   before: string,
   after: string,
   inTable = false,
-  // The canonical text, used for text inserted against a link, and whether a
-  // link sits before and after this text.
   written?: string,
   beside: readonly [boolean, boolean] = [false, false],
-  // The gutter of the paragraph's lines, which a line added to the text takes.
   // Read only when a line is added, since finding it scans the line.
   readGutters?: () => Gutters,
 ): string {
@@ -321,13 +294,7 @@ export function retainText(
   const read = decodedOffsets(raw, true)
   if (read?.decoded !== before) return after
   const { offsets } = read
-  // Markdown leaves out the spaces and tabs before a line ending, so an
-  // edit can leave text before them that ends in a space or tab. That text
-  // is all that should stand before the line ending: with the authored
-  // spaces it would read differently, or make a hard break. Blanks that hold
-  // a tab read as a soft break here, but CommonMark and GFM readers read two
-  // final spaces as a hard break, so those blanks stay and the edited text's
-  // own blanks end in a reference, which keeps them out of the line ending.
+  // Markdown leaves out blanks before a line ending, so edited text ending in one would read differently or make a hard break; blanks holding a tab read as a soft break here but two final spaces are a hard break elsewhere, so those stay.
   const rest = raw.slice(offsets[before.length - suffix])
   const blanks =
     after[after.length - suffix] === '\n' &&
@@ -338,8 +305,6 @@ export function retainText(
     if (!blanks.endsWith('  ')) return text + rest.slice(blanks.length)
     const trailing = new RegExp(`${blankToken}+$`)
     const end = trailing.exec(text)?.[0] ?? ''
-    // The writer ends its blanks with a reference too, and leaves the ones
-    // before it plain where a bare address before them needs that.
     const canonical =
       written === undefined ? undefined : decodedOffsets(written, true)
     const writtenEnd =
@@ -359,8 +324,7 @@ export function retainText(
       rest
     )
   }
-  // A marker becomes structural only when the following space arrives. Its
-  // required escape can therefore fall in the unchanged prefix of this edit.
+  // A marker becomes structural only when the following space arrives, so its escape can fall in the unchanged prefix.
   const lineStart = after.lastIndexOf('\n', prefix - 1) + 1
   if (lineStart > 0 && written !== undefined) {
     const canonical = decodedOffsets(written, true)
@@ -384,8 +348,6 @@ export function retainText(
       }
     }
   }
-  // Text written against a link is written as the canonical writer writes
-  // it, which knows what a bare address would run into.
   if (
     written !== undefined &&
     ((beside[0] && prefix === 0) || (beside[1] && suffix === 0))
@@ -419,8 +381,6 @@ export function retainText(
           : character
     })
     .join('')
-  // Blanks kept before the line ending leave no reference for the inserted
-  // text to complete with the text after it.
   return blanks.endsWith('  ')
     ? close(escapeReferences(raw.slice(0, offsets[prefix]), inserted, ''))
     : escapeReferences(
@@ -432,10 +392,7 @@ export function retainText(
 
 const characterReference = /&(?:#[xX][\da-fA-F]+|#\d+|[A-Za-z][A-Za-z\d]*);/g
 
-// Text typed beside other text can complete a character reference, such as
-// `&amp` and `;`, which would read back as the character it stands for. The
-// semicolon of a reference that the typed text takes part in is escaped, so
-// the text stays the characters typed and the text before it is left alone.
+// Typed text can complete a character reference such as `&amp` and `;`; the semicolon is escaped so the text stays as typed.
 function escapeReferences(
   head: string,
   inserted: string,
@@ -449,8 +406,6 @@ function escapeReferences(
   for (const match of text.matchAll(characterReference)) {
     const start = match.index
     const end = start + match[0].length
-    // A reference the typed text is not part of keeps its spelling, and so
-    // does one whose `&` is escaped.
     if (
       start >= to ||
       end <= from ||
@@ -467,11 +422,9 @@ export function retainBoundaryText(
   raw: string,
   canonical: string,
   afterBreak = false,
-  // Whether a line ending follows the text.
   beforeLineEnding = false,
 ): string {
-  // A new line can turn unchanged punctuation into a block opener. Take its
-  // opening escapes from the writer, retaining the authored text after them.
+  // A new line can turn unchanged punctuation into a block opener.
   if (afterBreak) {
     const opening = /^(?:\d+)?(?:\\.)+/.exec(canonical)?.[0]
     const written = opening ? decodedOffsets(opening) : undefined
@@ -479,7 +432,6 @@ export function retainBoundaryText(
     if (written && original?.decoded.startsWith(written.decoded))
       raw = opening + raw.slice(original.offsets[written.decoded.length])
   }
-  // A middle-of-line space becomes indentation or trimmed text at a block edge.
   const decoded = (value: string): string =>
     (value.match(new RegExp(blankToken, 'g')) ?? [])
       .map((value) =>
@@ -488,9 +440,7 @@ export function retainBoundaryText(
       .join('')
   const encode = (value: string): string =>
     value.replace(/[ \t]/g, (value) => (value === '\t' ? '&#x9;' : '&#x20;'))
-  // A callout header and its first body line share a Markdown text node.
-  // Check each line after its quote markers, so a newly exposed body space
-  // gets the same encoding as a space at the start of a paragraph.
+  // A callout header and its first body line share a text node, so check each line after its quote markers.
   if (raw.includes('\n')) {
     const lines = raw.split(/(\r?\n)/)
     const written = canonical.split(/\r?\n/)
@@ -521,16 +471,12 @@ export function retainBoundaryText(
         })
         .join('')
   }
-  // Plain blanks before a line ending are not content: Markdown leaves them
-  // out, and `retainText` keeps them only after text it has encoded.
   const run = new RegExp(`^${blankToken}+`).exec(raw)?.[0]
   const rawStart =
     beforeLineEnding && run === raw ? run.replace(/[ \t]+$/, '') : run
   const encodedStart = new RegExp(`^${blankToken}+`).exec(canonical)?.[0]
   if (rawStart && encodedStart?.includes('&')) {
-    // Only the tail from the first reference is content. The whitespace
-    // before it can be container indentation, whose width differs in the
-    // authored and canonical forms. Keep that prefix and entity spelling.
+    // The whitespace before it can be container indentation, whose width differs between authored and canonical forms.
     const content = decoded(encodedStart.slice(encodedStart.indexOf('&')))
     const parts = rawStart.match(new RegExp(blankToken, 'g'))!
     const from = parts.length - content.length
@@ -549,8 +495,7 @@ export function retainBoundaryText(
     encodedEnd?.includes('&') &&
     decoded(rawEnd) === decoded(encodedEnd)
   ) {
-    // Encode only as many as the writer does. A space left plain before the
-    // reference keeps a bare address before it from running into it.
+    // A space left plain before the reference keeps a bare address before it from running into it.
     const count = Math.min(
       end.length,
       decoded(encodedEnd.slice(encodedEnd.indexOf('&'))).length,
@@ -560,10 +505,6 @@ export function retainBoundaryText(
   return raw
 }
 
-// The text an address could run into from one side: up to the first space,
-// and whether the space is the last text of the block or the last of its
-// line. The writer encodes a space in either place, which an address before
-// it would run into.
 function edge(text: string): string {
   const run = /^\S*/.exec(text)![0]
   const rest = text.slice(run.length)
@@ -572,13 +513,7 @@ function edge(text: string): string {
 
 const reversed = (text: string) => [...text].reverse().join('')
 
-// A bare address reads differently beside other text: a character written
-// against it can join it, so it is written bare, in angle brackets or as a
-// link depending on its neighbours; and whether formatting delimiters open
-// or close depends on the characters beside them. An address whose own text
-// changed, or an address or formatting that an edit reaches with no space
-// between, takes the form the edited document writes. Every other node keeps
-// its source.
+// A bare address reads differently beside other text, and formatting delimiters open or close by their neighbours, so an edit that reaches either takes the form the edited document writes.
 export function rewrittenAddress(
   parent: string,
   before: readonly SourceNode[],
@@ -600,10 +535,7 @@ export function rewrittenAddress(
   const address = oldLinks.some((link) => linkForm(link, source) !== null)
   if (!address && !formatting.has(old.type)) return false
   if (now.position?.start.offset == null) return false
-  // The text beside the node, read away from it only as far as `edge` needs:
-  // past the first space to the next other character. A new part holds that
-  // pair itself or completes it with the last character read, so only those
-  // are tested, not the whole text again.
+  // Read only as far as `edge` needs, so only that pair is tested, not the whole text again.
   const beside = (nodes: readonly SourceNode[], from: number, step: 1 | -1) => {
     let text = ''
     let last = ''
@@ -617,7 +549,6 @@ export function rewrittenAddress(
     }
     return text
   }
-  // Formatting whose content changed is compared child by child instead.
   if (old.type !== 'link' && signature(old) !== signature(now)) return false
   const following = [
     beside(before, beforeIndex + 1, 1),
@@ -632,10 +563,7 @@ export function rewrittenAddress(
     const end = node.position?.end.offset
     return start == null || end == null ? undefined : from.slice(start, end)
   }
-  // Delimiters open and close the same beside a space or punctuation, but
-  // not always beside other text; where that changed, the formatting takes
-  // the form the edited document writes. HTML tags open and close the same
-  // beside anything.
+  // Delimiters open and close the same beside a space or punctuation, but not always beside other text; HTML tags open and close the same beside anything.
   const kind = (text: string) => text === '' || /^[\s\p{P}\p{S}]/u.test(text)
   if (
     formatting.has(old.type) &&

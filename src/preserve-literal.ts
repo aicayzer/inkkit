@@ -3,9 +3,6 @@ import type { Root } from 'mdast'
 import { type SourceNode } from './preserve-types'
 import { sourceRange, lf, literals } from './preserve-shape'
 
-// One line of a literal block: its authored spelling, given its canonical
-// spelling `before` and the edited canonical line `after`. The authored text
-// is kept on the side of the edit where it reads as `before` does.
 function retainLine(authored: string, before: string, after: string): string {
   if (before === after) return authored
   const { prefix, suffix } = matchingTextEdges(before, after)
@@ -22,13 +19,7 @@ function retainLine(authored: string, before: string, after: string): string {
   return after
 }
 
-// The authored source of a literal block with the edit that turned its
-// canonical Markdown `before` into `after`, or into the authored source itself
-// when its canonical Markdown is not known. The canonical Markdown has a line
-// for each authored line, so each line the edit left alone keeps its authored
-// spelling and line ending, and an edited line keeps them where it can. Where
-// the edit adds or removes lines, those it reached are written as `after` has
-// them.
+// The canonical Markdown has a line for each authored line, so each line the edit left alone keeps its authored spelling and line ending.
 export function retainLiteral(
   raw: string,
   before: string | undefined,
@@ -78,8 +69,6 @@ export const holdsLiteral = (node: SourceNode): boolean =>
     (child) => literals.has(child) || holdsLiteral(child),
   )
 
-// Marks the nodes of `raw` that `transformed` keeps as literal blocks, and
-// those at the ranges of `blocks`, which the editor holds as literal blocks.
 export function markLiterals(
   raw: Root,
   transformed: Root,

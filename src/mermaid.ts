@@ -27,7 +27,6 @@ export async function renderDiagram(source: string): Promise<string> {
   return renderer(source)
 }
 
-/** Geometry belongs to one document, independently of its visible previews. */
 export class DiagramStore {
   private readonly entries = new Map<string, Promise<string>>()
   private generation = 0
@@ -243,8 +242,7 @@ export function mermaidPreview(
             if (timer !== undefined) clearTimeout(timer)
             timer = undefined
             document.removeEventListener('visibilitychange', schedule)
-            // ProseMirror recreates plugin views after updating document widgets.
-            // Keep those widgets' jobs when this plugin is immediately rebound.
+            // ProseMirror recreates plugin views after updating document widgets; keep those widgets' jobs when this plugin is immediately rebound.
             queueMicrotask(() => {
               if (generation !== viewGeneration || !stopped) return
               observer?.disconnect()

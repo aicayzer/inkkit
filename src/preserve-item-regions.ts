@@ -21,8 +21,6 @@ interface SimpleList {
   text: Map<string, number>
 }
 
-// Structural edits use the whole writer's item matching, over only the run
-// they change. Simple uniquely named items can also delimit independent runs.
 export class ItemRegions {
   private readonly simple = new WeakMap<ProseNode, SimpleList | null>()
   private readonly unique = new WeakMap<ProseNode, boolean>()
@@ -45,9 +43,7 @@ export class ItemRegions {
     const list = block.ast
     if (list.ordered || !node.childCount) return undefined
     const structural = before.childCount !== node.childCount
-    // A whole structural write matches items by their first paragraph, even
-    // beyond an equal-looking boundary. Repeated openings can choose another
-    // spelling, so a slice cannot decide which source the whole list takes.
+    // A whole structural write matches items by first paragraph; repeated openings can choose another spelling, so a slice cannot decide which source the whole list takes.
     if (structural && !this.uniqueOpenings(before)) return undefined
     const offset = leadingBOMLength(loadedSource)
     const source = loadedSource.slice(offset)
@@ -152,8 +148,7 @@ export class ItemRegions {
           if (before.childCount === node.childCount) continue
           if (!this.simpleItem(item)) return undefined
           const original = simple.text.get(item.textContent)
-          // Whole-list matching could take this item's source from another
-          // run; those ambiguous cases keep the single-run path.
+          // Whole-list matching could take this item's source from another run; those ambiguous cases keep the single-run path.
           if (
             original !== undefined &&
             (original < run.before || original >= run.beforeEnd)
@@ -206,8 +201,7 @@ export class ItemRegions {
           start,
         )
         const gap = source.slice(children[at - 1]!.position!.end.offset!, start)
-        // The whole structural writer uses canonical gaps throughout its
-        // middle span. Keeping untouched gaps is equivalent only here.
+        // The whole structural writer uses canonical gaps throughout its middle span, so keeping untouched gaps is equivalent only here.
         if (
           ownIndent !== indent ||
           gap !== this.lineEnding.repeat(list.spread ? 2 : 1) + indent
@@ -228,8 +222,7 @@ export class ItemRegions {
   ): { from: number; to: number; text: string } | undefined {
     for (let at = run.after; at < run.afterEnd; at++) {
       const item = node.child(at)
-      // Removing an item's introduction can change the content column of its
-      // following blocks. Keep that existing whole-document safety boundary.
+      // Removing an item's introduction can change the content column of its following blocks.
       if (item.childCount > 1 && item.firstChild?.content.size === 0)
         return undefined
     }

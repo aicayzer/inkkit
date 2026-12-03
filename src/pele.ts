@@ -26,8 +26,7 @@ function walk(
   return Object.values(value).some((child) => walk(child, visit, seen))
 }
 
-// Keep the policy on parsed statements: a label may legitimately contain words
-// such as style, click or link. Class names without definitions remain allowed.
+// A label may legitimately contain words such as style, click or link, so the policy is on parsed statements.
 function refuseDirectives(model: DiagramModel): void {
   let refused: boolean
   switch (model.type) {

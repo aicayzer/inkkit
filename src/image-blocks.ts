@@ -24,7 +24,6 @@ import type { AuthoredImage } from './linked-syntax'
 
 export const imageBlockName = 'image_block'
 
-/** Attributes shared by an inline image and a standalone image block. */
 export const imageAttrs = {
   src: { default: '', validate: 'string' },
   alt: { default: '', validate: 'string' },
@@ -77,7 +76,6 @@ export function markdownImageAttrs(node: MarkdownImage) {
   }
 }
 
-/** Whether a node displays an authored image, inline or as its own block. */
 export function isImage(node: ProseNode): boolean {
   return node.type.name === 'image' || node.type.name === imageBlockName
 }
@@ -101,11 +99,7 @@ function cellDepth($pos: ResolvedPos): number {
 type ImagePlacement =
   { kind: 'blocks' } | { kind: 'inline' } | { kind: 'after'; pos: number }
 
-/** Where `insertImages` puts images for a selection. `blocks` replaces the selection with one block per
- *  image. `inline` places them on the one line of a table cell, which cannot hold blocks. `after` puts
- *  them below the nearest block that takes a following paragraph, leaving the selection and its
- *  block as written: the selection is in source that cannot hold an image, such as code, a comment
- *  or an unsupported literal block, or it spans table cells. Nothing is ever split or discarded. */
+/** `inline` is for a table cell, which cannot hold blocks; `after` puts images below the nearest block that takes a following paragraph. */
 export function imagePlacement(state: EditorState): ImagePlacement {
   const image = state.schema.nodes.image
   const paragraph = state.schema.nodes.paragraph
@@ -133,8 +127,7 @@ export function imagePlacement(state: EditorState): ImagePlacement {
   return { kind: 'after', pos: state.doc.content.size }
 }
 
-/** The image a paragraph holds as its only content, without marks, which makes the paragraph a
- *  standalone image block. A linked or emphasised image stays inline so its marks are kept. */
+/** A linked or emphasised image stays inline so its marks are kept. */
 function standaloneImage(
   children: readonly ProseNode[],
 ): ProseNode | undefined {
@@ -146,8 +139,6 @@ function standaloneImage(
     : undefined
 }
 
-/** Reads a Markdown paragraph, as an image block when it holds a standalone image and the enclosing
- *  block accepts one. */
 export function readParagraph(
   state: ParserState,
   node: MarkdownParagraph,
@@ -163,8 +154,7 @@ export function readParagraph(
   const parent = state.top() as
     { type: NodeType; content: ProseNode[] } | undefined
   const content = Fragment.fromArray(parent?.content ?? [])
-  // A parent that must open with other content, such as a list item that
-  // opens with a code fence, is filled in front of it when it closes.
+  // A parent that must open with other content, such as a list item opening with a code fence, is filled in front of it on close.
   const filler = parent?.type.contentMatch.fillBefore(content)
   if (
     image &&
@@ -182,8 +172,7 @@ export function readParagraph(
   }
 }
 
-// A standalone image is a block with no inside, so no edit can put text beside it. In Markdown it
-// remains a paragraph holding the image, which is how it is read and written.
+// A standalone image is a block with no inside, so no edit puts text beside it; Markdown reads and writes it as a paragraph holding the image.
 export const imageBlockSchema = $nodeSchema(imageBlockName, () => ({
   group: 'block',
   atom: true,
@@ -214,8 +203,7 @@ export const imageBlockSchema = $nodeSchema(imageBlockName, () => ({
   },
 }))
 
-// An edit can leave a paragraph holding only an image, which reading its Markdown again would give
-// as an image block. The caret keeps its side of the image.
+// An edit can leave a paragraph holding only an image, which reading its Markdown again would give as an image block. The caret keeps its side of the image.
 const normalise = $prose(
   () =>
     new Plugin({
@@ -266,7 +254,6 @@ const normalise = $prose(
     }),
 )
 
-/** The image block a selection rests beside or selects, as the position for a new paragraph. */
 function newParagraphAt(state: EditorState): number | undefined {
   const { selection } = state
   if (selection instanceof NodeSelection && isImageBlock(selection.node))
@@ -280,7 +267,6 @@ function newParagraphAt(state: EditorState): number | undefined {
   return undefined
 }
 
-/** Opens an empty paragraph beside a selected image block, or at a gap beside one. */
 function openParagraph(state: EditorState): Transaction | undefined {
   const pos = newParagraphAt(state)
   const paragraph = state.schema.nodes.paragraph
@@ -298,8 +284,6 @@ const enter: Command = (state, dispatch) => {
   return true
 }
 
-/** Backspace or Delete toward an image block selects it before anything is deleted; from a gap beside
- *  one toward text, the caret moves into the text. An empty paragraph next to one is removed. */
 function towardImage(dir: -1 | 1): Command {
   return (state, dispatch) => {
     const { selection, doc } = state
@@ -388,8 +372,7 @@ const interaction = $prose(
           return true
         },
         handleDOMEvents: {
-          // ProseMirror replaces a selection when composition starts; a selected image is kept and
-          // the composed text goes after it.
+          // ProseMirror replaces a selection when composition starts; a selected image is kept and the composed text goes after it.
           compositionstart(view) {
             const { selection } = view.state
             if (
@@ -404,8 +387,7 @@ const interaction = $prose(
               )
             return false
           },
-          // Composed text needs a paragraph to land in before the browser writes it, as the gap
-          // cursor plugin does for its own gaps.
+          // Composed text needs a paragraph to land in before the browser writes it.
           beforeinput(view, event) {
             if (event.inputType !== 'insertCompositionText' || !view.editable)
               return false

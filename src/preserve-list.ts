@@ -7,7 +7,6 @@ import {
 } from './preserve-types'
 import { inlineParents } from './preserve-shape'
 
-/** Where the delimiter row ends, given where the header row before it ends. */
 export function delimiterRowEnd(text: string, headerEnd: number): number {
   const next = text.indexOf('\n', headerEnd)
   if (next < 0) return headerEnd
@@ -16,8 +15,7 @@ export function delimiterRowEnd(text: string, headerEnd: number): number {
   return ending.exec(text)?.index ?? text.length
 }
 
-// The character that decides which list an item belongs to: its bullet, or the
-// delimiter after its number. Items with different ones start a new list.
+// The bullet, or the delimiter after the number, decides which list an item belongs to: items with different ones start a new list.
 export function markerAt(
   text: string,
   at: number,
@@ -48,7 +46,6 @@ export function relabel(
 export const parentKey = (node: SourceNode): string =>
   `${node.type}:${node.position!.start.offset!}`
 
-// Whether a move carried children of `node` or of a block inside it.
 export function reorderedWithin(node: SourceNode, reorder?: Reorder): boolean {
   if (!reorder) return false
   const start = node.position?.start.offset
@@ -61,12 +58,7 @@ export function reorderedWithin(node: SourceNode, reorder?: Reorder): boolean {
   return false
 }
 
-/**
- * An item of an ordered list moved from `original`'s place to `place`'s, which
- * takes the number written there, so the numbers keep their order. Lines after
- * the first that are indented to the item's content move with it when the
- * number's width changes.
- */
+/** Lines indented to the item's content move with it when the number's width changes. */
 export function renumberItem(
   text: string,
   source: string,
@@ -110,9 +102,7 @@ export const sameList = (before: SourceNode, after: SourceNode): boolean =>
   after.type === 'list' &&
   before.ordered === after.ordered
 
-// The gutters of the lines a block's children are written on, in the source and in the canonical
-// text. A slice written from the start of the block carries its own markers, whose width the
-// canonical text sets, so only the gutter that holds the block is exchanged there.
+// A slice written from the block start carries its own markers, whose width the canonical text sets, so only the gutter holding the block is exchanged.
 export function childGutters(
   before: SourceNode,
   after: SourceNode,
@@ -132,9 +122,7 @@ export function childGutters(
     : [gutterAt(source, first), gutterAt(canonical, now)]
 }
 
-// Canonical text written into authored source, with the gutter of its lines changed from the one
-// the canonical writer uses to the one the source does. The first line keeps what it has. A text
-// that is `open` ends where more of the line follows, so its last line is only a gutter.
+// A text that is `open` ends where more of the line follows, so its last line is only a gutter.
 export function regutter(
   text: string,
   gutters?: Gutters,
@@ -157,10 +145,7 @@ export function regutter(
   })
 }
 
-// Canonical Markdown written into authored source. Items written into an
-// authored list take its marker, which they would otherwise split away from.
-// A list written beside an authored list takes a marker that list does not
-// use, which it would otherwise merge with.
+// Items written into an authored list take its marker, or they would split away; a list written beside one takes a marker it does not use, or they would merge.
 export function canonicalSlice(
   marker: string | undefined,
   children: SourceNode[],
@@ -171,8 +156,6 @@ export function canonicalSlice(
   next?: Neighbour,
   gutters?: Gutters,
   open = false,
-  // The marker of the list item that holds `children`, which a list opened in
-  // it takes when it is written afresh.
   inherited?: string,
 ): string {
   let text = canonical.slice(from, to)
@@ -213,7 +196,6 @@ export function canonicalSlice(
   return regutter(text, gutters, open)
 }
 
-// The marker an authored list item is written with.
 export const itemMarker = (
   item: SourceNode,
   source: string,
@@ -222,7 +204,6 @@ export const itemMarker = (
     ? markerAt(source, item.position!.start.offset!)?.marker
     : undefined
 
-// The authored list a child is, as a neighbour of canonical Markdown.
 export function authoredNeighbour(
   before: SourceNode | undefined,
   after: SourceNode | undefined,
@@ -233,8 +214,7 @@ export function authoredNeighbour(
   return marker ? { ordered: before.ordered, marker } : undefined
 }
 
-// Whether blank lines separate a list's items or the blocks inside one. A
-// list's own spread can also count blank lines after its last item.
+// A list's own spread can also count blank lines after its last item.
 export function loose(list: SourceNode, text: string): boolean {
   const blank = (from?: number, to?: number) =>
     from != null && to != null && /\n[ \t>]*\r?\n/.test(text.slice(from, to))

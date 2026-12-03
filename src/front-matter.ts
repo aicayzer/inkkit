@@ -27,7 +27,6 @@ import {
   type WikiLinkReference,
 } from './types'
 
-/** One property value, as it is shown. */
 export type PropertyValue =
   | { kind: 'empty' }
   | { kind: 'text'; text: string }
@@ -43,15 +42,11 @@ export interface Property {
   value: PropertyValue
 }
 
-// The YAML between the delimiters of a front matter block, as the literal
-// block holds it: the opening `---` line, the body and the closing `---`.
 const yamlBlock = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*$/
 
-/** The YAML body of a front matter block, or undefined when the block is not YAML front matter. */
 export function frontMatterBody(node: ProseNode): string | undefined {
   if (node.type.name !== 'literal_markdown') return undefined
-  // A comment inside front matter is YAML text to readers, but the block
-  // would hold it as a node; such a block shows as source.
+  // A comment inside front matter is YAML text to readers, but the block would hold it as a node, so such a block shows as source.
   let plain = true
   node.forEach((child) => {
     if (!child.isText) plain = false
@@ -60,7 +55,6 @@ export function frontMatterBody(node: ProseNode): string | undefined {
   return yamlBlock.exec(withoutLeadingBOM(node.textContent))?.[1]
 }
 
-/** What the properties view reaches outside the document. */
 export interface FrontMatterRuntime {
   openLink?(href: string): void
   wikiLinks?: WikiLinkAdapter
@@ -73,7 +67,6 @@ type ViewState = 'properties' | 'editing'
 
 interface FrontMatterState {
   display: FrontMatterDisplay
-  /** Whether this state may draw properties: the reader has arrived and the caret was not in the block. */
   ready: boolean
 }
 
@@ -84,13 +77,11 @@ type PropertyReader = (
 
 const frontMatterKey = new PluginKey<FrontMatterState>('inkkitFrontMatter')
 
-// The YAML reader is its own chunk, loaded the first time a document with
-// front matter needs it. Until it arrives, front matter shows as source, as
-// YAML that is not a mapping does.
+// The YAML reader loads on first need; until then front matter shows as source, as non-mapping YAML does.
 let reader: PropertyReader | undefined
 let loading: Promise<PropertyReader> | undefined
 
-/** Loads the YAML reader once. A failed load can be tried again by the next caller. */
+/** A failed load can be retried by the next caller. */
 export function loadPropertyReader(): Promise<PropertyReader> {
   loading ??= import('./front-matter-yaml.js').then(
     (module) => (reader = module.readProperties),
@@ -102,7 +93,6 @@ export function loadPropertyReader(): Promise<PropertyReader> {
   return loading
 }
 
-/** Sets how front matter shows, in the transaction that applies the display preferences. */
 export function setFrontMatterDisplay(
   tr: Transaction,
   display: FrontMatterDisplay,
@@ -110,8 +100,7 @@ export function setFrontMatterDisplay(
   tr.setMeta(frontMatterKey, { display })
 }
 
-// Parsed properties for each front matter node, so a selection change that
-// redraws decorations doesn't read the YAML again.
+// Cached so a selection change that redraws decorations does not read the YAML again.
 const parsed = new WeakMap<ProseNode, Property[] | null>()
 
 function shownProperties(
@@ -127,7 +116,6 @@ function shownProperties(
   return properties
 }
 
-/** The front matter block that shows as properties, when the document has one. */
 function shownBlock(
   state: EditorState,
   wikiLinks: boolean,
@@ -140,19 +128,16 @@ function shownBlock(
   return properties ? { node, properties } : undefined
 }
 
-/** Whether the selection reaches into the block at the start of the document. */
 function editing(state: EditorState, node: ProseNode): boolean {
   const { anchor, head } = state.selection
   const inside = (position: number) => position > 0 && position < node.nodeSize
   return inside(anchor) || inside(head)
 }
 
-/** The first place after the front matter where the caret can go. */
 function afterFrontMatter(state: EditorState, node: ProseNode) {
   return Selection.findFrom(state.doc.resolve(node.nodeSize), 1, true)
 }
 
-/** The end of the last line before the closing delimiter, where editing starts. */
 function editingPosition(node: ProseNode): number {
   const text = node.textContent
   return 1 + text.lastIndexOf('\n')
@@ -212,7 +197,6 @@ class FrontMatterView implements NodeView {
     this.apply(shown)
   }
 
-  /** The front matter state a block's decorations give it, or undefined for a plain literal block. */
   private static state(
     decorations: readonly Decoration[],
   ): { view: ViewState; properties: Property[] } | undefined {
@@ -401,30 +385,22 @@ class FrontMatterView implements NodeView {
   }
 }
 
-/**
- * With the `frontMatter: 'properties'` display preference, YAML front matter shows as a list of
- * its properties. Clicking the list, or moving the caret into it, shows the YAML to edit as
- * written; the caret leaving shows the list again. Only the drawing changes: the block is the
- * same literal block, saved as typed.
- */
+/** Only the drawing changes: the block stays the same literal block, saved as written. */
 export function frontMatter(runtime: FrontMatterRuntime) {
   return $prose((ctx) => {
     const wikiLinks = Boolean(runtime.wikiLinks)
     const labels = () => editorLabels(ctx)
-    // The view while this plugin's view is alive. Redrawing the block under
-    // a composition could end it, so nothing is drawn while `composing`.
+    // Redrawing the block under a composition could end it, so nothing is drawn while `composing`.
     let current: EditorView | undefined
     let pending = false
     let failed = false
 
-    /** Reports a failure of the properties view, once, while the editor is alive. */
     const fail = (message: string, cause: unknown) => {
       failed = true
       if (current)
         runtime.report(new InkKitError('internal', message, { cause }))
     }
 
-    /** Asks the plugin to draw the card, if the reader is here and nothing holds it back. */
     const redraw = () => {
       const view = current
       if (!view || view.composing || !reader || !runtime.active()) return
@@ -455,8 +431,7 @@ export function frontMatter(runtime: FrontMatterRuntime) {
       loadPropertyReader().then(
         () => {
           pending = false
-          // Properties are read from the document as it is now, so a document or a
-          // preference that changed meanwhile draws nothing for the old one.
+          // Read from the document as it is now, so a changed document or preference draws nothing for the old one.
           redraw()
         },
         (error: unknown) => {
@@ -486,9 +461,7 @@ export function frontMatter(runtime: FrontMatterRuntime) {
             : next
         },
       },
-      // The card appears once the reader is here, and never under a caret that
-      // is editing the block or during a composition: redrawing the block then
-      // could end the composition. Any later transaction tries again.
+      // Never drawn under a caret editing the block or during a composition: redrawing could end it. Any later transaction tries again.
       appendTransaction(_transactions, _before, state) {
         const plugin = frontMatterKey.getState(state)
         if (!reader || plugin?.display !== 'properties' || plugin.ready)
@@ -502,8 +475,7 @@ export function frontMatter(runtime: FrontMatterRuntime) {
           .setMeta('addToHistory', false)
       },
       view(view) {
-        // ProseMirror makes the plugin view again for each loaded document, which is a
-        // new need: a reader that failed to load is tried again.
+        // ProseMirror makes the plugin view again for each loaded document, which is a new need: a reader that failed is retried.
         current = view
         failed = false
         request()
@@ -524,8 +496,8 @@ export function frontMatter(runtime: FrontMatterRuntime) {
       },
       props: {
         handleDOMEvents: {
-          // After ProseMirror has ended the composition, the card the composition held back.
           compositionend() {
+            // After ProseMirror has ended the composition, the card the composition held back.
             setTimeout(redraw)
             return false
           },
@@ -584,7 +556,7 @@ export function frontMatter(runtime: FrontMatterRuntime) {
             )
             return true
           }
-          // Joining would put text into front matter that isn't showing.
+          // Joining would put text into front matter that is not showing.
           if (event.key === 'Backspace')
             return selection.$from.parent.content.size > 0
           return false

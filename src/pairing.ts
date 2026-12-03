@@ -18,39 +18,20 @@ import {
 } from './smart-punctuation'
 
 /**
- * Bracket pairing in formatted mode: typing `(`, `[`, `{`, `"` or `'` also inserts its closer.
- *
- * - The character is typed as it would be without pairing, so input rules, smart punctuation and
- *   the `[[` and `/` suggestions see it. The closer follows in the same history step, after the
- *   transaction that typed the opener, and only when the opener is the character that was typed:
- *   a curly quote that smart punctuation made pairs, and a closing curly quote does not.
- * - A closer typed straight before a closer that pairing inserted steps over it, by typing over
- *   it, so that a rule such as the one that turns `[[name]]` into a link still sees the character.
- *   Pairs are tracked strictly, as a stack. One stays valid while every edit is the person's own
- *   keyboard or input-method editing and lies strictly between its opener and its closer: typing,
- *   Backspace, Delete, word and line deletions, Return, and a composition from start to commit.
- *   Anything else forgets it: an edit that touches or crosses the opener or the closer, paste,
- *   drop, cut, undo, redo, a replacement from a spelling menu, a host call other than one typed
- *   character or a key, a load, a mode switch and a change of preference. An edit outside a pair
- *   forgets only the pairs it is not inside. The brackets that remain are ordinary characters,
- *   and a closer the person typed or loaded is never stepped over.
- * - Backspace between an empty pair that pairing inserted removes both characters, whether it
- *   arrives as a key or as an input event on its own.
- * - A selection on one line is wrapped, and stays selected. Replacing a selection through an input
- *   event that is not typing, such as a replacement from a spelling menu, never pairs or wraps.
+ * Typing an opener also inserts its closer in the same history step, only when the opener is the character typed: a curly quote that smart punctuation made pairs, a closing curly quote does not.
+ * A closer typed straight before an inserted closer steps over it by typing over it, so a rule such as `[[name]]` still sees the character.
+ * A pair stays valid only while every edit is the person's own keyboard or input-method editing strictly between its opener and closer; anything else forgets it, and a closer the person typed or loaded is never stepped over.
  */
 export const pairBracketsCtx = $ctx<() => boolean, 'inkkitPairBrackets'>(
   () => false,
   'inkkitPairBrackets',
 )
 
-/** A number that changes when every tracked pair is to be forgotten, as on a mode switch. */
 export const pairEpochCtx = $ctx<() => number, 'inkkitPairEpoch'>(
   () => 0,
   'inkkitPairEpoch',
 )
 
-/** The positions of an opener and the closer that pairing inserted for it. */
 interface Pair {
   open: number
   close: number
@@ -59,16 +40,11 @@ interface Pair {
 
 interface Change {
   add?: Pair
-  /** A closer that was stepped over. */
   drop?: number
-  /** Forget every pair. */
   clear?: boolean
-  /** The transaction is the person's own typing, or the Backspace that removes an empty pair. A
-   *  pair survives it only where it lies inside the pair. */
   typing?: boolean
 }
 
-/** The pairs that pairing inserted and still tracks, and the reader of the current epoch. */
 interface Tracked {
   list: Pair[]
   epoch(): number
@@ -76,18 +52,12 @@ interface Tracked {
 
 const pairs = new PluginKey<Tracked>('inkkitPairing')
 
-/** The transactions that were typing, so that what other plugins append to them is too. */
 const typedTransactions = new WeakSet<Transaction>()
 
-/** Marks `tr` as an edit that is not typing, so that pairing forgets the pairs it tracks. */
 export function forgetPairs(tr: Transaction): Transaction {
   return tr.setMeta(pairs, { clear: true } satisfies Change)
 }
 
-/**
- * The pair as it stands after `tr`, or undefined when `tr` did more than type inside it: every
- * change must lie between its opener and its closer, with the closer's own position included.
- */
 function followed(tr: Transaction, pair: Pair): Pair | undefined {
   let { open, close } = pair
   for (const step of tr.steps) {
@@ -111,7 +81,6 @@ interface Typed {
   from: number
 }
 
-/** A closer that was typed over, where the caret should end up when a rule has replaced it. */
 interface Stepped {
   doc: ProseNode
   at: number
@@ -122,8 +91,6 @@ function characterBefore(state: EditorState, pos: number): string | undefined {
   return text === undefined ? undefined : Array.from(text).at(-1)
 }
 
-/** The character after `pos` on the line, or undefined at its end. Another kind of node is a
- *  character that is not white space. */
 function characterAfter(state: EditorState, pos: number): string | undefined {
   const node = state.doc.resolve(pos).nodeAfter
   if (!node) return undefined
@@ -132,13 +99,10 @@ function characterAfter(state: EditorState, pos: number): string | undefined {
   return String.fromCodePoint(node.text!.codePointAt(0)!)
 }
 
-/** The closer for an opener, as a straight or a curly character, or undefined for a character
- *  that does not open a pair. */
 function closerFor(opener: string): string | undefined {
   return closerOf(opener) ?? curlyCloser(opener)
 }
 
-/** Whether `closer` is the character that a closer `typed` stands for. */
 function closes(typed: string, closer: string): boolean {
   return typed === closer || curlyCloses(typed, closer)
 }
@@ -147,7 +111,6 @@ function textAt(state: EditorState, from: number, to: number): string {
   return state.doc.textBetween(from, to, '\n', '\ufffc')
 }
 
-/** The pair whose closer is the character at `close`, when both its characters are still there. */
 function pairAt(state: EditorState, close: number): Pair | undefined {
   const tracked = pairs.getState(state)
   return tracked?.list.find(
@@ -160,10 +123,6 @@ function pairAt(state: EditorState, close: number): Pair | undefined {
   )
 }
 
-/**
- * How many closers that pairing inserted for the openers at `openers`, which are given from the
- * innermost out, follow `caret` directly. A closer that belongs to an outer bracket is not one.
- */
 export function pairedClosers(
   state: EditorState,
   caret: number,
@@ -181,13 +140,11 @@ export function pairedClosers(
   return count
 }
 
-/** An input event that arrived before its change to the document, and the document it found. */
 interface Input {
   type: string
   doc: ProseNode
 }
 
-/** The input types of a person's own editing that a pair survives, when the edit lies inside it. */
 const ownInputs = new Set([
   'insertLineBreak',
   'insertParagraph',
@@ -207,16 +164,13 @@ const ownInputs = new Set([
   'insertFromComposition',
 ])
 
-/** Whether an input event is a person's own typing, deletion, Return or composition. A spelling
- *  replacement, history step, paste, drop and cut are not, and nor is text of more than one character
- *  that arrives as typing. */
+/** A spelling replacement, history step, paste, drop and cut are not typing, nor is multi-character text arriving as typing. */
 function ownInput(inputType: string, data: string | null): boolean {
   if (inputType === 'insertText')
     return data !== null && Array.from(data).length === 1
   return ownInputs.has(inputType)
 }
 
-/** Whether a key edits the text as the person's own: Backspace, Delete and Return. */
 function ownKey(event: KeyboardEvent): boolean {
   const { key, metaKey, ctrlKey, altKey, shiftKey } = event
   if (key === 'Backspace') return true
@@ -224,11 +178,9 @@ function ownKey(event: KeyboardEvent): boolean {
   return key === 'Enter' && !(metaKey || ctrlKey || altKey)
 }
 
-/** Records, for the editor view, that a key about to run is a person's own editing. */
 const keyMarks = new WeakMap<EditorView, (event: KeyboardEvent) => void>()
 
-/** Notes that `event`, a key that the editor is about to handle, may be the person's own editing. A
- *  host that forwards a key calls this before running the key handlers. */
+/** A host that forwards a key calls this before running the key handlers. */
 export function markKey(view: EditorView, event: KeyboardEvent): void {
   keyMarks.get(view)?.(event)
 }
@@ -241,14 +193,11 @@ export const pairing = [
     const epoch = () => ctx.get(pairEpochCtx.key)()
     const smart = () => ctx.get(smartPunctuationCtx.key)()
     let typed: Typed | undefined
-    // The document that a single typed character is about to change, so that the transaction for
-    // it is known to be typing. It is never typing unless it was recorded here when it started.
+    // Never typing unless recorded here when it started.
     let typing: ProseNode | undefined
     let stepped: Stepped | undefined
     let input: Input | undefined
-    // The document at the start of a person's own edit: a key or an input event that announced it.
-    // An edit that starts from any other document is not the person's own, and the record does
-    // not outlive the task that made it.
+    // An edit starting from any other document is not the person's own; the record must not outlive its task.
     let gesture: ProseNode | undefined
     let gestureTimer: ReturnType<typeof setTimeout> | undefined
     function announce(doc: ProseNode | undefined): void {
@@ -259,7 +208,6 @@ export const pairing = [
           if (gesture === doc) gesture = undefined
         }, 0)
     }
-    // Whether the person can type here, with no composition and pairing on.
     const active = (view: EditorView) =>
       on() && view.editable && !view.composing
 
@@ -288,7 +236,6 @@ export const pairing = [
       const tr = state.tr
         .setSelection(TextSelection.create(state.doc, pos + 1))
         .setMeta(pairs, { drop: pos, typing: true } satisfies Change)
-      // The marks stored for the next character stay, as they do when a character is typed.
       if (state.storedMarks) tr.setStoredMarks(state.storedMarks)
       dispatch(tr)
       return true
@@ -308,7 +255,6 @@ export const pairing = [
         !$from.parent.inlineContent
       )
         return false
-      // A line break, or a line end in the text of a code block, makes the selection more than one line.
       let oneLine = !/[\r\n]/.test(textAt(state, from, to))
       state.doc.nodesBetween(from, to, (node) => {
         if (node.type.name === 'hardbreak') oneLine = false
@@ -329,7 +275,6 @@ export const pairing = [
       return true
     }
 
-    /** Removes both characters of an empty pair that pairing inserted, when the caret is between them. */
     function removePair(view: EditorView): boolean {
       if (!active(view)) return false
       const { state } = view
@@ -360,10 +305,7 @@ export const pairing = [
           const change = tr.getMeta(pairs) as Change | undefined
           let list = value.list
           if (tr.docChanged) {
-            // What the edit is was recorded when it started: one typed character, the pair's own
-            // Backspace, or a key or input event of the person's own editing, as a deletion, Return
-            // or a composition. Whatever else changes the document, as a paste, a drop, a cut, a
-            // history step, a replacement or a host call, is not, however much it looks like it.
+            // A paste, drop, cut, history step, replacement or host call is not typing, however much it looks like it.
             const root = tr.getMeta('appendedTransaction') as
               Transaction | undefined
             const uiEvent = tr.getMeta('uiEvent') as string | undefined
@@ -377,7 +319,6 @@ export const pairing = [
                 typing === oldState.doc ||
                 gesture === oldState.doc ||
                 tr.getMeta('composition') !== undefined ||
-                // What a rule appends to typing, such as a link made of what was typed, is part of it.
                 (root !== undefined && typedTransactions.has(root)))
             if (typed) typedTransactions.add(tr)
             typing = undefined
@@ -398,8 +339,7 @@ export const pairing = [
         handleTextInput(view, from, to, text) {
           typed = undefined
           typing = undefined
-          // Typing arrives as `insertText`. A replacement from a spelling menu, or any other input
-          // that is not typing, puts its text in as it is, and forgets the pairs.
+          // Only `insertText` is typing; other input, such as a spelling replacement, forgets the pairs.
           if (
             input &&
             input.type !== 'insertText' &&
@@ -411,7 +351,7 @@ export const pairing = [
           if (!view.composing) {
             const doc = view.state.doc
             typing = doc
-            // The change follows at once. If none does, the record must not outlive this task.
+            // The record must not outlive this task if no change follows.
             queueMicrotask(() => {
               if (typing === doc) typing = undefined
             })
@@ -451,7 +391,6 @@ export const pairing = [
             markKey(view, event)
             return false
           },
-          // Input that arrives without a key, as on iOS and with some input methods.
           beforeinput(view, event) {
             const { inputType, data } = event as InputEvent
             input = { type: inputType, doc: view.state.doc }
@@ -469,8 +408,7 @@ export const pairing = [
         const over = stepped
         typed = undefined
         stepped = undefined
-        // A rule that replaced the closer leaves the caret before the character it wrote, where
-        // typing a character that no rule changes leaves it after.
+        // A rule that replaced the closer leaves the caret before the character it wrote.
         if (
           over &&
           oldState.doc === over.doc &&
@@ -481,7 +419,6 @@ export const pairing = [
           const tr = newState.tr.setSelection(
             TextSelection.create(newState.doc, over.at + 1),
           )
-          // The marks stored for the next character stay, as they do for typed text.
           return newState.storedMarks
             ? tr.setStoredMarks(newState.storedMarks)
             : tr
@@ -499,9 +436,7 @@ export const pairing = [
         const opener = textAt(newState, pending.from, caret)
         const closer = closerFor(opener)
         if (closer === undefined) return null
-        // The closer takes the marks the opener was typed with, which a link, being not inclusive,
-        // would not give it from the text around, and the marks stored for the next character stay
-        // stored, so that a link or style continues across the pair.
+        // A link is not inclusive, so the closer takes the opener's marks explicitly and stored marks stay, so a link or style continues across the pair.
         const marks = newState.doc.resolve(caret).nodeBefore?.marks
         const stored = newState.storedMarks
         const tr = newState.tr.replaceWith(

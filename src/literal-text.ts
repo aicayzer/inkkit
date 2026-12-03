@@ -1,6 +1,5 @@
 import type { Mark, Node as ProseNode, Schema } from '@milkdown/kit/prose/model'
 
-/** Literal lines stay in their textblock, including headings and table cells. */
 export function literalTextNodes(
   schema: Schema,
   text: string,

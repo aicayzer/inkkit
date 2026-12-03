@@ -11,7 +11,6 @@ import type {
 import type { EditorLabels } from './types'
 import { iconUrl } from './icon-url'
 
-/** What an image view needs from the editor to call a host adapter. */
 export interface AdapterHost {
   capture(): { context: DocumentContext; isCurrent(): boolean }
   active(): boolean
@@ -163,10 +162,8 @@ type FileResolutionState =
   | { status: 'resolved'; presentation: FilePresentation }
   | { status: 'failed'; error: InkKitError }
 
-/** The event every reference view hears when the editor's media policy or references change. */
 export const mediaPolicyEvent = 'inkkit-media-policy'
 
-/** What `refreshReferences` asks of the views: the targets to resolve again, or every one. */
 interface ReferenceRefresh {
   targets?: ReadonlySet<string>
 }
@@ -175,7 +172,6 @@ export function requestRefresh(dom: Element, refresh: ReferenceRefresh): void {
   dom.dispatchEvent(new CustomEvent(mediaPolicyEvent, { detail: { refresh } }))
 }
 
-/** The refresh a policy event carries. A plain event, such as a host's, carries none. */
 export function refreshOf(event: Event): ReferenceRefresh | undefined {
   const detail: unknown = event instanceof CustomEvent ? event.detail : null
   return detail && typeof detail === 'object' && 'refresh' in detail
@@ -187,7 +183,6 @@ export function refreshes(refresh: ReferenceRefresh, target: string): boolean {
   return !refresh.targets || refresh.targets.has(target)
 }
 
-/** A host that builds its action list again on every answer still gives the same card. */
 function sameActions(a: unknown, b: unknown): boolean {
   if (a === b) return true
   if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length)
@@ -260,17 +255,13 @@ export class FileResolution {
     this.retry()
   }
 
-  /** Resolves again from a blank loading card. */
   retry(): void {
     this.cache?.delete(this.key)
     this.cancel()
     this.start(true)
   }
 
-  /**
-   * Resolves again behind the current card, which stays until the answer differs, so a card that
-   * the host's change doesn't affect neither blanks nor moves.
-   */
+  /** Resolves behind the current card, which stays until the answer differs, so an unaffected card neither blanks nor moves. */
   refresh(): void {
     this.cache?.delete(this.key)
     if (this.dead || !this.runtime.active()) return

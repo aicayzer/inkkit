@@ -7,8 +7,7 @@ export class PreservationError extends Error {
   }
 }
 
-// Only explicit refusals can select another preservation path. Diagnostic
-// wrappers may contain arbitrary failures and must not make them retryable.
+// Only explicit refusals select another path; diagnostic wrappers may hold arbitrary failures and must not be retryable.
 export class PreservationRefusal extends PreservationError {
   constructor(
     readonly reason: 'matching-budget' | 'source-location' | 'reopen-mismatch',
