@@ -151,14 +151,13 @@ for (const [name, source, mark] of indented)
     }))
 
 for (const source of ['> a <u>b\n  </u>\n', '> a <u>b\n</u>\n'])
-  test(`an edit before a mark closed on the next line is refused: ${JSON.stringify(source)}`, () =>
-    note(source, ({ editor, caretAfter, reopen }) => {
+  test(`an edit before a mark closed on the next line saves: ${JSON.stringify(source)}`, () =>
+    note(source, ({ editor, caretAfter, reopen, errors }) => {
       caretAfter('a ')
-      expect(() => editor.insertText('!', 1)).toThrowError(
-        expect.objectContaining({ code: 'preservation' }),
-      )
-      expect(editor.snapshot().text).toBe(source)
-      expect(reopen()).toBe(source)
+      expect(editor.insertText('!', 1)).toBe(true)
+      expect(editor.snapshot().text).toBe(source.replace('a <u>', 'a !<u>'))
+      expect(reopen()).toBe(source.replace('a <u>', 'a !<u>'))
+      expect(errors).toEqual([])
     }))
 
 test('an indented tag keeps its spaces when text beside it is edited', () =>

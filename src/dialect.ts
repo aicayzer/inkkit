@@ -822,11 +822,21 @@ const preserveSpacerParagraphs = paragraphSchema.extendSchema(
       toMarkdown: {
         ...schema.toMarkdown,
         runner(state, node) {
-          if (node.lastChild?.type.name === 'hardbreak') {
+          const last = node.lastChild
+          // The preset drops a final break, but one inside an HTML mark pair is followed by the closing tag.
+          const beforeTag =
+            last?.attrs.isInline &&
+            !last.attrs.isHTML &&
+            last.marks.some((mark) => htmlMarkTypes.has(mark.type.name))
+          if (beforeTag) {
             state.openNode('paragraph')
-            state.next(
-              node.content.cut(0, node.content.size - node.lastChild.nodeSize),
-            )
+            state.next(node.content)
+            state.closeNode()
+            return
+          }
+          if (last?.type.name === 'hardbreak') {
+            state.openNode('paragraph')
+            state.next(node.content.cut(0, node.content.size - last.nodeSize))
             state.addNode('html', undefined, '<br />')
             state.closeNode()
             return

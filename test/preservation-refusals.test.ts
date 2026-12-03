@@ -31,3 +31,22 @@ describe('splitting a paragraph whose reference definition is in a literal block
         expect(hrefs).toEqual(['/x'])
       })
 })
+
+describe('typing inside a mark pair whose closing tag stands on its own line', () => {
+  for (const ending of ['\n', '\r\n'])
+    for (const tag of ['u', 'sup', 'sub'])
+      for (const [name, source] of [
+        ['a paragraph', `<${tag}>item\n</${tag}>\n\ntail\n`],
+        ['the end of a paragraph', `a <${tag}>item\n</${tag}>\n`],
+        ['a list item', `- <${tag}>item\n  </${tag}>\n\ntail\n`],
+        ['a quote', `> <${tag}>item\n> </${tag}>\n\ntail\n`],
+      ] as const)
+        test(`typing in ${name} with <${tag}> saves (${JSON.stringify(ending)})`, async () => {
+          const at = (text: string) => text.replaceAll('\n', ending)
+          const saved = await edit(at(source), (session) => {
+            session.caret('item')
+            session.type('X')
+          })
+          expect(saved).toBe(at(source.replace('item', 'itemX')))
+        })
+})
