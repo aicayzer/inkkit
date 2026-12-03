@@ -122,6 +122,62 @@ for (const mode of ['formatted', 'source'] as const) {
   })
 }
 
+test('align start leaves the page where it is when the editor scrolls inside itself @reveal-align', async ({
+  page,
+  openFixture,
+}) => {
+  await openFixture('native-search')
+  await setup(page, 'formatted')
+  await page.evaluate(() => {
+    document.body.style.paddingBottom = '3000px'
+    window.scrollTo(0, 60)
+  })
+  const page0 = await page.evaluate(() => window.scrollY)
+  expect(page0).toBe(60)
+  const text = (await operation(page, 'textSnapshot')) as TextSnapshot
+  const from = text.text.indexOf('Body of section 30.')
+  await operation(page, 'revealTextRange', {
+    range: { snapshotId: text.snapshotId, from, to: from + 5 },
+    options: { align: 'start' },
+  })
+  expect(await page.evaluate(() => window.scrollY)).toBe(page0)
+  expect(
+    await page.evaluate(
+      () => document.querySelector<HTMLElement>('#editor')!.scrollTop,
+    ),
+  ).toBeGreaterThan(0)
+})
+
+test('align start goes on to the page when a fixed-height ancestor does not scroll @reveal-align', async ({
+  page,
+  openFixture,
+}) => {
+  await openFixture('native-search')
+  await setup(page, 'formatted')
+  await page.evaluate(() => {
+    const root = document.querySelector<HTMLElement>('#editor')!
+    root.style.overflow = 'visible'
+    root.style.height = '12rem'
+  })
+  expect(
+    await page.evaluate(() => {
+      const root = document.querySelector<HTMLElement>('#editor')!
+      return root.scrollHeight > root.clientHeight
+    }),
+  ).toBe(true)
+  const text = (await operation(page, 'textSnapshot')) as TextSnapshot
+  const target = 'Body of section 20.'
+  const from = text.text.indexOf(target)
+  await operation(page, 'revealTextRange', {
+    range: { snapshotId: text.snapshotId, from, to: from + target.length },
+    options: { align: 'start' },
+  })
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(500)
+  const top = await firstLineTop(page, target)
+  expect(top).toBeGreaterThanOrEqual(0)
+  expect(top).toBeLessThan(await page.evaluate(() => window.innerHeight))
+})
+
 test('reveal options are validated @reveal-align', async ({
   page,
   openFixture,

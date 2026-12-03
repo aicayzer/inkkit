@@ -11,6 +11,7 @@ async function folded(
     root: HTMLElement,
     errors: InkKitError[],
   ) => Promise<void>,
+  extra: Parameters<typeof InkKitEditor.mount>[2] = {},
 ) {
   const root = document.createElement('div')
   document.body.append(root)
@@ -18,7 +19,7 @@ async function folded(
   const editor = await InkKitEditor.mount(
     root,
     { changed() {}, copy() {}, openLink() {}, error: (e) => errors.push(e) },
-    { display: { foldHeadings: true } },
+    { display: { foldHeadings: true }, ...extra },
   )
   try {
     editor.loadDocument({
@@ -123,6 +124,71 @@ test('a drop into a fold returns the dropped text', () =>
 test('a refusal that inserted nothing has no refused field', () =>
   folded(async (editor, _root, errors) => {
     editor.keyDown({ key: 'Backspace' }, 1)
+    expect(errors.map((e) => e.code)).toEqual(['hidden-text'])
+    expect(errors[0]!.refused).toBeUndefined()
+  }))
+
+test('a keystroke refused during an image import reports the key, not the paste', () => {
+  return folded(
+    async (editor, _root, errors) => {
+      const view = ctxOf(editor).get(editorViewCtx)
+      const snapshot = editor.textSnapshot()
+      editor.selectTextRange({
+        snapshotId: snapshot.snapshotId,
+        from: 0,
+        to: 0,
+      })
+      const pasting = editor.paste({
+        text: 'CLIPBOARD TEXT',
+        images: [{ bytes: new Uint8Array([1]), mimeType: 'image/png' }],
+      })
+      let at = 0
+      view.state.doc.descendants((node, pos) => {
+        if (node.isText && node.text === 'Hidden') at = pos + 3
+      })
+      view.dispatch(
+        view.state.tr.insertText('q', at).setMeta('uiEvent', 'input'),
+      )
+      expect(errors.map((e) => [e.code, e.refused])).toEqual([
+        ['hidden-text', { text: 'q' }],
+      ])
+      editor.loadDocument({
+        documentId: 'refused',
+        generation: 2,
+        format: 'md',
+        text: outline,
+      })
+      await pasting.catch(() => undefined)
+    },
+    {
+      images: {
+        presentation: () => undefined,
+        importImage: () => new Promise(() => undefined),
+        exportImage: async () => ({
+          bytes: new Uint8Array(),
+          mimeType: 'image/png',
+        }),
+      },
+    },
+  )
+})
+
+test('a refused drag-move returns nothing, because the text is already in the document', () =>
+  folded(async (editor, _root, errors) => {
+    const view = ctxOf(editor).get(editorViewCtx)
+    let at = 0
+    view.state.doc.descendants((node, pos) => {
+      if (node.isText && node.text === 'Hidden') at = pos + 3
+    })
+    const dragging = { slice: view.state.doc.slice(1, 4), move: true }
+    ;(view as unknown as { dragging: unknown }).dragging = dragging
+    try {
+      view.dispatch(
+        view.state.tr.insertText('One', at).setMeta('uiEvent', 'drop'),
+      )
+    } finally {
+      ;(view as unknown as { dragging: unknown }).dragging = null
+    }
     expect(errors.map((e) => e.code)).toEqual(['hidden-text'])
     expect(errors[0]!.refused).toBeUndefined()
   }))

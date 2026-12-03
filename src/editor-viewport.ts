@@ -27,7 +27,10 @@ interface ViewportRuntime {
 }
 
 const endsScroll = (element: HTMLElement) =>
-  element.scrollHeight > element.clientHeight
+  element.scrollHeight > element.clientHeight &&
+  ['auto', 'scroll', 'hidden'].includes(
+    element.ownerDocument.defaultView!.getComputedStyle(element).overflowY,
+  )
 
 export class EditorViewport {
   private viewportContainer?: HTMLElement

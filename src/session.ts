@@ -16,6 +16,8 @@ export class DocumentSession {
   private loaded?: number
   private revisions = 0
   private modes = 0
+  private state = 0
+  private states = 0
   private editability = 0
   private operations = 0
   private captures = 0
@@ -50,10 +52,12 @@ export class DocumentSession {
     this.documentId = documentId
     this.loaded = generation
     this.revisions = 0
+    this.state = ++this.states
   }
 
   changed(): void {
     this.revisions += 1
+    this.state = ++this.states
   }
 
   mark(): {
@@ -61,8 +65,10 @@ export class DocumentSession {
     modes: number
     editability: number
     captures: number
+    state: number
   } {
     return {
+      state: this.state,
       captures: this.captures,
       revision: this.revisions,
       modes: this.modes,
@@ -74,6 +80,7 @@ export class DocumentSession {
     this.revisions = mark.revision
     this.modes = mark.modes
     this.editability = mark.editability
+    this.state = mark.state
     // Captures taken since the mark belong to a call that failed. The counters they hold come round again, so none of them is ever current.
     if (this.captures > mark.captures)
       this.refused.push([mark.captures, this.captures])
@@ -81,6 +88,7 @@ export class DocumentSession {
 
   modeChanged(): void {
     this.modes += 1
+    this.state = ++this.states
   }
 
   editabilityChanged(): void {
@@ -103,6 +111,7 @@ export class DocumentSession {
     const { documentId, generation, revision } = this.version()
     const loaded = this.loaded
     const modes = this.modes
+    const state = this.state
     const editability = this.editability
     const sequence = ++this.captures
     const isLoaded = () =>
@@ -115,7 +124,7 @@ export class DocumentSession {
       documentId,
       generation,
       revision,
-      key: `${generation}:${revision}:${modes}`,
+      key: `${generation}:${state}`,
       isLoaded,
       isCurrent: (options?: { editability?: boolean }) =>
         isLoaded() &&

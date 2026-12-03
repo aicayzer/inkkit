@@ -32,3 +32,16 @@ test('a capture taken before a failed call stays current once the call is undone
   expect(before.isCurrent()).toBe(true)
   expect(before.isLoaded()).toBe(true)
 })
+
+test('a snapshot key from a failed call is not the key of any later state', () => {
+  const session = new DocumentSession()
+  session.load('doc', 1)
+  const before = session.capture().key
+  const mark = session.mark()
+  session.modeChanged()
+  const during = session.capture().key
+  session.restore(mark)
+  expect(session.capture().key).toBe(before)
+  session.modeChanged()
+  expect(session.capture().key).not.toBe(during)
+})

@@ -1437,7 +1437,12 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     const error = new InkKitError(
       'hidden-text',
       'The edit was not applied because it would change text that a fold hides or that has not been shown yet. The section is open now, so the same edit works after the next paint.',
-      { refused: refusedInput(tr, this.pasteController.importing) },
+      {
+        refused: refusedInput(
+          tr,
+          tr.getMeta('uiEvent') === 'drop' && Boolean(view.dragging?.move),
+        ),
+      },
     )
     // A forwarded key is consumed, so `keyDown` reports `true` and the failure goes to the event.
     if (this.calls.current && this.calls.current.host !== 'keyDown') {

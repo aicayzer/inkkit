@@ -65,6 +65,8 @@ import {
 export interface PasteInput extends ClipboardInput {
   plainText?: boolean
 }
+/** Marks the transactions of an import with the input they bring. */
+export const pasteInputKey = new PluginKey<PasteInput>('inkkit-paste-input')
 interface PasteControllerOptions {
   restoreCopy?: (input: PasteInput) => PasteInput
   ctx: () => Ctx
@@ -320,6 +322,7 @@ export class PasteController {
     return this.options.commit ? this.options.commit(apply) : apply()
   }
   private dispatch(view: EditorView, tr: Transaction): void {
+    if (this.input) tr.setMeta(pasteInputKey, this.input)
     this.commit(() => view.dispatch(tr))
   }
   private insertBlocks(view: EditorView, slice: Slice, range: Anchor): void {
@@ -334,9 +337,6 @@ export class PasteController {
         .setSelection(caretAfter(tr.doc, end, calloutFolds(view, tr)))
         .scrollIntoView(),
     )
-  }
-  get importing(): PasteInput | undefined {
-    return this.input
   }
   private run(
     input: PasteInput,
