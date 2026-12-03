@@ -59,6 +59,7 @@ const errors = (page: Page) => page.evaluate(() => window.hiddenErrors)
 const toggle = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true })
 
+// Two frames are long enough for a section that opened to have been painted and shown.
 const frames = (page: Page) =>
   page.evaluate(
     () =>
@@ -67,6 +68,7 @@ const frames = (page: Page) =>
       ),
   )
 
+// Stops the browser's frames reaching the page, so a section that opened stays unpainted.
 const freezeFrames = (page: Page) =>
   page.evaluate(() => {
     window.requestAnimationFrame = () => 0

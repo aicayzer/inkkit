@@ -7,6 +7,7 @@ import { InkKitEditor } from '../src/editor'
 import { crossCheck, preservationWork } from '../src/preserve'
 import { generateParagraphs } from '../playground/generate'
 
+// Far less than the note, and more than the few blocks an edit touches.
 const LIMIT = 10_000
 
 async function measure(

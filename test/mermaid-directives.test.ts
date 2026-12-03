@@ -3,6 +3,7 @@ import { createRequire } from 'node:module'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import * as pele from 'pele'
 import { renderDiagram } from '../src/mermaid'
+// The package entry registers Pele with the renderer.
 import '../src/index'
 
 vi.mock('pele', async (importOriginal) => {

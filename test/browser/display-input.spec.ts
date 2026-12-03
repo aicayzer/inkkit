@@ -373,6 +373,7 @@ const backward = [
   'Meta+Backspace',
   'Control+h',
 ]
+// Keys that delete on every platform, so Linux CI runs at least these two.
 const everywhere = new Set(['Delete', 'Backspace'])
 const bound = new Set(
   mac
@@ -458,6 +459,7 @@ test('Shift+Delete after a folded heading opens the section and keeps its text',
   )
 })
 
+// Two frames are long enough for a section that opened to be shown.
 const frame = (page: Page) =>
   page.evaluate(
     () =>
@@ -965,6 +967,7 @@ async function folded(page: Page) {
   await expect(page.getByText('secret phrase')).toBeHidden()
 }
 
+// Chromium also selects the line break after the last letter.
 async function doubleClickHeadingEnd(page: Page) {
   const point = await page.evaluate(() => {
     const heading = document.querySelector('.ProseMirror h1')!
@@ -985,6 +988,7 @@ const isOpen = (page: Page) =>
     .first()
     .getAttribute('aria-expanded')
 
+// Stops the browser's frames reaching the page, so a section that opened stays unpainted.
 const freezeFrames = (page: Page) =>
   page.evaluate(() => {
     window.requestAnimationFrame = () => 0

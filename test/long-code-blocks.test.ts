@@ -73,6 +73,7 @@ const slow: [language: string, code: string][] = [
 // least disturbed. Each sample opens the note afresh, so typing always lands at the same place.
 const samples = 4
 
+// The first sample also checks what the editor shows, so a block that never highlighted cannot pass as fast.
 function fastest(source: string, highlighted: boolean): number {
   let best = Infinity
   for (let sample = 0; sample < samples; sample++) {

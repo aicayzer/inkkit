@@ -43,6 +43,7 @@ const atStart = (editor: InkKitEditor) => {
   const snapshot = editor.textSnapshot()
   editor.selectTextRange({ snapshotId: snapshot.snapshotId, from: 0, to: 0 })
 }
+/** Two undo steps: edits far apart do not join into one group. */
 function typeTwice(editor: InkKitEditor) {
   atEnd(editor)
   editor.insertText(' one', 1)

@@ -37,6 +37,7 @@ async function run(
   )
   const ctx = ctxOf(editor)
   try {
+    // An earlier generation, so that a test can load `input` again.
     editor.loadDocument({ ...input, generation: 1 })
     await fn(editor, root, ctx)
   } finally {

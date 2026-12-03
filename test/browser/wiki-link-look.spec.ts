@@ -394,6 +394,7 @@ test('print and the pointer cue leave the icon alone @linked-files', async ({
   expect(ring).toMatchObject({ focused: true, style: 'solid', width: '2px' })
 })
 
+// The background as the pixel it paints, since engines write a mixed color in different forms.
 const fill = (page: Page, name: string) =>
   page
     .getByRole('link', { name, exact: true })

@@ -22,6 +22,7 @@ Hello world and **bold** text[^n] with [a link][ref] and [inline](https://exampl
 [^n]: Note.
 `
 
+// Each scenario runs once to count the edits its call checks for preservation, then once for each of them with that one refused.
 interface Scenario {
   name: string
   setup?: (editor: InkKitEditor, view: EditorView) => void

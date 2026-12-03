@@ -82,6 +82,7 @@ async function setMetrics(page: Page, size: number, lineHeight: string) {
   ).toBe(`${size}px/${lineHeight}`)
 }
 
+// A scroll position is a whole number of pixels, so a line height that is not one leaves a fraction of the caret's line to round away.
 const metrics = Array.from({ length: 24 }, (_, index) => ({
   size: 13,
   lineHeight: `${16.5 + index * 0.0625}px`,

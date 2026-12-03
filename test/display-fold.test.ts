@@ -51,6 +51,7 @@ const hidden = (mounted: Mounted) =>
   )
 const load = (mounted: Mounted, text: string) =>
   mounted.editor.loadDocument(input('md', text))
+// Waits until a section that opened has been shown: a frame, then a task after its paint.
 const shown = () => new Promise((resolve) => setTimeout(resolve, 150))
 
 test('folding hides what follows up to the next heading of the same or a higher level', () =>

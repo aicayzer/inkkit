@@ -175,6 +175,7 @@ test('Enter, Backspace, Delete and paste cost what they touch in a long note @pr
       delete: [],
     }
     for (let run = 0; run < 5; run++) {
+      // Paragraphs away from headings, which every 50th block is.
       const n = Math.floor(size / 2) + run * 20 - 40
       await caret(page, `Paragraph ${n + 2}:`, 'after')
       times.type!.push(await timed(page, 'x'))

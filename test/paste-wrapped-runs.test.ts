@@ -4,7 +4,7 @@ import { TextSelection } from '@milkdown/kit/prose/state'
 import type { InkKitError } from '../src/types'
 import { load, unsafeAddresses, withEditor } from './paste-session'
 
-// Expected outcomes in `fixtures/paste-wrapped-runs.json` were recorded with RECORD_PASTE_OUTCOMES=<path> against the code at merge base `ea1126b`; its internal errors are recorded as `error:internal` and not compared.
+// Each caret must give the outcome in `fixtures/paste-wrapped-runs.json`: the saved bytes, or `error:<codes>`. An `error:internal` entry is never compared. RECORD_PASTE_OUTCOMES=<path> writes this run's outcomes to <path>.
 
 const table = '<table><tr><td>a</td></tr></table>'
 const refused = '<a href="javascript:alert(1)">'

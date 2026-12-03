@@ -44,6 +44,7 @@ async function mount(text = 'Background document') {
   })
   const snapshot = editor.textSnapshot()
   editor.selectTextRange({ snapshotId: snapshot.snapshotId, from: 1, to: 1 })
+  // Finish the initial document render before the focus transition under test.
   vi.advanceTimersByTime(50)
   editor.focus()
   expect(document.activeElement).toBe(surface)
