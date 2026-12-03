@@ -2477,7 +2477,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     return true
   }
 
-  // The type check below fails to compile when a public method is left out of `facadeCall`.
+  // The type check below fails to compile when a public method is left out of `EditorCalls.run`.
   static {
     const methods = [
       'loadDocument',

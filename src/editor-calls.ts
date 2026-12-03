@@ -41,15 +41,11 @@ export interface CallTarget {
   lastMarkdown: string
   loading: boolean
   view(): EditorView
-  /** Draws the surface again without reporting; returns what it threw. */
   redraw(): { error: unknown } | undefined
-  /** Sends a failure to `events.error`. */
   toHost(error: InkKitError): void
 }
 
-/** Runs the editor's host calls, undoes a refused one, and routes failures to the host. */
 export class EditorCalls {
-  /** The facade call under way, if any. */
   current?: FacadeCall
   private readonly sent = new Map<string | symbol, number>()
 
@@ -84,7 +80,6 @@ export class EditorCalls {
     return result
   }
 
-  /** Sends a state event now, or when the running call finishes without refusal. */
   queue(name: string | symbol, send: () => void): void {
     const counted = () => {
       this.sent.set(name, (this.sent.get(name) ?? 0) + 1)
@@ -94,7 +89,6 @@ export class EditorCalls {
     else counted()
   }
 
-  /** Records a refusal for the running call to throw, or sends it to the host when no call waits. */
   refuse(error: InkKitError): void {
     this.capture(error)
     if (this.current) this.current.refusal ??= error
