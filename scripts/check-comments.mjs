@@ -5,7 +5,7 @@
 //
 // Banned: our own issue or pull request numbers, the two markers for work left undone, and the two phrases that describe history,
 // and a TSDoc or DocC paragraph of more than four prose lines. The cases are in `check-comments.test.mjs`.
-// A bare `#123` or `#1234` passes only as a hex colour: after a colour word, or in CSS as a declaration value. A trailing comment is not read.
+// A `#` and three or four digits passes only as a hex colour: after a colour word, or in CSS as a declaration value. A trailing comment is not read.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
@@ -26,10 +26,10 @@ export function isChecked(path) {
 
 const issueNumber = /(^|[^A-Za-z0-9_./-])#([0-9]{1,5})(?=[^0-9A-Za-z_]|$)/g
 const prefixedNumber = /(?:^|[^A-Za-z0-9_])(?:PR|GH|issue|pull)#[0-9]{1,5}\b/i
-// A colour word, then the `#`: "colour #123", "hex: #123", "rgb(#123". Nothing else makes a bare `#123` a colour.
+// A colour word, then the `#`, as in `colour`, `hex:` or `rgb(` before it. Nothing else makes three or four digits a colour.
 const colourBefore =
   /(?:colou?rs?|hex|rgba?|hsla?)(?:\s*[:=(]|\s+(?:is|of|as|to|was))?\s*[`'"]?$/i
-// In CSS, a value that a `;`, `,`, `)` or `}` ends also reads as a colour: "accent: #123;" or "mix(#123, #456)".
+// In CSS, a declaration value or a function argument that a `;`, `,`, `)` or `}` ends also reads as a colour.
 const cssValueBefore = /(?:[a-z-]+\s*:|[a-z-]+\([^()]*)\s*$/i
 
 function isColour(before, after, path) {
