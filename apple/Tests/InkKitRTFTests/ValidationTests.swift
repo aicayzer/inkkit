@@ -64,7 +64,6 @@ struct ValidationTests {
         for control in ["\\u0001", "\\u007f", "\\u0085", "\\n"] {
             expectInvalid(paragraphJSON(#"{"type":"text","text":"a","marks":[{"type":"link","href":"https://a\#(control)b/"}]}"#), containing: "cannot hold a control character")
         }
-        // An address that isn't a URL is still an address.
         #expect(throws: Never.self) { try Doc(json: Data(self.paragraphJSON(#"{"type":"text","text":"a","marks":[{"type":"link","href":"http://["}]}"#).utf8)) }
     }
 

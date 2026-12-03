@@ -8,8 +8,7 @@ typealias PlatformFont = UIFont
 #endif
 
 extension NSAttributedString.Key {
-    /// `NSSuperScript`. AppKit names it `.superscript`; UIKit reads and writes the same key
-    /// but has no constant for it.
+    // UIKit has no constant for `NSSuperScript`, which AppKit names `.superscript`.
     static let inkkitSuperscript = NSAttributedString.Key("NSSuperScript")
 }
 
@@ -37,7 +36,6 @@ extension PlatformFont {
     }
 }
 
-/// The fonts of TextEdit's default document: Helvetica 12, with code in Menlo 12.
 struct WriterFonts {
     private var cache: [FontTraits: PlatformFont] = [:]
     private let size: CGFloat = 12

@@ -137,8 +137,6 @@ struct DamagedInputTests {
         }
     }
 
-    /// What the scan reports for a table source. iOS has no table support, so it also reports
-    /// `.table` for any table; macOS reports only the unsupported kind.
     private func tableKinds(_ kind: RTFConversionError.UnsupportedContent) -> RTFConversionError {
         #if canImport(AppKit)
         .unsupportedContent([kind])
@@ -342,7 +340,6 @@ struct DamagedInputTests {
     }
 }
 
-/// A small deterministic generator (SplitMix64), so random input is the same on every run.
 struct SeededGenerator: RandomNumberGenerator {
     private var state: UInt64
 
@@ -399,7 +396,6 @@ struct DroppedContentTests {
 #if canImport(AppKit)
 @Suite("Table size")
 struct TableSizeTests {
-    /// A first row of `columns` cells and then `rows` rows of one cell in the same table.
     private func wideTable(columns: Int, rows: Int) -> Data {
         var rtf = #"{\rtf1\ansi \trowd "#
         rtf += (1...columns).map { #"\cellx\#($0 * 10)"# }.joined() + " "

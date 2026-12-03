@@ -1,9 +1,6 @@
 import Foundation
 
-/// A rich text document in the form the InkKit editor loads.
-///
-/// The JSON form is the contract with the editor. ``jsonData(prettyPrinted:)`` writes the
-/// canonical form, and ``init(json:)`` reads, validates and canonicalizes it.
+/// A rich text document in the JSON form the InkKit editor loads; ``jsonData(prettyPrinted:)`` writes the canonical form.
 public struct RichTextDocument: Codable, Equatable, Hashable, Sendable {
     /// The only model version this package reads and writes.
     public static let currentVersion = 1
@@ -155,8 +152,7 @@ public struct RichTextDocument: Codable, Equatable, Hashable, Sendable {
 extension RichTextDocument {
     /// Reads a document from JSON, then validates and canonicalizes it.
     ///
-    /// - Throws: ``RTFConversionError/invalidDocument(_:)`` when the JSON does not describe
-    ///   a valid version 1 document.
+    /// - Throws: ``RTFConversionError/invalidDocument(_:)`` when the JSON is not a valid version 1 document.
     public init(json: Data) throws(RTFConversionError) {
         let decoded: RichTextDocument
         do {
@@ -214,7 +210,6 @@ extension RichTextDocument {
 
 // MARK: - Codable
 
-/// A key at any depth, so a decoder can see keys the model does not have.
 private struct AnyKey: CodingKey {
     var stringValue: String
     var intValue: Int? { nil }
@@ -223,9 +218,7 @@ private struct AnyKey: CodingKey {
 }
 
 extension Decoder {
-    /// Refuses a key that `Keys` does not have, as the editor refuses it, because a key the
-    /// model ignores would be lost when the document is written again. A key counts when it is
-    /// present, even with a null value.
+    // A key the model ignores would be lost on the next write, so it is refused, even with a null value.
     fileprivate func refuseUnknownKeys<Keys: CodingKey & CaseIterable>(_ keys: Keys.Type) throws {
         let allowed = Set(Keys.allCases.map(\.stringValue))
         let container = try container(keyedBy: AnyKey.self)
@@ -241,7 +234,6 @@ extension RichTextDocument.Block: Codable {
         case type, align, content, ordered, start, items, rows
     }
 
-    /// The keys each block type has besides `type`.
     private static let paragraphKeys: Set<Keys> = [.align, .content]
     private static let listKeys: Set<Keys> = [.ordered, .start, .items]
     private static let tableKeys: Set<Keys> = [.rows]

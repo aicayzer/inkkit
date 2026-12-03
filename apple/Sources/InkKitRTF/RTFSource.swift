@@ -1,29 +1,10 @@
 import Foundation
 
-/// Checks RTF source before the system reads it.
-///
-/// The system RTF reader drops several kinds of content without reporting it: pictures and
-/// embedded objects (`\pict`, `\object`, `\NeXTGraphic`, `\bin`), shapes and text boxes, headers,
-/// footers, footnotes, comments and equations. It shows hidden text (`\v`) and Word's tracked
-/// deletions (`\deleted`) as ordinary text, except inside a destination it skips, where Word
-/// writes hidden formatting that never reaches the text. It also stops at the first closing brace
-/// that ends the document, so text after an unbalanced `}` disappears. The scan finds these in
-/// the source, so the conversion can refuse them.
-///
-/// A group is a skipped destination only when its first token after `{` is
-/// - a word in ``skippedDestinationWords``, such as `\stylesheet` or `\fldinst`, or
-/// - `\*` followed directly by a word that is not in ``wordsShownAfterStar``.
-///
-/// Line breaks (CR and LF) before the first token, and between `\*` and its word, do not count as
-/// tokens. A space, a tab, another control word or text does, so `{\b\*\foo \v x}` and
-/// `{ \*\foo \v x}` are ordinary groups. Everything nested in a skipped destination is skipped
-/// too, and a group nested in a shown one is not. `\info` is not a skipped destination: its
-/// `\title`, `\author` and similar child groups are, and hidden text directly in it is shown.
-/// The tests run the reader on every word in both lists, so a word the reader treats differently
-/// fails them.
+// The system reader silently drops pictures, objects, shapes, headers, footers, footnotes, comments and equations, shows hidden and tracked-deleted text, and stops at the first unbalanced `}`.
+// A group is a skipped destination when its first token is in `skippedDestinationWords`, or is `\*` before a word outside `wordsShownAfterStar`.
+// The tests run the reader on every word in both lists.
 enum RTFSource {
     struct Findings {
-        /// Where `{\rtf` starts, after any leading whitespace, which the system reader refuses.
         var start = 0
         var unsupported: Set<RTFConversionError.UnsupportedContent> = []
     }
@@ -35,21 +16,14 @@ enum RTFSource {
         "header", "headerl", "headerr", "headerf", "footer", "footerl", "footerr", "footerf",
     ]
     private static let mergedCellWords: Set<String> = ["clmgf", "clmrg", "clvmgf", "clvmrg"]
-    /// Word's equation groups. `\mmathPr`, the document's equation settings, holds no equation.
     private static let equationWords: Set<String> = ["mmath", "moMath", "moMathPara"]
     private static let nestedTableWords: Set<String> = ["nestcell", "nestrow", "nesttableprops"]
-    /// Words that make their group a destination the reader skips when one is the first token
-    /// of the group, with or without `\*` before it.
     static let skippedDestinationWords: Set<String> = [
         "stylesheet", "fldinst", "listtable", "listoverridetable", "listtext", "pntext",
         "title", "subject", "author", "manager", "company", "operator", "category", "keywords",
         "comment", "doccomm",
     ]
-    /// Words the reader handles itself. `\*` before one does not make its group a skipped
-    /// destination, because the reader shows its text. The reader skips `\*` before any other
-    /// word. The list holds every word of up to four letters, and the longer control words of the
-    /// RTF specification and of Cocoa's RTF extensions, that the reader showed when probed. A
-    /// longer word that is in none of these is assumed unknown to the reader.
+    // Words the reader showed after `\*` when probed; any other word is assumed skipped.
     static let wordsShownAfterStar: Set<String> = Set(
         """
         ab absh absw acf additive adn aenddoc aendnotes aexpnd af afs aftnbj aftnrestart aftnrstcont
@@ -103,8 +77,6 @@ enum RTFSource {
         """.split(whereSeparator: \.isWhitespace).map(String.init))
     private static let tableWords: Set<String> = ["trowd", "intbl", "cell", "row", "itap"]
 
-    /// Throws ``RTFConversionError/notRTF`` or ``RTFConversionError/unreadable``, and reports
-    /// the unsupported content it finds.
     static func scan(_ data: Data) throws(RTFConversionError) -> Findings {
         let result: Result<Findings, RTFConversionError> = data.withUnsafeBytes { raw in
             let bytes = raw.bindMemory(to: UInt8.self)
@@ -136,9 +108,7 @@ enum RTFSource {
 
         var findings = Findings(start: index)
         var depth = 0
-        // One entry per open group: whether it, or a group around it, is a skipped destination.
         var skipped: [Bool] = []
-        // Whether the next token is the first of its group, and whether it follows a leading `\*`.
         var atGroupStart = false
         var afterStar = false
         var closed = false
@@ -161,13 +131,11 @@ enum RTFSource {
                     closed = true
                 }
             case 0x0A, 0x0D:
-                // The reader ignores line breaks, so they never end a group's first token.
                 index += 1
             case UInt8(ascii: "\\"):
                 index += 1
                 guard index < count else { break }
                 guard isLetter(bytes[index]) else {
-                    // A control symbol such as \\, \{, \} or \'hh: skip the symbol character.
                     afterStar = atGroupStart && !afterStar && bytes[index] == UInt8(ascii: "*")
                     atGroupStart = afterStar
                     index += 1
@@ -194,8 +162,7 @@ enum RTFSource {
                 atGroupStart = false
                 afterStar = false
                 if word == "bin", let length = parameter, length > 0 {
-                    // Binary data only carries pictures and objects. The system reader does not
-                    // skip it inside an ignored group, so braces in it would cut the text short.
+                    // The reader does not skip `\bin` data inside an ignored group, so braces in it would cut the text short.
                     findings.unsupported.insert(.attachment)
                     index = min(count, index + length)
                     continue
@@ -214,8 +181,7 @@ enum RTFSource {
             if depth < 0 { return .failure(.unreadable) }
         }
         guard closed else { return .failure(.unreadable) }
-        // The reader ignores everything after the closing brace of the document, so anything
-        // other than whitespace or padding there would be lost.
+        // The reader ignores everything after the document's closing brace.
         while index < count {
             let byte = bytes[index]
             guard isSpace(byte) || byte == 0 else { return .failure(.unreadable) }

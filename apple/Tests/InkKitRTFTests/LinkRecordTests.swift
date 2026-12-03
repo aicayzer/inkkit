@@ -4,8 +4,6 @@ import Foundation
 import Testing
 @testable import InkKitRTF
 
-/// The record of exact link addresses: it keeps addresses the system would change, and a record
-/// that doesn't describe the file, damaged or hostile, is ignored without failing the read.
 @Suite("Link address record")
 struct LinkRecordTests {
     private let odd = "https://e.example/a b"
@@ -15,12 +13,10 @@ struct LinkRecordTests {
         doc(p(t("one", .link(href: odd)), t(" and "), t("two", .link(href: encoded)), t(" end")))
     }
 
-    /// The document as the system alone reads it: every address as it percent-encodes it.
     private var systemAddresses: Doc {
         doc(p(t("one", .link(href: encoded)), t(" and "), t("two", .link(href: encoded)), t(" end")))
     }
 
-    /// `data` with its record replaced by `record`, raw RTF text.
     private func replacingRecord(_ data: Data, with record: String) throws -> Data {
         let text = rtfText(data)
         let start = try #require(text.range(of: #"{\*\inkkitlinks"#))
@@ -28,8 +24,6 @@ struct LinkRecordTests {
         return Data((text[..<start.lowerBound] + record + text[end.upperBound...]).utf8)
     }
 
-    /// Reads `data`, which may be damaged; reading must never trap, and gives the document, its
-    /// system addresses or a conversion error.
     private func read(_ data: Data) -> Doc? {
         try? RTFConverter.document(fromRTF: data)
     }
@@ -39,7 +33,6 @@ struct LinkRecordTests {
         let back = try RTFConverter.document(fromRTF: RTFConverter.rtfData(from: twoLinks))
         #expect(back == twoLinks)
         let adjacent = doc(p(t("one", .link(href: odd)), t("two", .link(href: encoded))))
-        // Side by side, the system reads one link, so the record doesn't match and is ignored.
         let side = try RTFConverter.document(fromRTF: RTFConverter.rtfData(from: adjacent))
         #expect(side == adjacent || side == doc(p(t("onetwo", .link(href: encoded)))))
     }
@@ -48,16 +41,12 @@ struct LinkRecordTests {
     func staleRecord() throws {
         let data = try RTFConverter.rtfData(from: twoLinks)
         let cases = [
-            // Reordered, as if the links moved in another app. Two addresses that the system writes
-            // the same can't be told apart, so each entry is checked against its field.
+            // Two addresses the system writes the same cannot be told apart, so each entry is checked against its field.
             #"{\*\inkkitlinks\uc0 {\inkkithref https://e.example/a%20b}{\inkkithref http://[}}"#,
             #"{\*\inkkitlinks\uc0 {\inkkithref http://[}{\inkkithref https://e.example/a b}}"#,
-            // Pointing a link at another address.
             #"{\*\inkkitlinks\uc0 {\inkkithref https://evil.example/}{\inkkithref https://e.example/a%20b}}"#,
-            // Missing an entry, or with one too many.
             #"{\*\inkkitlinks\uc0 {\inkkithref https://e.example/a b}}"#,
             #"{\*\inkkitlinks\uc0 {\inkkithref https://e.example/a b}{\inkkithref https://e.example/a%20b}{\inkkithref x}}"#,
-            // An empty address, or one with a control character.
             #"{\*\inkkitlinks\uc0 {\inkkithref }{\inkkithref https://e.example/a%20b}}"#,
             #"{\*\inkkitlinks\uc0 {\inkkithref https://e.example/a\u1 b}{\inkkithref https://e.example/a%20b}}"#,
         ]
@@ -118,8 +107,7 @@ struct LinkRecordTests {
                 }
             }
             let back = read(Data(mutated))
-            // Damage may make the RTF unreadable, but a link keeps an address the system reads as
-            // its field, never another one.
+            // Damage may make the RTF unreadable, but a link never takes another address.
             for href in back.map(LinkAddresses.hrefs(of:)) ?? [] {
                 #expect(LinkAddresses.readBack(href) == encoded, "\(href)")
             }

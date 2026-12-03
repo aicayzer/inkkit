@@ -1,23 +1,19 @@
 import Foundation
 
-/// Why a conversion was refused. A conversion never drops content silently: it throws instead.
-///
-/// The cases and their ``code`` values are stable, so a host can pass them to the editor.
+/// Why a conversion was refused. A conversion throws rather than drop content.
 public enum RTFConversionError: Error, Equatable, Hashable, Sendable {
-    /// The data is not RTF. It does not start with `{\rtf` after optional whitespace, or it is
-    /// RTFD (a directory, a package or flattened RTFD data).
+    /// The data does not start with `{\rtf` after optional whitespace, or it is RTFD.
     case notRTF
-    /// The data starts like RTF, but it is damaged: the system cannot read it, the groups are
-    /// unbalanced, or text follows the end of the document.
+    /// The data starts like RTF but is damaged, unbalanced or has text after the document's end.
     case unreadable
-    /// The RTF holds content the document model cannot represent. The kinds are sorted and unique.
+    /// The RTF holds content the model cannot represent; the kinds are sorted and unique.
     case unsupportedContent([UnsupportedContent])
-    /// A document is not a valid version 1 document. The reason names the first problem found.
+    /// The document is not valid; the reason names the first problem.
     case invalidDocument(String)
     /// The system failed to write the RTF.
     case writeFailed
 
-    /// Content that the document model cannot represent, so a conversion refuses it.
+    /// Content the document model cannot represent.
     public enum UnsupportedContent: String, Hashable, Sendable, CaseIterable, Comparable {
         /// An image, file, embedded object, shape or text box, including U+FFFC in the text.
         case attachment
@@ -35,24 +31,13 @@ public enum RTFConversionError: Error, Equatable, Hashable, Sendable {
         case footnote
         /// A comment (an RTF annotation).
         case comment
-        /// An equation, as Word writes in `\mmath` and `\moMath`, which the system reader drops.
+        /// An equation (`\mmath`, `\moMath`).
         case equation
-        /// A table of more than ``RichTextDocument/maximumTableColumns`` columns or
-        /// ``RichTextDocument/maximumTableCells`` cells, which a short file can declare.
+        /// A table beyond ``RichTextDocument/maximumTableColumns`` columns or ``RichTextDocument/maximumTableCells`` cells.
         case largeTable
-        /// Hidden text (`\v`), which the system reader shows as ordinary text. Hidden text does not
-        /// reach the document, and is not reported, only inside a destination the reader skips.
-        /// A group is such a destination when `\stylesheet`, `\fldinst`, `\title`, `\author` or
-        /// another word the reader skips is its first token after `{`, or when `\*` is its first
-        /// token and the word that follows is one the reader does not know. Line breaks before
-        /// the first token and after `\*` do not count as tokens. A group that holds the word
-        /// later, such as `{\b\*\foo \v x}`, or one that starts with `\*` and a word the reader
-        /// shows, such as `\fldrslt`, `\field` or `\cs`, is not skipped, and nor is `\info`
-        /// itself. Groups inside a skipped destination are skipped too.
+        /// Hidden text (`\v`), unless it is inside a destination the reader skips, such as `\stylesheet`.
         case hiddenText
-        /// A tracked deletion (`\deleted`), as Word writes for deleted text it still holds for
-        /// review. The system reader shows it as ordinary text. It is reported unless it is inside
-        /// a skipped destination, as for ``hiddenText``.
+        /// A tracked deletion (`\deleted`), unless it is inside a skipped destination.
         case trackedChanges
 
         public static func < (lhs: Self, rhs: Self) -> Bool {
@@ -77,8 +62,7 @@ public enum RTFConversionError: Error, Equatable, Hashable, Sendable {
         }
     }
 
-    /// A stable identifier for the case: `notRTF`, `unreadable`, `unsupportedContent`,
-    /// `invalidDocument` or `writeFailed`.
+    /// A stable identifier for the case, such as `notRTF`.
     public var code: String {
         switch self {
         case .notRTF: "notRTF"
