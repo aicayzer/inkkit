@@ -27,6 +27,7 @@ import { pasteSpreadsheet } from './spreadsheet'
 import { clipboardContent } from './clipboard'
 import { semanticSignature } from './preserve-shape'
 import { importableSlice, topLevel } from './html-import'
+import { importedLinksMeta } from './link-form'
 import {
   blockDropRange,
   caretAfter,
@@ -733,7 +734,9 @@ export class PasteController {
                   ),
             ),
             view,
-          ).scrollIntoView(),
+          )
+            .setMeta(importedLinksMeta, source == null)
+            .scrollIntoView(),
         )
     } finally {
       if (this.active === operation) {

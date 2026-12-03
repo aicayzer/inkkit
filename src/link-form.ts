@@ -16,6 +16,9 @@ export function linkForm(node: Located, source: string): LinkForm {
   return first === '<' ? 'angle' : first === '[' ? null : 'literal'
 }
 
+/** Set on the transaction that inserts HTML paste, whose links the editor keeps where the reader would not link their text. */
+export const importedLinksMeta = 'inkkitImportedLinks'
+
 export function followsText(text: string, href: string): boolean {
   return (
     href === text ||

@@ -15,7 +15,7 @@ import { isHistoryTransaction } from '@milkdown/kit/prose/history'
 import { $prose } from '@milkdown/kit/utils'
 import { serialize } from './dialect'
 import { semanticSignature } from './preserve-shape'
-import { followsText, type LinkForm } from './link-form'
+import { followsText, importedLinksMeta, type LinkForm } from './link-form'
 import { isWrittenEdit } from './comments'
 import { normaliseLabel, referenceDefinitions } from './references'
 
@@ -292,7 +292,7 @@ const readsAsRun = (
   return at(start - 1) !== href && at(end) !== href
 }
 
-// An address inserted as a link stays one where the reader would not link its text beside what precedes it; the writer then gives it a form that reopens as the same link.
+// An address that HTML paste inserted as a link stays one where the reader would not link its text beside what precedes it; the writer then gives it a form that reopens as the same link.
 function keepPastedAddresses(
   chars: Array<Character | undefined>,
   wanted: Map<number, Wanted | null>,
@@ -328,7 +328,10 @@ function keepPastedAddresses(
         if ((at < index || at >= last) && wider.has(wanted.get(at)?.href))
           wanted.set(at, null)
       for (let at = index; at < last; at++)
-        wanted.set(at, { href, form: 'literal' })
+        wanted.set(at, {
+          href,
+          form: angleHref(text) === href ? 'angle' : null,
+        })
     }
     index = last
   }
@@ -341,6 +344,7 @@ function wantedLinks(
   from: number,
   to: number,
   unchanged: (start: number, end: number) => boolean = () => false,
+  imported = false,
 ): Map<number, Wanted | null> {
   const wanted = new Map<number, Wanted | null>()
   // An address in angle brackets keeps them while it is still one. Text after a space in it, or all of it once it is no longer one, is read as bare text below.
@@ -434,7 +438,7 @@ function wantedLinks(
     for (const [linkStart, linkEnd, href] of links)
       for (let at = start + linkStart; at < start + linkEnd; at++)
         wanted.set(at, { href, form: 'literal' })
-    keepPastedAddresses(chars, wanted, start, end, from, to)
+    if (imported) keepPastedAddresses(chars, wanted, start, end, from, to)
   })
   return wanted
 }
@@ -675,6 +679,9 @@ export const autolinkLiterals = $prose(
         if (!transactions.slice(restored + 1).some((tr) => tr.docChanged))
           return null
         const before = restored < 0 ? oldState.doc : transactions[restored]!.doc
+        const imported = transactions.some((tr) =>
+          tr.getMeta(importedLinksMeta),
+        )
         const base = newState.tr
         const written = transactions.every(isWrittenEdit)
         if (written) codeAngles(base, editedBlocks(before, base.doc))
@@ -709,6 +716,7 @@ export const autolinkLiterals = $prose(
             index(to),
             // Completing an angle link takes its delimiters out of the text beside it, so that text is read again.
             completed ? undefined : unchangedRun(block, chars),
+            imported,
           )
           if (differs(chars, wanted)) blocks.push({ pos, chars, wanted })
         }
