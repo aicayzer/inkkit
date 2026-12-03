@@ -17,7 +17,7 @@ interface OpenMark {
   spanning: boolean
 }
 
-// Milkdown 7.22.3 opens marks that start together in priority order, so a shorter layer of equal priority can enclose a longer one and split it. This writer opens the mark that covers more nodes first; marks that cover the same nodes keep their priority order. It follows the state's own `next`, which keeps its open marks private, by tracking them through the public `withMark` and `closeMark`.
+// Milkdown 7.22.3 opens marks that start together in priority order, so a shorter layer of equal priority can enclose a longer one and split it. Its `next` keeps open marks private, so they are tracked through the public `withMark` and `closeMark`.
 function nestMarks(state: SerializerState): SerializerState {
   let open: OpenMark[] = []
   const { withMark, closeMark, run } = state
