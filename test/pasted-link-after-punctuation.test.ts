@@ -153,7 +153,7 @@ for (const [before, text, href, saved] of cases)
   })
 
 // Markdown and plain-text paste keep their text as authored.
-for (const [before, text, href] of cases.filter(([before]) => before !== ' '))
+for (const [before, text] of cases.filter(([before]) => before !== ' '))
   for (const how of ['plain', 'markdown'] as const)
     test(`${how} paste of ${text} after "${before}" saves the text as pasted`, async () => {
       await withEditor(async (session) => {
@@ -163,7 +163,6 @@ for (const [before, text, href] of cases.filter(([before]) => before !== ' '))
         )
         expect(session.errors).toEqual([])
         expect(session.editor.snapshot().text).toBe(`Go a${before}${text}\n`)
-        void href
       })
     })
 
