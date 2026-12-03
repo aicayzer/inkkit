@@ -2,6 +2,7 @@ import { withoutLeadingBOM } from './bom'
 import { editorLabels } from './labels'
 import { editorLinkSchemes, isSafeLinkTarget } from './link-safety'
 import { followsText, type LinkForm } from './link-form'
+import { remarkCtx } from '@milkdown/kit/core'
 import { $node, $remark, $prose } from '@milkdown/kit/utils'
 import { Plugin, PluginKey } from '@milkdown/kit/prose/state'
 import { linkSchema } from '@milkdown/kit/preset/commonmark'
@@ -519,36 +520,84 @@ export const footnoteDefinition = $node('footnote_definition', (ctx) => ({
   },
 }))
 
-const resolvedReferenceTargets = $prose(
-  () =>
-    new Plugin({
-      key: new PluginKey('inkkitReferenceTargets'),
-      appendTransaction(transactions, _before, state) {
-        if (!transactions.some((transaction) => transaction.docChanged))
-          return null
-        const targets = referenceDefinitions(state.doc)
-        const tr = state.tr
-        state.doc.descendants((node, pos) => {
-          for (const mark of node.marks) {
-            if (mark.type.name !== 'link' || mark.attrs.identifier == null)
-              continue
-            const target = targets.get(
-              normaliseLabel(String(mark.attrs.identifier)),
-            )?.node
-            const href = String(target?.attrs.url ?? '')
-            const title = target?.attrs.title ?? null
-            if (mark.attrs.href === href && mark.attrs.title === title) continue
-            tr.addMark(
-              pos,
-              pos + node.nodeSize,
-              mark.type.create({ ...mark.attrs, href, title }),
-            )
-          }
+interface Target {
+  url: string
+  title: string | null
+}
+
+/** A literal block holds its source as text, so a definition inside it still resolves the links that name it. */
+function resolvedTargets(
+  doc: ProseNode,
+  parse: (text: string) => Root,
+  literalTargets: WeakMap<ProseNode, [string, Target][]>,
+): Map<string, Target> {
+  const found = new Map<string, Target>()
+  doc.descendants((node) => {
+    if (node.type.name === 'reference_definition') {
+      const identifier = normaliseLabel(String(node.attrs.identifier))
+      if (!found.has(identifier))
+        found.set(identifier, {
+          url: String(node.attrs.url ?? ''),
+          title: node.attrs.title ?? null,
         })
-        return tr.docChanged ? tr.setMeta('addToHistory', false) : null
-      },
-    }),
-)
+      return false
+    }
+    if (node.type.name !== 'literal_markdown') return true
+    let defined = literalTargets.get(node)
+    if (!defined) {
+      defined = []
+      if (node.textContent.includes(']:'))
+        parse(node.textContent).children.forEach(function collect(child): void {
+          if (child.type === 'definition')
+            defined!.push([
+              normaliseLabel(child.identifier),
+              { url: child.url, title: child.title ?? null },
+            ])
+          else if ('children' in child) child.children.forEach(collect)
+        })
+      literalTargets.set(node, defined)
+    }
+    for (const [identifier, target] of defined)
+      if (!found.has(identifier)) found.set(identifier, target)
+    return false
+  })
+  return found
+}
+
+const resolvedReferenceTargets = $prose((ctx) => {
+  const literalTargets = new WeakMap<ProseNode, [string, Target][]>()
+  return new Plugin({
+    key: new PluginKey('inkkitReferenceTargets'),
+    appendTransaction(transactions, _before, state) {
+      if (!transactions.some((transaction) => transaction.docChanged))
+        return null
+      const targets = resolvedTargets(
+        state.doc,
+        (text) => ctx.get(remarkCtx).parse(text) as Root,
+        literalTargets,
+      )
+      const tr = state.tr
+      state.doc.descendants((node, pos) => {
+        for (const mark of node.marks) {
+          if (mark.type.name !== 'link' || mark.attrs.identifier == null)
+            continue
+          const target = targets.get(
+            normaliseLabel(String(mark.attrs.identifier)),
+          )
+          const href = target?.url ?? ''
+          const title = target?.title ?? null
+          if (mark.attrs.href === href && mark.attrs.title === title) continue
+          tr.addMark(
+            pos,
+            pos + node.nodeSize,
+            mark.type.create({ ...mark.attrs, href, title }),
+          )
+        }
+      })
+      return tr.docChanged ? tr.setMeta('addToHistory', false) : null
+    },
+  })
+})
 
 export const references = [
   referenceLinks,
