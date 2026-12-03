@@ -78,7 +78,7 @@ import {
   movedListItems,
   textInputPolicy,
 } from './editor-input'
-import type { EditorOptions } from './editor'
+import type { EditorOptions } from './editor-host-input'
 import type { DocumentContext } from './types'
 
 interface MilkdownRuntime {

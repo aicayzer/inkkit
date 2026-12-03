@@ -12,7 +12,7 @@ import {
 import { GapCursor } from '@milkdown/kit/prose/gapcursor'
 import { isImageBlock } from './image-blocks'
 import { InkKitError } from './types'
-import type { Mark, Block, CaretState } from './editor'
+import type { Mark, Block, CaretState } from './editor-host-input'
 
 const markNames: Record<string, Mark> = {
   strong: 'bold',

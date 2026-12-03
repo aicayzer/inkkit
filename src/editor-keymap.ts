@@ -23,7 +23,7 @@ import type {
   FormatCommand,
   Keymap,
   ShortcutName,
-} from './editor'
+} from './editor-host-input'
 
 interface KeymapActions {
   ready(): boolean

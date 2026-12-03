@@ -1,7 +1,7 @@
 import { $prose } from '@milkdown/kit/utils'
 import { Plugin, PluginKey, type EditorState } from '@milkdown/kit/prose/state'
 import type { EditorView } from '@milkdown/kit/prose/view'
-import type { TextInputPreferences } from './editor'
+import type { TextInputPreferences } from './editor-host-input'
 import { modHeld } from './modifier'
 
 interface SurfacePolicy {
