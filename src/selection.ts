@@ -243,6 +243,12 @@ function focused(view: EditorView): boolean {
   return !view.editable && !!anchor && view.dom.contains(anchor)
 }
 
+const sameRange = (a: Range, b: Range) =>
+  a.startContainer === b.startContainer &&
+  a.startOffset === b.startOffset &&
+  a.endContainer === b.endContainer &&
+  a.endOffset === b.endOffset
+
 function takesText(element: Element | null): boolean {
   return (
     element instanceof HTMLInputElement ||
@@ -268,6 +274,7 @@ class Painter {
     ranges: Bounds[]
   }
   private readonly layers = new Map<EditorView, SelectionLayer>()
+  private highlighted: Range[] = []
 
   static existing(doc: Document): Painter | undefined {
     return Painter.all.get(doc)
@@ -287,7 +294,11 @@ class Painter {
   add(view: EditorView, drawn: boolean): void {
     if (!this.views.size) this.listen('add')
     this.views.set(view, rootOf(view))
-    if (drawn) this.layers.set(view, new SelectionLayer(view))
+    if (drawn)
+      this.layers.set(
+        view,
+        new SelectionLayer(view, (ranges) => this.repaint(view, ranges)),
+      )
     this.sync()
   }
 
@@ -352,6 +363,28 @@ class Painter {
     this.win[method]('blur', this.onWindow)
   }
 
+  // Each render of a drawn selection returns the text behind opaque backgrounds near the screen, so the highlight holds those and no others.
+  private highlight(ranges: Range[]): void {
+    this.highlighted = ranges
+    if (!this.custom) return
+    if (ranges.length) {
+      const highlight = new Highlight()
+      for (const range of ranges) highlight.add(range)
+      CSS.highlights.set(name, highlight)
+    } else CSS.highlights.delete(name)
+  }
+
+  private repaint(view: EditorView, ranges: Range[]): void {
+    const held = this.highlighted
+    if (
+      this.owner !== view ||
+      (ranges.length === held.length &&
+        ranges.every((range, index) => sameRange(range, held[index]!)))
+    )
+      return
+    this.highlight(ranges)
+  }
+
   sync(): void {
     for (const [view, root] of this.views)
       root.classList.toggle(
@@ -376,19 +409,12 @@ class Painter {
         : blockRanges(owner)
       : []
     if (!owner || !ranges.length) {
-      if (this.custom) CSS.highlights.delete(name)
+      this.highlight([])
       if (owner) this.layers.get(owner)?.clear()
       this.painted = undefined
       return
     }
-    const painted = layer ? layer.draw(ranges) : ranges
-    if (this.custom) {
-      if (painted.length) {
-        const highlight = new Highlight()
-        for (const range of painted) highlight.add(range)
-        CSS.highlights.set(name, highlight)
-      } else CSS.highlights.delete(name)
-    }
+    this.highlight(layer ? layer.draw(ranges) : ranges)
     this.painted = {
       owner,
       doc: owner.state.doc,
