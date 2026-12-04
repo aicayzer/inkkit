@@ -173,7 +173,7 @@ export interface RefusedInput {
   /** The Markdown of a paste that came with one. Left out for typing and for a drop or paste with none. */
   markdown?: string
 }
-/** Every failure InkKit reports. Hosts branch on `code`; `message` is for logs. `cause` holds the original error when the failure started elsewhere. `refused` holds the input a `hidden-text` refusal dropped, when the refused edit inserted text. */
+/** Every failure InkKit reports. Hosts branch on `code`; `message` is for logs. `cause` holds the original error when the failure started elsewhere. `refused` holds the input a `hidden-text` refusal dropped, when the refused edit inserted text that is not already in the document. */
 export class InkKitError extends Error {
   readonly code: EditorErrorCode
   readonly refused?: RefusedInput
