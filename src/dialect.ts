@@ -95,7 +95,7 @@ import { references, remarkReferencesPlugin } from './references'
 import { plainBrackets, writingTree } from './plain-brackets'
 import { callouts, remarkCalloutsPlugin } from './callouts'
 import { inlineHighlight } from './inline-highlight'
-import { htmlMarks, htmlMarkTypes } from './inline-html-marks'
+import { closesInMark, htmlMarks, htmlMarkTypes } from './inline-html-marks'
 import { smartPunctuation } from './smart-punctuation'
 import { nestedMarks } from './mark-nesting'
 import { comments, remarkCommentsPlugin } from './comments'
@@ -830,11 +830,18 @@ const preserveSpacerParagraphs = paragraphSchema.extendSchema(
       toMarkdown: {
         ...schema.toMarkdown,
         runner(state, node) {
-          if (node.lastChild?.type.name === 'hardbreak') {
+          const last = node.lastChild
+          // The preset drops a final break, but one inside an HTML mark pair is followed by the closing tag.
+          const beforeTag = last && closesInMark(last)
+          if (beforeTag) {
             state.openNode('paragraph')
-            state.next(
-              node.content.cut(0, node.content.size - node.lastChild.nodeSize),
-            )
+            state.next(node.content)
+            state.closeNode()
+            return
+          }
+          if (last?.type.name === 'hardbreak') {
+            state.openNode('paragraph')
+            state.next(node.content.cut(0, node.content.size - last.nodeSize))
             state.addNode('html', undefined, '<br />')
             state.closeNode()
             return

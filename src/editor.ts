@@ -1336,7 +1336,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
   }
 
   /** Runs a table command and returns whether it applied. False in source and TXT modes, outside a table for commands that need one, inside one for `insert`,
-   *  for `addRowBefore` and `deleteRow` when the selection reaches the header row, at a boundary a move cannot cross, and in RTF when the result would pass 1,000 columns or 100,000 cells. `commandState` reports the same answer. */
+   *  for `addRowBefore` and `deleteRow` when the selection reaches the header row, at a boundary a move cannot cross, for the alignment commands in RTF, and in RTF when the result would pass 1,000 columns or 100,000 cells. `commandState` reports the same answer. */
   table(
     command: TableCommand,
     options?: TableOptions,
@@ -1346,6 +1346,8 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     options = tableOptions(command, options)
     this.assertMutation(expectedGeneration)
     if (this.literalSurface) return false
+    if (this.document.handler.richText && command.startsWith('align'))
+      return false
     return tableCommand(this.editor.ctx, command, options)
   }
 

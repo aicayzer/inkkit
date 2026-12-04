@@ -131,8 +131,14 @@ function allLabels(doc: Node): Map<string, Set<string>> {
     for (const mark of node.marks)
       if (mark.type.name === 'link' && mark.attrs.identifier)
         labels.get('link')!.add(mark.attrs.identifier)
-    if (node.isText) {
-      for (const match of node.text!.matchAll(rawReferences))
+    // A callout's title is an attribute, not text, but its brackets can still read as a reference.
+    const text = node.isText
+      ? node.text!
+      : node.type.name === 'inkkit_callout'
+        ? String(node.attrs.titleSource ?? node.attrs.title)
+        : undefined
+    if (text !== undefined) {
+      for (const match of text.matchAll(rawReferences))
         labels
           .get(match[1]!.startsWith('^') ? 'footnote' : 'link')!
           .add(

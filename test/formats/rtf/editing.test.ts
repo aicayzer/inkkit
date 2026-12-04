@@ -7,6 +7,7 @@ import {
   rich,
   richSnapshot,
   select,
+  text,
   type,
   withRichEditor,
 } from './harness'
@@ -410,6 +411,120 @@ describe('lists and tables', () => {
       select(editor, 'c', { caret: 'end' })
       type(editor, 'ell')
       expect(JSON.stringify(richSnapshot(editor).document)).toContain('"cell"')
+    }))
+
+  describe('table commands agree with commandState in a rich-text document', () => {
+    const commands = [
+      'addRowBefore',
+      'addRowAfter',
+      'addColumnBefore',
+      'addColumnAfter',
+      'deleteRow',
+      'deleteColumn',
+      'deleteTable',
+      'alignLeft',
+      'alignCenter',
+      'alignRight',
+      'moveRowUp',
+      'moveRowDown',
+      'moveColumnLeft',
+      'moveColumnRight',
+      'sortRows',
+      'exit',
+    ] as const
+    const cells = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i']
+    const sizes: Record<string, string[]> = {
+      'the textedit table': ['H1', 'c'],
+      'a header-only table': ['a', 'b'],
+    }
+    const grid = (...rows: string[][]) => ({
+      type: 'table' as const,
+      rows: rows.map((row) => row.map((value) => ({ content: [t(value)] }))),
+    })
+    const tables = {
+      'the textedit table': () => fixtures['textedit-table']!,
+      'a header-only table': () => doc(para('Before'), grid(['a', 'b'])),
+      'a plain 3 by 3 table': () =>
+        doc(
+          para('Before'),
+          grid(['a', 'b', 'c'], ['d', 'e', 'f'], ['g', 'h', 'i']),
+        ),
+    }
+    test('addColumnBefore in a header-only table adds a header cell and saves', () =>
+      withRichEditor({}, ({ editor }) => {
+        editor.loadDocument(rich(doc(para('Before'), grid(['a', 'b']))))
+        select(editor, 'a', { caret: 'end' })
+        expect(editor.table('addColumnBefore')).toBe(true)
+        expect(richSnapshot(editor).document).toEqual(
+          doc(para('Before'), {
+            type: 'table',
+            rows: [
+              [{ content: [] }, { content: [t('a')] }, { content: [t('b')] }],
+            ],
+          }),
+        )
+      }))
+    for (const [name, make] of Object.entries(tables))
+      for (const command of commands)
+        for (const cell of sizes[name] ?? cells)
+          test(`${command} in ${name} at ${cell} matches commandState`, () =>
+            withRichEditor({}, ({ editor }) => {
+              editor.loadDocument(rich(make()))
+              select(editor, cell, { caret: 'end' })
+              const reported = editor.commandState().commands.table[command]
+              const before = JSON.stringify(richSnapshot(editor).document)
+              let applied: boolean | undefined
+              let failure: unknown
+              try {
+                applied = editor.table(command)
+              } catch (error) {
+                failure = error
+              }
+              expect(failure).toBeUndefined()
+              expect(applied).toBe(reported)
+              if (!applied)
+                expect(JSON.stringify(richSnapshot(editor).document)).toBe(
+                  before,
+                )
+              else {
+                const saved = richSnapshot(editor).document
+                const shape = (document: unknown) => {
+                  const table = (
+                    document as {
+                      blocks: { type: string; rows?: unknown[][] }[]
+                    }
+                  ).blocks.find((block) => block.type === 'table')
+                  return table?.rows
+                    ? [table.rows.length, table.rows[0]!.length]
+                    : undefined
+                }
+                const grown = shape(saved)
+                const was = shape(JSON.parse(before))
+                if (command.startsWith('addRow'))
+                  expect(grown).toEqual([was![0]! + 1, was![1]])
+                if (command.startsWith('addColumn'))
+                  expect(grown).toEqual([was![0], was![1]! + 1])
+                editor.loadDocument(rich(saved))
+                expect(richSnapshot(editor).document).toEqual(saved)
+              }
+            }))
+  })
+
+  test('the column menu offers no alignment in a rich-text document', () =>
+    withRichEditor({}, ({ editor, root }) => {
+      const align = () => [
+        ...root.querySelectorAll<HTMLButtonElement>(
+          'button[data-inkkit-command^="align"]',
+        ),
+      ]
+      editor.loadDocument(rich(fixtures['textedit-table']!))
+      select(editor, 'H1', { caret: 'end' })
+      expect(align()).toHaveLength(3)
+      expect(align().every((button) => button.hidden)).toBe(true)
+      editor.loadDocument(text('md', '| a | b |\n| - | - |\n| 1 | 2 |\n'))
+      select(editor, 'a', { caret: 'end' })
+      expect(align()).toHaveLength(3)
+      expect(align().some((button) => button.hidden)).toBe(false)
     }))
 
   describe('a table cannot grow past what the host converter reads back', () => {

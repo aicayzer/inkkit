@@ -1,3 +1,4 @@
+import { closesInMark } from './inline-html-marks'
 import { matchingTextEdges } from './text-edges'
 import { Fragment, type Node as ProseNode } from '@milkdown/kit/prose/model'
 import { literalCommentSpans } from './comments'
@@ -28,7 +29,8 @@ function completedSource(node: ProseNode): ProseNode {
       if (
         child.type.name !== 'hardbreak' ||
         child.attrs.isInline ||
-        child.attrs.isHTML
+        child.attrs.isHTML ||
+        closesInMark(child)
       )
         break
       end -= child.nodeSize
@@ -53,7 +55,7 @@ function withoutEndBlanks(node: ProseNode): ProseNode {
   for (let index = node.childCount - 1; index >= 0; index--) {
     const child = node.child(index)
     if (child.type.name === 'hardbreak' && !child.attrs.isHTML) {
-      if (child.attrs.isInline) return node
+      if (child.attrs.isInline || closesInMark(child)) return node
       end -= child.nodeSize
       continue
     }
