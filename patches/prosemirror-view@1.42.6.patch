@@ -191,10 +191,10 @@ index dc0d117b85e1da3eae915b4d8ff8e5e604683861..f6d099e77f0eabf23cb6795200f92af6
                  if (from < to)
                      (local || (local = [])).push(dec.copy(from, to));
 diff --git a/src/decoration.ts b/src/decoration.ts
-index 31ee3700a3da54a83f37c61a5a2e1c874d5e1ece..a2babc633bdb92cfe8a088efafa76167a90806a5 100644
+index 31ee3700a3da54a83f37c61a5a2e1c874d5e1ece..bd42cacc172313ecc6e16e152656df61c2a1b839 100644
 --- a/src/decoration.ts
 +++ b/src/decoration.ts
-@@ -433,10 +433,15 @@ export class DecorationSet implements DecorationSource {
+@@ -433,14 +433,20 @@ export class DecorationSet implements DecorationSource {
      if (node.isLeaf) return DecorationSet.empty
  
      let child, local: Decoration[] | undefined
@@ -211,8 +211,16 @@ index 31ee3700a3da54a83f37c61a5a2e1c874d5e1ece..a2babc633bdb92cfe8a088efafa76167
      }
 +    if (this.children[low * 3] == offset) child = this.children[low * 3 + 2] as DecorationSet
      let start = offset + 1, end = start + node.content.size
-     for (let i = 0; i < this.local.length; i++) {
-       let dec = this.local[i]
+-    for (let i = 0; i < this.local.length; i++) {
+-      let dec = this.local[i]
+-      if (dec.from < end && dec.to > start && (dec.type instanceof InlineType)) {
++    let inline = (this as any).inlineLocal || ((this as any).inlineLocal = this.local.filter(dec => dec.type instanceof InlineType))
++    for (let i = 0; i < inline.length; i++) {
++      let dec = inline[i]
++      if (dec.from < end && dec.to > start) {
+         let from = Math.max(start, dec.from) - start, to = Math.min(end, dec.to) - start
+         if (from < to) (local || (local = [])).push(dec.copy(from, to))
+       }
 diff --git a/src/input.ts b/src/input.ts
 index b385cc19d572f49ce00b3335c9a5c9b35da3fab5..ad561edc8edc67c4e80d1424a2cdcfe2c804890b 100644
 --- a/src/input.ts
