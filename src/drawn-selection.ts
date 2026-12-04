@@ -204,7 +204,7 @@ export class SelectionLayer {
     })
   }
 
-  /** Text inside an element with an opaque background would hide a bar behind it, so those pieces are returned for the caller to paint another way, and later renders on a scroll or resize hand theirs to the `fallback` callback. */
+  /** Text inside an element with an opaque background would hide a bar behind it, so those pieces are returned for the caller to paint another way. */
   draw(ranges: Range[]): Range[] {
     this.ranges = ranges
     return this.render()
