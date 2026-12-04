@@ -13,6 +13,60 @@ Reading front matter as properties needs the `yaml` package, which InkKit now lo
 
 Hosts that serve chunks as separate files no longer load or parse the 47.67 kB reader unless it is needed. The one-file offline page that `pnpm test:package` builds holds every chunk, so it does not shrink: its size went from 2,057,524 to 2,058,333 bytes, and from 1,322,072 to 1,322,948 bytes for the `core` entry. The page defers nothing it has already downloaded. The time saved by not evaluating the reader at start-up is not measured.
 
+## Nested lists and callouts, 4 December 2026
+
+`loadDocument` on one note of nested lists, or of nested callouts (`> [!note] Title` with a body line, each level inside the one before), at depths of 2, 5 and 10 levels, repeated to the number of items or callouts in the first column. A flat list, flat callouts and plain paragraphs of the same count are the baselines. Fastest of two loads of texts that differ in their last line, cross-check off, jsdom, MacBook Pro with an Apple M4 Pro, Node.js 26.13.1, Vitest 5.0.3, `main` at `950f275`. Every note saved as loaded.
+
+| Items or callouts | List depth 2 | List depth 5 | List depth 10 | Flat list | Callouts depth 2 | Callouts depth 5 | Callouts depth 10 | Flat callouts | Paragraphs |
+| ----------------- | ------------ | ------------ | ------------- | --------- | ---------------- | ---------------- | ----------------- | ------------- | ---------- |
+| 100               | 16 ms        | 12 ms        | 12 ms         | 12 ms     | 23 ms            | 32 ms            | 24 ms             | 22 ms         | 2 ms       |
+| 400               | 45 ms        | 41 ms        | 45 ms         | 38 ms     | 81 ms            | 87 ms            | 89 ms             | 85 ms         | 2 ms       |
+| 1,600             | 171 ms       | 177 ms       | 177 ms        | 124 ms    | 469 ms           | 423 ms           | 443 ms            | 483 ms        | 7 ms       |
+| 4,000             | 551 ms       | 512 ms       | 490 ms        | 310 ms    | 1,653 ms         | 1,632 ms         | 1,615 ms          | 1,845 ms      | 12 ms      |
+
+Depth does not change the time: it follows the number of lists or callouts. **Nested lists load close to linearly**: ten times the items takes 11 to 12.5 times as long, against 8 times for a flat list, and a nested list costs about 1.6 times a flat one at 4,000 items. **Callouts did not**: ten times the callouts took about 20 times as long, depth or not, from two causes.
+
+The first was InkKit's. Each callout counted the lines before its body with `source.slice(0, offset).split('\n')`, so its cost grew with the length of the note and the pass over the callouts took 58, 283 and 1,093 ms for 400, 1,600 and 4,000 flat callouts by CPU profile. `src/source-points.ts` now finds a line by bisecting a list of line starts made once, and the pass takes 168 ms at 1,600 and 413 ms at 4,000. Same measurement after the change:
+
+| Callouts | Depth 2  | Depth 5  | Depth 10 | Flat     |
+| -------- | -------- | -------- | -------- | -------- |
+| 100      | 27 ms    | 24 ms    | 21 ms    | 18 ms    |
+| 400      | 103 ms   | 93 ms    | 86 ms    | 78 ms    |
+| 1,600    | 389 ms   | 436 ms   | 380 ms   | 373 ms   |
+| 4,000    | 1,311 ms | 1,257 ms | 1,273 ms | 1,424 ms |
+
+The second is micromark 4.0.3's, which parses many block quotes in more than linear time without InkKit: `micromark('> Body\n\n'.repeat(n))` takes 11, 63, 396 and 7,127 ms for 400, 1,600, 4,000 and 16,000 quotes, and 6, 23, 50 and 199 ms for the same number of list items (fastest of three, Node.js 26.13.1). A note of 4,000 plain block quotes loads in 1,168 ms in InkKit, so callouts now cost about 1.2 times a block quote. withmarfa/inkkit#598 holds that finding and the options. The measurements ran while other builds shared the machine, so figures within about 15% of each other do not differ.
+
+## Unclosed HTML comment openers, 4 December 2026
+
+micromark 4.0.3 reads an unclosed `<!--` to the end of its text, and does so again for every opener, so a paragraph with many of them takes time that grows with the square of their number. The cost is in micromark itself: this script, which uses no InkKit code, times `micromark(text)`.
+
+```js
+import { micromark } from 'micromark'
+
+const text = 'a <!-- b\n'.repeat(16_000)
+console.time('parse')
+micromark(text)
+console.timeEnd('parse')
+```
+
+`src/html-text-comments.ts` makes the main parse remember the first opener in a text that failed and skips the later ones, because the search for `-->` they would make has the same answer. The trees are the same, with positions: a test compares them with and without it over 14 inputs, and a randomized comparison of 40,000 inputs, 23,656 of them holding an opener, found no difference.
+
+Loading one note with `loadDocument` (jsdom, cross-check off), with the same text at three sizes, fastest of three loads of texts that differ in their last line, because loading the same text again is served from a cache. MacBook Pro with an Apple M4 Pro, Node.js 26.13.1, Vitest 5.0.3. "Before" is `main` at `950f275`. "micromark" is `micromark(text)` alone, fastest of three.
+
+| Note                                  | Openers | micromark | Before    | After    |
+| ------------------------------------- | ------- | --------- | --------- | -------- |
+| `a <!-- b` on 1,000 lines             | 1,000   | 102 ms    | 400 ms    | 56 ms    |
+| `a <!-- b` on 4,000 lines             | 4,000   | 1,743 ms  | 5,832 ms  | 318 ms   |
+| `a <!-- b` on 16,000 lines            | 16,000  | 29,632 ms | 93,802 ms | 2,728 ms |
+| `a <!-- b ` repeated on one line      | 1,000   | 50 ms     | 256 ms    | 9 ms     |
+| `a <!-- b ` repeated on one line      | 4,000   | 782 ms    | 3,832 ms  | 33 ms    |
+| `a <!-- b ` repeated on one line      | 16,000  | 13,759 ms | 66,522 ms | 146 ms   |
+| `a <!-- b` paragraphs split by blanks | 16,000  | 409 ms    | 1,812 ms  | 1,948 ms |
+| `<!-- x` on 16,000 lines (one block)  | 16,000  |           |           | 99 ms    |
+
+An opener at the start of a line is an HTML block that runs to the end of the note, so it reads the note once; separate paragraphs each read only their own text. Both were already linear and are unchanged. A paragraph of 16,000 plain lines loads in 4,648 ms on the same build, so the remaining time of the first rows is the cost of a long paragraph, not of the openers. A note with unclosed openers loads, shows and saves its bytes as loaded, with LF and with CRLF, and an edit elsewhere saves; `test/html-comment-openers.test.ts` checks that, and bounds the time at 8,000 openers against 1,000 at twice the growth in size, which the previous reading exceeded by a ratio of 61 against the limit of 16.
+
 ## Typing beside many inline nodes, 29 November 2026
 
 One edit typed at the end of one paragraph made of `unit` repeated `count` times with no space between the nodes, through `InkKitEditor.insertText` with the whole-document check off. Each figure is the fastest of three edits. MacBook Pro with an Apple M4 Pro, Node.js 26.13.1, jsdom, Vitest 5.0.3. "Before" is the code at `ea1126b`; "after" adds the change to `rewrittenAddress` in `src/preserve-inline.ts`, which tests only the junction each node adds instead of all the text read so far.
@@ -31,7 +85,24 @@ COST_LOG=<file> UNIT='<unit>' COUNT=<count> HEAVY_RUN_BYPASS=1 \
 | `a@b.` | 4,000 | 7,775 ms  | 1,564 ms |
 | `a@b.` | 8,000 | 52,293 ms | 5,967 ms |
 
-Each node still reads the rest of its block once when no space ends the read, so the cost is close to quadratic and not linear; making it linear needs a different comparison in `edge`. `test/preservation-inline-cost.test.ts` guards the change by the ratio between two sizes, which varies less between machines than a time does: 125 to 2,000 emphasis nodes took 177 to 214 times as long before and about 90 times as long after, and 500 to 4,000 addresses took 98 to 104 times as long before and about 25 times as long after. The test fails at 160 and 80.
+### Reading the text beside each node once
+
+`rewrittenAddress` decides, for each node, whether an edit changed how the text beside it reads. It used to build the text to the next whitespace on each side of every node, with a copy of the whole rest of the block when no whitespace ends it, and compare the pair as strings. `src/preserve-inline.ts` now builds the block's text and its whitespace positions once per block, and compares the words beside a node through the length of the common stretch of characters, which it fills in once for each offset between the old and the new text. `test/preservation-address-edge.test.ts` keeps the previous function as a reference and compares the decisions of the two over 1,500 seeded random pairs of node lists, asking every pair of nodes twice on the same lists, with canonical text that differs from the source, astral characters and Unicode whitespace. `test/preservation-address-edge-editor.test.ts` types beside addresses in LF and CRLF documents. Both fail when either of two earlier faults is put back: a shared slot for forward and backward counts, and a whitespace table shorter than the text.
+
+Same measurement, MacBook Pro with an Apple M4 Pro, Node.js 26.13.1, jsdom, Vitest 5.0.3, fastest of three edits. "Before" is `main` at `950f275`, "after" is this change.
+
+| Unit   | Nodes | Before   | After  |
+| ------ | ----- | -------- | ------ |
+| `*a*,` | 500   | 96 ms    | 39 ms  |
+| `*a*,` | 1,000 | 334 ms   | 75 ms  |
+| `*a*,` | 2,000 | 1,261 ms | 160 ms |
+| `*a*,` | 4,000 | 5,057 ms | 458 ms |
+| `a@b.` | 1,000 | 161 ms   | 92 ms  |
+| `a@b.` | 2,000 | 448 ms   | 181 ms |
+| `a@b.` | 4,000 | 1,504 ms | 391 ms |
+| `a@b.` | 8,000 | 5,918 ms | 965 ms |
+
+The time that `rewrittenAddress` and the retaining code around it take is now linear: for `*a*,` they took 7, 20, 24 and 51 ms over three edits at 1,000, 2,000, 4,000 and 8,000 nodes, by CPU profile. What is left of the edit grows a little faster than linearly, and it is not InkKit's comparison: the CPU profile puts it in Milkdown 7.22.3's serializer, which rebuilds the child list once for each child when it merges marks, and in micromark's `splice` while the edit parses the block again. Growing the block 8 times (500 to 4,000 emphasis nodes, 1,000 to 8,000 addresses) now makes the edit 11.7 and 10.5 times slower, where it made it 52 and 37 times slower. `test/preservation-inline-cost.test.ts` fails above 20 times.
 
 ## Visible text ranges in one long block, 29 November 2026
 
