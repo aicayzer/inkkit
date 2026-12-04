@@ -13,6 +13,36 @@ Reading front matter as properties needs the `yaml` package, which InkKit now lo
 
 Hosts that serve chunks as separate files no longer load or parse the 47.67 kB reader unless it is needed. The one-file offline page that `pnpm test:package` builds holds every chunk, so it does not shrink: its size went from 2,057,524 to 2,058,333 bytes, and from 1,322,072 to 1,322,948 bytes for the `core` entry. The page defers nothing it has already downloaded. The time saved by not evaluating the reader at start-up is not measured.
 
+## Unclosed HTML comment openers, 4 December 2026
+
+micromark 4.0.3 reads an unclosed `<!--` to the end of its text, and does so again for every opener, so a paragraph with many of them takes time that grows with the square of their number. The cost is in micromark itself: this script, which uses no InkKit code, times `micromark(text)`.
+
+```js
+import { micromark } from 'micromark'
+
+const text = 'a <!-- b\n'.repeat(16_000)
+console.time('parse')
+micromark(text)
+console.timeEnd('parse')
+```
+
+`src/html-text-comments.ts` makes the main parse remember the first opener in a text that failed and skips the later ones, because the search for `-->` they would make has the same answer. The trees are the same, with positions: a test compares them with and without it over 14 inputs, and a randomized comparison of 40,000 inputs, 23,656 of them holding an opener, found no difference.
+
+Loading one note with `loadDocument` (jsdom, cross-check off), with the same text at three sizes, fastest of three loads of texts that differ in their last line, because loading the same text again is served from a cache. MacBook Pro with an Apple M4 Pro, Node.js 26.13.1, Vitest 5.0.3. "Before" is `main` at `950f275`. "micromark" is `micromark(text)` alone, fastest of three.
+
+| Note                                  | Openers | micromark | Before    | After    |
+| ------------------------------------- | ------- | --------- | --------- | -------- |
+| `a <!-- b` on 1,000 lines             | 1,000   | 102 ms    | 400 ms    | 56 ms    |
+| `a <!-- b` on 4,000 lines             | 4,000   | 1,743 ms  | 5,832 ms  | 318 ms   |
+| `a <!-- b` on 16,000 lines            | 16,000  | 29,632 ms | 93,802 ms | 2,728 ms |
+| `a <!-- b ` repeated on one line      | 1,000   | 50 ms     | 256 ms    | 9 ms     |
+| `a <!-- b ` repeated on one line      | 4,000   | 782 ms    | 3,832 ms  | 33 ms    |
+| `a <!-- b ` repeated on one line      | 16,000  | 13,759 ms | 66,522 ms | 146 ms   |
+| `a <!-- b` paragraphs split by blanks | 16,000  | 409 ms    | 1,812 ms  | 1,948 ms |
+| `<!-- x` on 16,000 lines (one block)  | 16,000  |           |           | 99 ms    |
+
+An opener at the start of a line is an HTML block that runs to the end of the note, so it reads the note once; separate paragraphs each read only their own text. Both were already linear and are unchanged. A paragraph of 16,000 plain lines loads in 4,648 ms on the same build, so the remaining time of the first rows is the cost of a long paragraph, not of the openers. A note with unclosed openers loads, shows and saves its bytes as loaded, with LF and with CRLF, and an edit elsewhere saves; `test/html-comment-openers.test.ts` checks that, and bounds the time at 8,000 openers against 1,000 at twice the growth in size, which the previous reading exceeded by a ratio of 61 against the limit of 16.
+
 ## Typing beside many inline nodes, 29 November 2026
 
 One edit typed at the end of one paragraph made of `unit` repeated `count` times with no space between the nodes, through `InkKitEditor.insertText` with the whole-document check off. Each figure is the fastest of three edits. MacBook Pro with an Apple M4 Pro, Node.js 26.13.1, jsdom, Vitest 5.0.3. "Before" is the code at `ea1126b`; "after" adds the change to `rewrittenAddress` in `src/preserve-inline.ts`, which tests only the junction each node adds instead of all the text read so far.

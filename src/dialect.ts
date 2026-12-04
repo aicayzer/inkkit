@@ -107,6 +107,7 @@ import {
 } from './block-conversion'
 import { gfmTableFromMarkdown, gfmTableToMarkdown } from 'mdast-util-gfm-table'
 import { gfmTable } from 'micromark-extension-gfm-table'
+import { htmlTextComments } from './html-text-comments'
 import type { Link, Nodes, Parents, PhrasingContent } from 'mdast'
 import {
   defaultHandlers,
@@ -516,6 +517,7 @@ function remarkDialect(this: Processor) {
     const list = (data[key] ??= [])
     list.push(value)
   }
+  add('micromarkExtensions', htmlTextComments)
   add('micromarkExtensions', gfmStrikethrough())
   add('micromarkExtensions', gfmTaskListItem())
   add('micromarkExtensions', gfmAutolinkLiteral())
