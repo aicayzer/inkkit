@@ -23,19 +23,42 @@ const cutAtLineEnd = (child: ProseNode) =>
   !child.attrs.isHTML &&
   !closesInMark(child)
 
+function pushEndBreaks(node: ProseNode, pos: number, positions: number[]) {
+  let at = pos + node.nodeSize - 1
+  for (let index = node.childCount - 1; index >= 0; index--) {
+    const child = node.child(index)
+    if (!cutAtLineEnd(child)) break
+    at -= child.nodeSize
+    positions.push(at)
+  }
+}
+
 export function lineEndBreaks(doc: ProseNode): number[] {
   const positions: number[] = []
   doc.descendants((node, pos) => {
     if (!node.isTextblock) return true
-    if (lineBlock(node)) {
-      let at = pos + node.nodeSize - 1
-      for (let index = node.childCount - 1; index >= 0; index--) {
-        const child = node.child(index)
-        if (!cutAtLineEnd(child)) break
-        at -= child.nodeSize
-        positions.push(at)
-      }
-    }
+    if (lineBlock(node)) pushEndBreaks(node, pos, positions)
+    return false
+  })
+  return positions
+}
+
+export function loadedLineEndBreaks(
+  doc: ProseNode,
+  loaded: ProseNode,
+  from: number,
+  to: number,
+): number[] {
+  const positions: number[] = []
+  doc.nodesBetween(from, to, (node, pos) => {
+    if (!node.isTextblock) return true
+    if (
+      lineBlock(node) &&
+      node.lastChild &&
+      cutAtLineEnd(node.lastChild) &&
+      holds(loadedOf(loaded).broken, node)
+    )
+      pushEndBreaks(node, pos, positions)
     return false
   })
   return positions

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { editorViewCtx } from '@milkdown/kit/core'
+import { Fragment, Slice } from '@milkdown/kit/prose/model'
 import { AllSelection, TextSelection } from '@milkdown/kit/prose/state'
 import type { EditorView } from '@milkdown/kit/prose/view'
 import { InkKitEditor } from '../src/index'
@@ -214,4 +215,54 @@ describe('a break typed at the end of a line', () => {
         unchanged(editor, source)
       })
     })
+})
+
+describe('a loaded break that moves or is replaced by an equal node', () => {
+  const moves = {
+    'moved in one transaction': (view: EditorView) => {
+      const first = view.state.doc.firstChild!
+      const tr = view.state.tr.delete(0, first.nodeSize)
+      view.dispatch(tr.insert(tr.doc.content.size, first))
+    },
+    'cut and pasted': (view: EditorView) => {
+      const first = view.state.doc.firstChild!
+      view.dispatch(view.state.tr.delete(0, first.nodeSize))
+      const end = view.state.doc.content.size
+      view.dispatch(
+        view.state.tr
+          .replace(end, end, new Slice(Fragment.from(first), 0, 0))
+          .setMeta('uiEvent', 'paste'),
+      )
+    },
+    'replaced by an equal node': (view: EditorView) => {
+      const first = view.state.doc.firstChild!
+      view.dispatch(
+        view.state.tr.replaceWith(0, first.nodeSize, first.copy(first.content)),
+      )
+    },
+  }
+  for (const ending of endings)
+    for (const [name, lf] of cases)
+      for (const [change, move] of Object.entries(moves))
+        test(`${change}, then typing inside the pair keeps the break: ${name} (${JSON.stringify(ending)})`, () => {
+          const source = lf.replaceAll('\n', ending)
+          return opened(source, ({ editor, view, caret, generation }) => {
+            move(view)
+            const before = editor.snapshot().text
+            expect(before).toContain('item')
+            caret('item')
+            let typed = true
+            try {
+              editor.insertText('X', generation)
+            } catch (error) {
+              expect(error).toMatchObject({ code: 'preservation' })
+              typed = false
+            }
+            if (!typed) expect(editor.snapshot().text).toBe(before)
+            else
+              expect(editor.snapshot().text).toBe(
+                before.replace('item', 'itemX'),
+              )
+          })
+        })
 })

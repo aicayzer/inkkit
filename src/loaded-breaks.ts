@@ -1,13 +1,18 @@
 import type { Node as ProseNode } from '@milkdown/kit/prose/model'
-import { Plugin, PluginKey } from '@milkdown/kit/prose/state'
+import { Plugin, PluginKey, type Transaction } from '@milkdown/kit/prose/state'
 import { $prose } from '@milkdown/kit/utils'
-import { lineEndBreaks, sourceAttribute } from './source'
+import { lineEndBreaks, loadedLineEndBreaks, sourceAttribute } from './source'
 
-interface Tracked {
+interface Held {
   readonly positions: readonly number[]
-  // Positions held when the document left each source, for a history step that returns to it.
-  readonly left: WeakMap<object, readonly number[]>
-  readonly leftUnsourced?: readonly number[]
+  // The document of the source the positions came from, whose lines ending in a break count as loaded.
+  readonly loaded: ProseNode
+}
+
+interface Tracked extends Held {
+  // Held when the document left each source, for a history step that returns to it.
+  readonly left: WeakMap<object, Held>
+  readonly leftUnsourced?: Held
 }
 
 // Mark steps make new nodes and undo restores copies, so a loaded break is followed by its position, not its node.
@@ -21,6 +26,27 @@ const record = (doc: ProseNode, tracked: Tracked): Tracked => {
   return tracked
 }
 
+// A moved, pasted or replaced line maps no position from before, so inserted content is read for loaded lines.
+function mapped(tr: Transaction, { positions, loaded }: Held): number[] {
+  const kept = new Set<number>()
+  for (const pos of positions) {
+    const result = tr.mapping.mapResult(pos, 1)
+    if (!result.deletedAfter) kept.add(result.pos)
+  }
+  tr.mapping.maps.forEach((map, index) => {
+    const rest = tr.mapping.slice(index + 1)
+    map.forEach((_from, _to, start, end) => {
+      if (end === start) return
+      const from = rest.map(start, -1)
+      const to = rest.map(end, 1)
+      if (to > from)
+        for (const pos of loadedLineEndBreaks(tr.doc, loaded, from, to))
+          kept.add(pos)
+    })
+  })
+  return [...kept]
+}
+
 export const loadedBreaks = $prose(
   () =>
     new Plugin<Tracked>({
@@ -29,6 +55,7 @@ export const loadedBreaks = $prose(
         init: (_, state) =>
           record(state.doc, {
             positions: lineEndBreaks(state.doc),
+            loaded: state.doc,
             left: new WeakMap(),
           }),
         apply(tr, tracked, before, after) {
@@ -38,23 +65,23 @@ export const loadedBreaks = $prose(
           if (was === now)
             return record(after.doc, {
               ...tracked,
-              positions: tracked.positions.flatMap((pos) => {
-                const mapped = tr.mapping.mapResult(pos, 1)
-                return mapped.deletedAfter ? [] : [mapped.pos]
-              }),
+              positions: mapped(tr, tracked),
             })
+          const held = { positions: tracked.positions, loaded: tracked.loaded }
           let { leftUnsourced } = tracked
-          if (was) tracked.left.set(was, tracked.positions)
-          else leftUnsourced = tracked.positions
+          if (was) tracked.left.set(was, held)
+          else leftUnsourced = held
           const returned = now ? tracked.left.get(now) : leftUnsourced
           return record(after.doc, {
             left: tracked.left,
             leftUnsourced,
-            positions:
-              returned ??
+            ...(returned ??
               (before.doc.content === after.doc.content
-                ? tracked.positions
-                : lineEndBreaks(after.doc)),
+                ? held
+                : {
+                    positions: lineEndBreaks(after.doc),
+                    loaded: after.doc,
+                  })),
           })
         },
       },
