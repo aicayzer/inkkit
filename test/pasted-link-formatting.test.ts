@@ -126,3 +126,24 @@ test('plain-text and Markdown paste are unchanged', async () => {
     })
   }
 })
+
+test('two pasted links to one address with different formatting both stay links', async () => {
+  const html =
+    '<a href="http://example.com">http://<b>example.com</b></a><a href="http://example.com">http://<i>example.com</i></a>'
+  const result = await pastedHTML(html)
+  expect(result.saved).toBe(
+    'Go a[http://**example.com**http://*example.com*](http://example.com)\n',
+  )
+  expect(links(result.before)).toEqual(['http://example.com'])
+  expect(links(result.after)).toEqual(['http://example.com'])
+  expect(result.after).toBe(result.before)
+})
+
+test('two pasted links to one address with the same formatting stay links', async () => {
+  const html =
+    '<a href="http://example.com">http://example.com</a><a href="http://example.com">http://example.com</a>'
+  const result = await pastedHTML(html)
+  expect(links(result.before)).toEqual(['http://example.com'])
+  expect(links(result.after)).toEqual(['http://example.com'])
+  expect(result.after).toBe(result.before)
+})
