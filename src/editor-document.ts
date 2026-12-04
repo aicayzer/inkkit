@@ -107,10 +107,7 @@ export class EditorDocument {
     preservation = this.preservationOf(doc),
   ): ProseNode {
     if (this.handler.richText || this.handler.literalOnly) return doc
-    return withoutTypedEndBlanks(
-      cleanSourceDoc(doc, preservation.baseline),
-      preservation.baseline,
-    )
+    return withoutTypedEndBlanks(cleanSourceDoc(doc), preservation.baseline)
   }
 
   // Typed source is read from the text, since replacing the formatted document would merge its undo steps.

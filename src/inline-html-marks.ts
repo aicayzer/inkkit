@@ -49,14 +49,11 @@ const delimiterMarks: ReadonlySet<string> = new Set([
   'highlight',
 ])
 
-export const inMarkPair = (node: ProseNode) =>
-  node.type.name === 'hardbreak' &&
-  !node.attrs.isHTML &&
-  node.marks.some((mark) => htmlMarkTypes.has(mark.type.name))
-
 // A closing tag follows a break inside a mark pair with no delimiter around it, so the break is not the end of the line.
 export const closesInMark = (node: ProseNode) =>
-  inMarkPair(node) &&
+  node.type.name === 'hardbreak' &&
+  !node.attrs.isHTML &&
+  node.marks.some((mark) => htmlMarkTypes.has(mark.type.name)) &&
   !node.marks.some((mark) => delimiterMarks.has(mark.type.name))
 
 // The editor cannot hold the same mark twice over one character, and a superscript cannot also be a subscript.
