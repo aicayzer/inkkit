@@ -95,7 +95,13 @@ import { references, remarkReferencesPlugin } from './references'
 import { plainBrackets, writingTree } from './plain-brackets'
 import { callouts, remarkCalloutsPlugin } from './callouts'
 import { inlineHighlight } from './inline-highlight'
-import { closesInMark, htmlMarks, htmlMarkTypes } from './inline-html-marks'
+import {
+  closesInMark,
+  endsInDelimitedPair,
+  htmlMarks,
+  htmlMarkTypes,
+  tagsInsideDelimiters,
+} from './inline-html-marks'
 import { smartPunctuation } from './smart-punctuation'
 import { nestedMarks } from './mark-nesting'
 import { comments, remarkCommentsPlugin } from './comments'
@@ -841,6 +847,13 @@ const preserveSpacerParagraphs = paragraphSchema.extendSchema(
             state.closeNode()
             return
           }
+          if (last && endsInDelimitedPair(last)) {
+            state.openNode('paragraph')
+            state.next(node.content)
+            state.closeNode()
+            tagsInsideDelimiters(state.top()!.children!.at(-1)!)
+            return
+          }
           if (last?.type.name === 'hardbreak') {
             state.openNode('paragraph')
             state.next(node.content.cut(0, node.content.size - last.nodeSize))
@@ -889,6 +902,8 @@ const headingsWithBreaks = headingSchema.extendSchema((base) => (ctx) => {
         })
         state.next(node.content)
         state.closeNode()
+        if (node.lastChild && endsInDelimitedPair(node.lastChild))
+          tagsInsideDelimiters(state.top()!.children!.at(-1)!)
       },
     },
   }

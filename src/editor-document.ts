@@ -10,12 +10,8 @@ import {
   type FormatHandler,
   type FormatSource,
 } from './formats'
-import {
-  sourceAttribute,
-  cleanSourceDoc,
-  withoutTypedEndBlanks,
-  type SourceProvenance,
-} from './source'
+import { sourceAttribute, savedSource, type SourceProvenance } from './source'
+import { loadedBreakPositions } from './loaded-breaks'
 import { assertCommentsEndWhereWritten } from './comments'
 import { coded } from './errors'
 import type { DocumentFormat } from './types'
@@ -107,7 +103,7 @@ export class EditorDocument {
     preservation = this.preservationOf(doc),
   ): ProseNode {
     if (this.handler.richText || this.handler.literalOnly) return doc
-    return withoutTypedEndBlanks(cleanSourceDoc(doc), preservation.baseline)
+    return savedSource(doc, preservation.baseline, loadedBreakPositions(doc))
   }
 
   // Typed source is read from the text, since replacing the formatted document would merge its undo steps.

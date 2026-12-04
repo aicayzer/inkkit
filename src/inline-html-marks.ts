@@ -56,6 +56,49 @@ export const closesInMark = (node: ProseNode) =>
   node.marks.some((mark) => htmlMarkTypes.has(mark.type.name)) &&
   !node.marks.some((mark) => delimiterMarks.has(mark.type.name))
 
+export const endsInDelimitedPair = (node: ProseNode) =>
+  node.type.name === 'hardbreak' &&
+  !node.attrs.isHTML &&
+  !node.attrs.isInline &&
+  node.marks.some((mark) => htmlMarkTypes.has(mark.type.name)) &&
+  node.marks.some((mark) => delimiterMarks.has(mark.type.name))
+
+const delimiterNodes: ReadonlySet<string> = new Set([
+  'strong',
+  'emphasis',
+  'delete',
+  'highlight',
+])
+
+interface Written {
+  readonly type: string
+  children?: Written[]
+}
+
+// A delimiter cannot close at the start of a line, so a break that ends the line inside a pair reads back only with the closing tag before the delimiter.
+export function tagsInsideDelimiters(parent: Written): void {
+  const children = parent.children!
+  for (;;) {
+    const last = children.at(-1)
+    if (!last?.children) return
+    tagsInsideDelimiters(last)
+    const inner = last.children.at(-1)
+    if (
+      !htmlMarkTypes.has(last.type) ||
+      !inner?.children ||
+      !delimiterNodes.has(inner.type)
+    )
+      return
+    const before = last.children.slice(0, -1)
+    children.splice(
+      -1,
+      1,
+      ...(before.length ? [{ ...last, children: before }] : []),
+      { ...inner, children: [{ ...last, children: inner.children }] },
+    )
+  }
+}
+
 // The editor cannot hold the same mark twice over one character, and a superscript cannot also be a subscript.
 const group = (type: HTMLMarkType) =>
   type === 'underline' ? 'underline' : 'script'
