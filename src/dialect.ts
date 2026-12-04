@@ -174,7 +174,6 @@ function writesAngle(node: Link, inTable: boolean): boolean {
   const [child, ...rest] = node.children
   return (
     formOf(node) !== null &&
-    formattedOutside(node) === undefined &&
     !(inTable && node.url.includes('|')) &&
     !node.title &&
     rest.length === 0 &&
