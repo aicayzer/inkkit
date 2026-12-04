@@ -217,7 +217,7 @@ test(
       ])
         expect(kinds.get(kind), kind).toBeGreaterThan(10)
     }),
-  Math.max(120_000, Number(process.env.PRESERVATION_LOCAL_SEEDS ?? 600) * 300),
+  Math.max(120_000, Number(process.env.PRESERVATION_LOCAL_SEEDS ?? 600) * 200),
 )
 
 function edited(
