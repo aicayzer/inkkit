@@ -115,7 +115,12 @@ function completedSource(node: ProseNode, saving?: Saving): ProseNode {
   if (cached) return cached
   let result = node
   if (lineBlock(node)) {
-    if (!saving || !holds(saving.loaded.broken, node)) {
+    const last = node.lastChild
+    if (
+      last &&
+      cutAtLineEnd(last) &&
+      !(saving && holds(saving.loaded.broken, node))
+    ) {
       let end = node.content.size
       for (let index = node.childCount - 1; index >= 0; index--) {
         const child = node.child(index)
