@@ -120,24 +120,24 @@ function bars(pieces: Piece[]): Bar[] {
   return out
 }
 
-// Top-level blocks stack in document order, so two bisections find the run that reaches [top, bottom]. A block with no box, such as a folded one, does not decide a probe.
+// Top-level blocks stack in document order, so two bisections find the run that reaches [top, bottom]. A block with no box, such as a folded one, does not decide a probe, and the hidden tail after the last block with a box is skipped once, not on every probe.
 function blocksReaching(
   root: Element,
   top: number,
   bottom: number,
 ): { first: number; end: number } {
   const children = root.children
+  const boxed = (index: number) => children[index]!.getClientRects().length > 0
+  let last = children.length
+  while (last > 0 && !boxed(last - 1)) last--
   const rectAt = (index: number, limit: number) => {
-    for (let at = index; at < limit; at++) {
-      const child = children[at]!
-      if (child.getClientRects().length)
-        return { at, rect: child.getBoundingClientRect() }
-    }
+    for (let at = index; at < limit; at++)
+      if (boxed(at)) return { at, rect: children[at]!.getBoundingClientRect() }
     return undefined
   }
   const bisect = (before: (rect: DOMRect) => boolean): number => {
     let low = 0
-    let high = children.length
+    let high = last
     while (low < high) {
       const middle = (low + high) >> 1
       const found = rectAt(middle, high)
