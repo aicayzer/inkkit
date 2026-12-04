@@ -33,7 +33,6 @@ export function* textPieces(range: Range): Generator<Range> {
     walker.currentNode = start
     node = start as Text
   } else {
-    // A start between two children reads from the child after it, not from every text node before it.
     const next = start.childNodes[range.startOffset]
     if (next) {
       walker.currentNode = next
@@ -121,7 +120,7 @@ function bars(pieces: Piece[]): Bar[] {
   return out
 }
 
-/** Top-level blocks stack in document order, so two bisections find the run that reaches [top, bottom] without measuring the rest. A block with no box, such as a folded one, does not decide a probe. */
+// Top-level blocks stack in document order, so two bisections find the run that reaches [top, bottom]. A block with no box, such as a folded one, does not decide a probe.
 function blocksReaching(
   root: Element,
   top: number,
@@ -154,7 +153,6 @@ function blocksReaching(
   }
 }
 
-/** The part of a selection range inside the given top-level blocks. */
 function clipTo(
   range: Range,
   root: Element,

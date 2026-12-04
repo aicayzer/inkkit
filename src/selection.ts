@@ -187,7 +187,6 @@ function domRange(view: EditorView, span: Span): Range {
   return range
 }
 
-/** The drawn layer reads only the blocks near the screen from the whole selection, so one range from end to end is all it needs. */
 function selectionRange(view: EditorView): Range[] {
   const { from, to, empty, visible } = view.state.selection
   if (empty || !visible) return []
@@ -199,7 +198,7 @@ function selectionRange(view: EditorView): Range[] {
   return [range]
 }
 
-/** The engine highlight needs one range for each block, so a selection over many blocks reads all of them. */
+// The engine highlight needs one range for each block.
 function blockRanges(view: EditorView): Range[] {
   const spans = covered(view.state)
   if (!spans.length) return []
