@@ -158,6 +158,20 @@ describe('a loaded hard break before a closing mark tag inside a delimiter', () 
           expect(editor.undo(generation)).toBe(true)
           unchanged(editor, source)
         }))
+
+      test(`an edit in source mode, undone in formatted mode, returns the loaded bytes: ${label}`, () =>
+        opened(source, ({ editor, caret, generation }) => {
+          expect(editor.setEditingMode('source', generation)).toBe(true)
+          const edited = source.replace('tail', 'tailX')
+          expect(editor.replaceSource(edited, generation)).toBe(true)
+          expect(editor.setEditingMode('formatted', generation)).toBe(true)
+          expect(editor.snapshot().text).toBe(edited)
+          expect(editor.undo(generation)).toBe(true)
+          unchanged(editor, source)
+          caret('item')
+          refused(() => editor.insertText('X', generation))
+          unchanged(editor, source)
+        }))
     }
 })
 
