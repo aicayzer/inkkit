@@ -505,13 +505,221 @@ export function retainBoundaryText(
   return raw
 }
 
-function edge(text: string): string {
-  const run = /^\S*/.exec(text)![0]
-  const rest = text.slice(run.length)
-  return `${run}|${rest === '' ? 'end' : /^\s+$/.test(rest) ? 'space' : /^[ \t][\r\n]/.test(rest) ? 'line' : rest[0]}`
+const space = (code: number | undefined) =>
+  code !== undefined && /\s/.test(String.fromCharCode(code))
+
+// The text of a run of inline nodes with the places where a read stops, found once, so that the text beside any node is read in constant time.
+class InlineRead {
+  readonly text: string
+  readonly starts: number[] = [0]
+  // `nextSpace[at]`: the first whitespace at or after `at`; `nextText[at]`: the first other character.
+  readonly nextSpace: Int32Array
+  readonly nextText: Int32Array
+  // `startOfRun[end]`: where the non-whitespace run ending at `end` starts; `lastText[end]`: the last other character before `end`, or -1.
+  readonly startOfRun: Int32Array
+  readonly lastText: Int32Array
+  // `pairAfter[at]`: the first whitespace followed by another character from `at`; `pairBefore[end]`: the last place before `end` where another character is followed by whitespace.
+  readonly pairAfter: Int32Array
+  readonly pairBefore: Int32Array
+  readonly matches = new WeakMap<InlineRead, Map<number, Int32Array>>()
+
+  constructor(nodes: readonly SourceNode[]) {
+    let text = ''
+    for (const node of nodes) {
+      text += inlineText(node)
+      this.starts.push(text.length)
+    }
+    this.text = text
+    const length = text.length
+    const blank = Array.from(text, (_, at) => space(text.charCodeAt(at)))
+    this.nextSpace = new Int32Array(length + 1).fill(length)
+    this.nextText = new Int32Array(length + 1).fill(length)
+    this.pairAfter = new Int32Array(length + 1).fill(-1)
+    for (let at = length - 1; at >= 0; at--) {
+      this.nextSpace[at] = blank[at] ? at : this.nextSpace[at + 1]!
+      this.nextText[at] = blank[at] ? this.nextText[at + 1]! : at
+      this.pairAfter[at] =
+        blank[at] && at + 1 < length && !blank[at + 1]
+          ? at
+          : this.pairAfter[at + 1]!
+    }
+    this.startOfRun = new Int32Array(length + 1)
+    this.lastText = new Int32Array(length + 1).fill(-1)
+    this.pairBefore = new Int32Array(length + 1).fill(-1)
+    for (let end = 1; end <= length; end++) {
+      this.startOfRun[end] = blank[end - 1] ? end : this.startOfRun[end - 1]!
+      this.lastText[end] = blank[end - 1] ? this.lastText[end - 1]! : end - 1
+      this.pairBefore[end] =
+        end >= 2 && blank[end - 1] && !blank[end - 2]
+          ? end - 2
+          : this.pairBefore[end - 1]!
+    }
+  }
+
+  get count(): number {
+    return this.starts.length - 1
+  }
+
+  // The node holding the character at `at`.
+  nodeAt(at: number): number {
+    let low = 0
+    let high = this.count - 1
+    while (low < high) {
+      const middle = (low + high + 1) >> 1
+      if (this.starts[middle]! <= at) low = middle
+      else high = middle - 1
+    }
+    return low
+  }
+
+  // Whole nodes from `index`, forward or backward, up to the one that completes a whitespace followed by other text.
+  window(index: number, step: 1 | -1): [number, number] {
+    const { starts, text } = this
+    if (index < 0 || index >= this.count) return [0, 0]
+    if (step > 0) {
+      const from = starts[index]!
+      const pair = from < text.length ? this.pairAfter[from]! : -1
+      return [from, pair < 0 ? text.length : starts[this.nodeAt(pair + 1) + 1]!]
+    }
+    const to = starts[index + 1]!
+    const pair = this.pairBefore[to]!
+    return [pair < 0 ? 0 : starts[this.nodeAt(pair)]!, to]
+  }
 }
 
-const reversed = (text: string) => [...text].reverse().join('')
+const reads = new WeakMap<
+  readonly SourceNode[],
+  { count: number; read: InlineRead }
+>()
+
+function readOf(nodes: readonly SourceNode[]): InlineRead {
+  const known = reads.get(nodes)
+  if (known?.count === nodes.length) return known.read
+  const read = new InlineRead(nodes)
+  reads.set(nodes, { count: nodes.length, read })
+  return read
+}
+
+// How many characters are equal from `at` in `old` and `now`, forward or backward, with the offset of one against the other the same everywhere along a diagonal found once.
+function common(
+  old: InlineRead,
+  now: InlineRead,
+  oldAt: number,
+  nowAt: number,
+  step: 1 | -1,
+): number {
+  const key = oldAt - nowAt
+  let known = old.matches.get(now)
+  if (!known) old.matches.set(now, (known = new Map()))
+  const forward = step > 0
+  const slot = forward ? key : -key - 1
+  let counts = known.get(slot)
+  if (!counts) {
+    if (known.size >= 8) {
+      let count = 0
+      while (
+        forward
+          ? oldAt + count < old.text.length &&
+            nowAt + count < now.text.length &&
+            old.text[oldAt + count] === now.text[nowAt + count]
+          : oldAt - count > 0 &&
+            nowAt - count > 0 &&
+            old.text[oldAt - count - 1] === now.text[nowAt - count - 1]
+      )
+        count++
+      return count
+    }
+    counts = new Int32Array(now.text.length + 1)
+    if (forward) {
+      for (let at = now.text.length - 1; at >= 0; at--)
+        counts[at] =
+          at + key >= 0 &&
+          at + key < old.text.length &&
+          old.text[at + key] === now.text[at]
+            ? counts[at + 1]! + 1
+            : 0
+    } else {
+      for (let at = 1; at <= now.text.length; at++)
+        counts[at] =
+          at + key > 0 &&
+          at + key <= old.text.length &&
+          old.text[at + key - 1] === now.text[at - 1]
+            ? counts[at - 1]! + 1
+            : 0
+    }
+    known.set(slot, counts)
+  }
+  return counts[nowAt] ?? 0
+}
+
+interface Beside {
+  read: InlineRead
+  from: number
+  to: number
+  step: 1 | -1
+}
+
+// The first character of the text beside a node.
+function firstBeside({ read, from, to, step }: Beside): string {
+  if (from === to) return ''
+  if (step > 0) return String.fromCodePoint(read.text.codePointAt(from)!)
+  const low = read.text.charCodeAt(to - 1)
+  return to - 2 >= from && low >= 0xdc00 && low <= 0xdfff
+    ? read.text.slice(to - 2, to)
+    : read.text[to - 1]!
+}
+
+// The word beside a node, up to the first whitespace, and what follows it.
+function edgeBeside({ read, from, to, step }: Beside) {
+  const { text } = read
+  if (step > 0) {
+    const stop = Math.min(read.nextSpace[from]!, to)
+    const next = stop === to ? '' : text[stop]!
+    return {
+      length: stop - from,
+      rest:
+        stop === to
+          ? 'end'
+          : read.nextText[stop]! >= to
+            ? 'space'
+            : /[ \t]/.test(next) &&
+                /[\r\n]/.test(text[stop + 1] ?? '') &&
+                stop + 1 < to
+              ? 'line'
+              : next,
+    }
+  }
+  const start = Math.max(read.startOfRun[to]!, from)
+  const next = start === from ? '' : text[start - 1]!
+  return {
+    length: to - start,
+    rest:
+      start === from
+        ? 'end'
+        : read.lastText[start]! < from
+          ? 'space'
+          : /[ \t]/.test(next) &&
+              /[\r\n]/.test(text[start - 2] ?? '') &&
+              start - 2 >= from
+            ? 'line'
+            : next,
+  }
+}
+
+function sameEdge(old: Beside, now: Beside): boolean {
+  const before = edgeBeside(old)
+  const after = edgeBeside(now)
+  if (before.length !== after.length || before.rest !== after.rest) return false
+  return (
+    common(
+      old.read,
+      now.read,
+      old.step > 0 ? old.from : old.to,
+      now.step > 0 ? now.from : now.to,
+      old.step,
+    ) >= before.length
+  )
+}
 
 // A bare address reads differently beside other text, and formatting delimiters open or close by their neighbours, so an edit that reaches either takes the form the edited document writes.
 export function rewrittenAddress(
@@ -535,29 +743,21 @@ export function rewrittenAddress(
   const address = oldLinks.some((link) => linkForm(link, source) !== null)
   if (!address && !formatting.has(old.type)) return false
   if (now.position?.start.offset == null) return false
-  // Read only as far as `edge` needs, so only that pair is tested, not the whole text again.
-  const beside = (nodes: readonly SourceNode[], from: number, step: 1 | -1) => {
-    let text = ''
-    let last = ''
-    for (let index = from; index >= 0 && index < nodes.length; index += step) {
-      const part = inlineText(nodes[index]!)
-      const piece = step > 0 ? part : reversed(part)
-      const found = /\s\S/.test(last + piece)
-      text += piece
-      if (piece) last = piece.slice(-1)
-      if (found) break
-    }
-    return text
-  }
   if (old.type !== 'link' && signature(old) !== signature(now)) return false
+  const oldRead = readOf(before)
+  const nowRead = readOf(after)
+  const beside = (read: InlineRead, index: number, step: 1 | -1): Beside => {
+    const [from, to] = read.window(index, step)
+    return { read, from, to, step }
+  }
   const following = [
-    beside(before, beforeIndex + 1, 1),
-    beside(after, afterIndex + 1, 1),
-  ]
+    beside(oldRead, beforeIndex + 1, 1),
+    beside(nowRead, afterIndex + 1, 1),
+  ] as const
   const preceding = [
-    beside(before, beforeIndex - 1, -1),
-    beside(after, afterIndex - 1, -1),
-  ]
+    beside(oldRead, beforeIndex - 1, -1),
+    beside(nowRead, afterIndex - 1, -1),
+  ] as const
   const slice = (node: SourceNode, from: string) => {
     const start = node.position?.start.offset
     const end = node.position?.end.offset
@@ -568,16 +768,16 @@ export function rewrittenAddress(
   if (
     formatting.has(old.type) &&
     !htmlMarkTypes.has(old.type) &&
-    (kind(following[0]!) !== kind(following[1]!) ||
-      kind(preceding[0]!) !== kind(preceding[1]!)) &&
+    (kind(firstBeside(following[0])) !== kind(firstBeside(following[1])) ||
+      kind(firstBeside(preceding[0])) !== kind(firstBeside(preceding[1]))) &&
     slice(old, source) !== slice(now, canonical)
   )
     return true
   if (
     !address ||
     (signature(old) === signature(now) &&
-      edge(following[0]!) === edge(following[1]!) &&
-      edge(preceding[0]!) === edge(preceding[1]!))
+      sameEdge(following[0], following[1]) &&
+      sameEdge(preceding[0], preceding[1]))
   )
     return false
   const nowLinks = links(now)

@@ -5,7 +5,7 @@ import { TextSelection } from '@milkdown/kit/prose/state'
 import { InkKitEditor } from '../src/editor'
 import { crossCheck } from '../src/preserve'
 
-// Many inline nodes with no space between them: the cost of an edit must not grow with the cube of the node count.
+// Many inline nodes with no space between them: the cost of an edit must grow close to linearly with the node count.
 
 async function fastestEdit(unit: string, count: number, samples = 3) {
   const root = document.createElement('div')
@@ -48,14 +48,14 @@ async function fastestEdit(unit: string, count: number, samples = 3) {
   }
 }
 
-// Each node still reads the rest of the block once, so the cost is near quadratic; reading the whole block for every junction made it near cubic. The limits sit between, with room for a loaded runner.
-for (const [name, unit, small, large, limit] of [
-  ['emphasis and commas', '*a*,', 125, 2000, 160],
-  ['addresses', 'a@b.', 500, 4000, 80],
+// The Markdown serializer and parser still add a little more than linear time of their own, so the limit allows two and a half times the growth in size, which the quadratic comparison exceeded several times over.
+for (const [name, unit, small, large] of [
+  ['emphasis and commas', '*a*,', 500, 4000],
+  ['addresses', 'a@b.', 1000, 8000],
 ] as const)
-  test(`typing beside ${name} with no spaces between them stays near quadratic`, async () => {
+  test(`typing beside ${name} with no spaces between them grows close to linearly`, async () => {
     await fastestEdit(unit, small, 1)
     const few = await fastestEdit(unit, small)
     const many = await fastestEdit(unit, large)
-    expect(many / few).toBeLessThan(limit)
+    expect(many / few).toBeLessThan((large / small) * 2.5)
   }, 300_000)

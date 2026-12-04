@@ -31,7 +31,24 @@ COST_LOG=<file> UNIT='<unit>' COUNT=<count> HEAVY_RUN_BYPASS=1 \
 | `a@b.` | 4,000 | 7,775 ms  | 1,564 ms |
 | `a@b.` | 8,000 | 52,293 ms | 5,967 ms |
 
-Each node still reads the rest of its block once when no space ends the read, so the cost is close to quadratic and not linear; making it linear needs a different comparison in `edge`. `test/preservation-inline-cost.test.ts` guards the change by the ratio between two sizes, which varies less between machines than a time does: 125 to 2,000 emphasis nodes took 177 to 214 times as long before and about 90 times as long after, and 500 to 4,000 addresses took 98 to 104 times as long before and about 25 times as long after. The test fails at 160 and 80.
+### Reading the text beside each node once
+
+`rewrittenAddress` decides, for each node, whether an edit changed how the text beside it reads. It used to build the text to the next whitespace on each side of every node, with a copy of the whole rest of the block when no whitespace ends it, and compare the pair as strings. `src/preserve-inline.ts` now builds the block's text and its whitespace positions once per block, and compares the words beside a node through the length of the common stretch of characters, which it fills in once for each offset between the old and the new text. The decisions are the same: a randomized comparison of 60,000 node lists against the previous function, with 16,989 rewrites among them, found no difference.
+
+Same measurement, MacBook Pro with an Apple M4 Pro, Node.js 26.13.1, jsdom, Vitest 5.0.3, fastest of three edits. "Before" is `main` at `950f275`, "after" is this change.
+
+| Unit   | Nodes | Before   | After  |
+| ------ | ----- | -------- | ------ |
+| `*a*,` | 500   | 96 ms    | 39 ms  |
+| `*a*,` | 1,000 | 334 ms   | 75 ms  |
+| `*a*,` | 2,000 | 1,261 ms | 160 ms |
+| `*a*,` | 4,000 | 5,057 ms | 458 ms |
+| `a@b.` | 1,000 | 161 ms   | 92 ms  |
+| `a@b.` | 2,000 | 448 ms   | 181 ms |
+| `a@b.` | 4,000 | 1,504 ms | 391 ms |
+| `a@b.` | 8,000 | 5,918 ms | 965 ms |
+
+The time that `rewrittenAddress` and the retaining code around it take is now linear: for `*a*,` they took 7, 20, 24 and 51 ms over three edits at 1,000, 2,000, 4,000 and 8,000 nodes, by CPU profile. What is left of the edit grows a little faster than linearly, and it is not InkKit's comparison: the CPU profile puts it in Milkdown 7.22.3's serializer, which rebuilds the child list once for each child when it merges marks, and in micromark's `splice` while the edit parses the block again. Growing the block 8 times (500 to 4,000 emphasis nodes, 1,000 to 8,000 addresses) now makes the edit 11.7 and 10.5 times slower, where it made it 52 and 37 times slower. `test/preservation-inline-cost.test.ts` fails above 20 times.
 
 ## Visible text ranges in one long block, 29 November 2026
 
