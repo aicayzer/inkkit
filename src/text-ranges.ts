@@ -168,7 +168,7 @@ export function textRect(
   }
 }
 
-/** Measures `from` to `to`; once the rectangles so far span more than `height`, later text is left out. */
+// Once the rectangles span more than `height`, the rest of the range is not measured.
 export function formattedRects(
   view: EditorView,
   projection: TextProjection,

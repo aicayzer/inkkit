@@ -41,6 +41,7 @@ const typeOf: Record<string, HTMLMarkType> = {
 
 export const htmlMarkTypes: ReadonlySet<string> = new Set(Object.keys(tagOf))
 
+// A delimiter around the pair makes the writer put the tag outermost and encode the break.
 const delimiterMarks: ReadonlySet<string> = new Set([
   'strong',
   'emphasis',
@@ -48,7 +49,6 @@ const delimiterMarks: ReadonlySet<string> = new Set([
   'highlight',
 ])
 
-// A break inside a mark pair, where a closing tag may follow it.
 export const inMarkPair = (node: ProseNode) =>
   node.type.name === 'hardbreak' &&
   !node.attrs.isHTML &&

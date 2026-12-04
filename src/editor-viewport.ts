@@ -208,7 +208,6 @@ export class EditorViewport {
     )
   }
 
-  /** The rectangles of `range` that decide where a reveal scrolls: a range taller than the viewport is measured only as far as that height. */
   revealRangeRects(
     range: TextRange,
     projection: TextProjection,

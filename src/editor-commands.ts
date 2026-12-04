@@ -161,7 +161,7 @@ function markdownAvailability(
     underline: check(toggleUnderlineCommand.key),
     superscript: check(toggleSuperscriptCommand.key),
     subscript: check(toggleSubscriptCommand.key),
-    // The toggle accepts any non-empty selection, and running it to find out rewrites every mark across the selection.
+    // Milkdown 7.22.3's inline-code toggle accepts any non-empty selection, and asking it rewrites every mark across the selection.
     code:
       formatted &&
       (!state.selection.empty ||
