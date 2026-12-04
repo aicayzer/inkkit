@@ -24,6 +24,7 @@ import type { Processor } from 'unified'
 import { defaultHandlers, type Handle } from 'mdast-util-to-markdown'
 import { mediaPolicyEvent } from './files'
 import { literalCommentSpans } from './comments'
+import { sourcePoints, type SourcePoint } from './source-points'
 import { editorLinkSchemes, isSafeLinkTarget } from './link-safety'
 import { showsWikiTarget } from './linked-syntax'
 
@@ -131,20 +132,13 @@ function inlineTitle(
     : undefined
 }
 
-function pointAt(source: string, offset: number) {
-  return {
-    line: source.slice(0, offset).split('\n').length,
-    column: offset - source.lastIndexOf('\n', offset - 1),
-    offset,
-  }
-}
-
 /** `prefix` is the marker, fold and spaces opening the first text node. Undefined when the line cannot be told apart exactly. */
 function splitFormattedHeader(
   paragraph: Parent,
   source: string,
   start: number,
   prefix: string,
+  pointAt: (offset: number) => SourcePoint,
 ):
   | {
       nodes: PhrasingContent[]
@@ -180,7 +174,7 @@ function splitFormattedHeader(
         ...child,
         value: child.value.slice(prefix.length),
         position: {
-          start: pointAt(source, titleFrom),
+          start: pointAt(titleFrom),
           end: child.position!.end,
         },
       }
@@ -216,8 +210,8 @@ function splitFormattedHeader(
         ...child,
         value: written,
         position: {
-          start: pointAt(source, titleFrom),
-          end: pointAt(source, lineEnd),
+          start: pointAt(titleFrom),
+          end: pointAt(lineEnd),
         },
       })
     const remaining = child.value.slice(ending.index + ending[0].length)
@@ -233,7 +227,7 @@ function splitFormattedHeader(
           bodyStart == null
             ? undefined
             : {
-                start: pointAt(source, bodyStart),
+                start: pointAt(bodyStart),
                 end: child.position!.end,
               },
       })
@@ -357,6 +351,7 @@ function remarkCallouts(this: Processor) {
   })
   return (tree: Root, file: { value: unknown }) => {
     const source = withoutLeadingBOM(String(file.value))
+    const pointAt = sourcePoints(source)
     const visit = (node: Nodes): Nodes => {
       if (node.type === 'blockquote') {
         const start = node.position?.start.offset,
@@ -394,6 +389,7 @@ function remarkCallouts(this: Processor) {
                   source,
                   start,
                   header.slice(0, header.length - (match[4]?.length ?? 0)),
+                  pointAt,
                 )
               : undefined
           // Drawn again from its text, so read alone it must show the same text.
@@ -472,14 +468,7 @@ function remarkCallouts(this: Processor) {
               firstStart == null || !boundary
                 ? undefined
                 : firstStart + boundary.index + boundary[0].length
-            const point =
-              bodyStart == null
-                ? undefined
-                : {
-                    line: source.slice(0, bodyStart).split('\n').length,
-                    column: bodyStart - source.lastIndexOf('\n', bodyStart - 1),
-                    offset: bodyStart,
-                  }
+            const point = bodyStart == null ? undefined : pointAt(bodyStart)
             children[0] = {
               ...first,
               children: [

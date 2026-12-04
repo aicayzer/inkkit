@@ -13,6 +13,30 @@ Reading front matter as properties needs the `yaml` package, which InkKit now lo
 
 Hosts that serve chunks as separate files no longer load or parse the 47.67 kB reader unless it is needed. The one-file offline page that `pnpm test:package` builds holds every chunk, so it does not shrink: its size went from 2,057,524 to 2,058,333 bytes, and from 1,322,072 to 1,322,948 bytes for the `core` entry. The page defers nothing it has already downloaded. The time saved by not evaluating the reader at start-up is not measured.
 
+## Nested lists and callouts, 4 December 2026
+
+`loadDocument` on one note of nested lists, or of nested callouts (`> [!note] Title` with a body line, each level inside the one before), at depths of 2, 5 and 10 levels, repeated to the number of items or callouts in the first column. A flat list, flat callouts and plain paragraphs of the same count are the baselines. Fastest of two loads of texts that differ in their last line, cross-check off, jsdom, MacBook Pro with an Apple M4 Pro, Node.js 26.13.1, Vitest 5.0.3, `main` at `950f275`. Every note saved as loaded.
+
+| Items or callouts | List depth 2 | List depth 5 | List depth 10 | Flat list | Callouts depth 2 | Callouts depth 5 | Callouts depth 10 | Flat callouts | Paragraphs |
+| ----------------- | ------------ | ------------ | ------------- | --------- | ---------------- | ---------------- | ----------------- | ------------- | ---------- |
+| 100               | 16 ms        | 12 ms        | 12 ms         | 12 ms     | 23 ms            | 32 ms            | 24 ms             | 22 ms         | 2 ms       |
+| 400               | 45 ms        | 41 ms        | 45 ms         | 38 ms     | 81 ms            | 87 ms            | 89 ms             | 85 ms         | 2 ms       |
+| 1,600             | 171 ms       | 177 ms       | 177 ms        | 124 ms    | 469 ms           | 423 ms           | 443 ms            | 483 ms        | 7 ms       |
+| 4,000             | 551 ms       | 512 ms       | 490 ms        | 310 ms    | 1,653 ms         | 1,632 ms         | 1,615 ms          | 1,845 ms      | 12 ms      |
+
+Depth does not change the time: it follows the number of lists or callouts. **Nested lists load close to linearly**: ten times the items takes 11 to 12.5 times as long, against 8 times for a flat list, and a nested list costs about 1.6 times a flat one at 4,000 items. **Callouts did not**: ten times the callouts took about 20 times as long, depth or not, from two causes.
+
+The first was InkKit's. Each callout counted the lines before its body with `source.slice(0, offset).split('\n')`, so its cost grew with the length of the note and the pass over the callouts took 58, 283 and 1,093 ms for 400, 1,600 and 4,000 flat callouts by CPU profile. `src/source-points.ts` now finds a line by bisecting a list of line starts made once, and the pass takes 168 ms at 1,600 and 413 ms at 4,000. Same measurement after the change:
+
+| Callouts | Depth 2  | Depth 5  | Depth 10 | Flat     |
+| -------- | -------- | -------- | -------- | -------- |
+| 100      | 27 ms    | 24 ms    | 21 ms    | 18 ms    |
+| 400      | 103 ms   | 93 ms    | 86 ms    | 78 ms    |
+| 1,600    | 389 ms   | 436 ms   | 380 ms   | 373 ms   |
+| 4,000    | 1,311 ms | 1,257 ms | 1,273 ms | 1,424 ms |
+
+The second is micromark 4.0.3's, which parses many block quotes in more than linear time without InkKit: `micromark('> Body\n\n'.repeat(n))` takes 11, 63, 396 and 7,127 ms for 400, 1,600, 4,000 and 16,000 quotes, and 6, 23, 50 and 199 ms for the same number of list items (fastest of three, Node.js 26.13.1). A note of 4,000 plain block quotes loads in 1,168 ms in InkKit, so callouts now cost about 1.2 times a block quote. withmarfa/inkkit#598 holds that finding and the options. The measurements ran while other builds shared the machine, so figures within about 15% of each other do not differ.
+
 ## Unclosed HTML comment openers, 4 December 2026
 
 micromark 4.0.3 reads an unclosed `<!--` to the end of its text, and does so again for every opener, so a paragraph with many of them takes time that grows with the square of their number. The cost is in micromark itself: this script, which uses no InkKit code, times `micromark(text)`.
