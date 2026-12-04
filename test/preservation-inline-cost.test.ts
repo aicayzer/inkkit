@@ -48,7 +48,7 @@ async function fastestEdit(unit: string, count: number, samples = 3) {
   }
 }
 
-// The Markdown serializer and parser still add a little more than linear time of their own, so the limit allows two and a half times the growth in size, which the quadratic comparison exceeded several times over.
+// The Markdown serializer and parser still add a little more than linear time of their own, so the limit allows two and a half times the growth in size.
 for (const [name, unit, small, large] of [
   ['emphasis and commas', '*a*,', 500, 4000],
   ['addresses', 'a@b.', 1000, 8000],

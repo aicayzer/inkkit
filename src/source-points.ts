@@ -4,7 +4,6 @@ export interface SourcePoint {
   offset: number
 }
 
-// Found by bisecting the line starts, which are listed on first use, so each point costs the logarithm of the number of lines and not the length of the text before it.
 export function sourcePoints(source: string): (offset: number) => SourcePoint {
   let starts: number[] | undefined
   return (offset) => {
