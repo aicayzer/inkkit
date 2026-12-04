@@ -3,7 +3,7 @@ import { editorViewCtx } from '@milkdown/kit/core'
 import { AllSelection, TextSelection } from '@milkdown/kit/prose/state'
 import type { EditorView } from '@milkdown/kit/prose/view'
 import { InkKitEditor } from '../src/index'
-import { ctxOf } from './editor-access'
+import { ctxOf, documentOf } from './editor-access'
 import { edit } from './edit-source'
 
 const cases = [
@@ -70,6 +70,9 @@ async function opened(
 const selectAll = (view: EditorView) =>
   view.dispatch(view.state.tr.setSelection(new AllSelection(view.state.doc)))
 
+const refused = (operation: () => unknown) =>
+  expect(operation).toThrow(expect.objectContaining({ code: 'preservation' }))
+
 const unchanged = (editor: InkKitEditor, source: string) => {
   expect(editor.snapshot().text).toBe(source)
   expect(editor.snapshot().dirty).toBe(false)
@@ -93,39 +96,56 @@ describe('a loaded hard break before a closing mark tag inside a delimiter', () 
       })
 
       test(`typing inside the pair is refused, never saved without the break: ${label}`, () =>
-        opened(source, ({ editor, errors, caret, generation }) => {
+        opened(source, ({ editor, caret, generation }) => {
           caret('item')
-          editor.insertText('X', generation)
-          expect(errors).toEqual(['preservation'])
+          refused(() => editor.insertText('X', generation))
           unchanged(editor, source)
         }))
 
-      test(`Select All, Italic and Undo return the loaded bytes: ${label}`, () =>
+      test(`Select All, Italic and Undo leave the loaded bytes: ${label}`, () =>
         opened(source, ({ editor, view, generation }) => {
           selectAll(view)
-          const applied = editor.format('italic', undefined, generation)
-          if (applied) editor.undo(generation)
+          refused(() => editor.format('italic', undefined, generation))
+          unchanged(editor, source)
+          editor.undo(generation)
           unchanged(editor, source)
         }))
 
-      test(`Italic alone keeps the break or is refused: ${label}`, () =>
-        opened(source, ({ editor, view, errors, generation }) => {
-          selectAll(view)
-          editor.format('italic', undefined, generation)
-          expect(errors).toEqual(['preservation'])
-          unchanged(editor, source)
+      // The guard refuses Italic, so the states are built without it to follow the break through new nodes from mark steps.
+      test(`the break stays loaded through Italic and its undo: ${label}`, () =>
+        opened(source, ({ editor, view }) => {
+          const loaded = view.state
+          const italic = loaded.tr.addMark(
+            0,
+            loaded.doc.content.size,
+            loaded.schema.marks.emphasis!.create(),
+          )
+          const formatted = loaded.apply(italic)
+          const undo = formatted.tr
+          for (let index = italic.steps.length - 1; index >= 0; index--)
+            undo.step(italic.steps[index]!.invert(italic.docs[index]!))
+          const undone = formatted.apply(undo)
+          const saved = (state: typeof loaded) =>
+            documentOf(editor).savedDocument(state.doc)
+          let breaks = 0
+          saved(formatted).descendants((node) => {
+            if (node.type.name === 'hardbreak') breaks++
+          })
+          expect(breaks).toBe(1)
+          expect(undone.doc.eq(loaded.doc)).toBe(true)
+          expect(documentOf(editor).currentText(undone.doc)).toBe(source)
+          expect(saved(undone).eq(loaded.doc)).toBe(true)
         }))
 
       test(`undoing a source edit returns the loaded bytes and keeps tracking the break: ${label}`, () =>
-        opened(source, ({ editor, errors, caret, generation }) => {
+        opened(source, ({ editor, caret, generation }) => {
           const edited = source.replace('tail', 'tailX')
           expect(editor.replaceSource(edited, generation)).toBe(true)
           expect(editor.snapshot().text).toBe(edited)
           expect(editor.undo(generation)).toBe(true)
           unchanged(editor, source)
           caret('item')
-          editor.insertText('X', generation)
-          expect(errors).toEqual(['preservation'])
+          refused(() => editor.insertText('X', generation))
           unchanged(editor, source)
         }))
 
@@ -159,4 +179,25 @@ describe('a break that was not the end of a loaded line', () => {
           }),
         ).toBe(at('<u>**item**</u>\n'))
       })
+})
+
+describe('a break typed at the end of a line', () => {
+  for (const ending of endings)
+    test(`stays transient after a source edit is undone (${JSON.stringify(ending)})`, () => {
+      const source = `**<u>item\\${ending}</u>**${ending}${ending}tail${ending}`
+      return opened(source, ({ editor, view, caret, generation }) => {
+        caret('tail')
+        view.dispatch(
+          view.state.tr.replaceSelectionWith(
+            view.state.schema.nodes.hardbreak!.create(),
+          ),
+        )
+        unchanged(editor, source)
+        const edited = source.replace('item', 'items')
+        expect(editor.replaceSource(edited, generation)).toBe(true)
+        expect(editor.undo(generation)).toBe(true)
+        expect(view.state.doc.lastChild!.lastChild!.type.name).toBe('hardbreak')
+        unchanged(editor, source)
+      })
+    })
 })

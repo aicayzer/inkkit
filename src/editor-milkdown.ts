@@ -18,6 +18,7 @@ import {
 } from '@milkdown/kit/prose/state'
 import type { InputRule } from '@milkdown/kit/prose/inputrules'
 import { formatInput, formatInputCtx, type FormatInput } from './format-input'
+import { loadedBreaks } from './loaded-breaks'
 import { formatNeutralRules } from './smart-punctuation'
 import type { Node as ProseNode } from '@milkdown/kit/prose/model'
 import { SearchQuery, setSearchState } from 'prosemirror-search'
@@ -211,6 +212,7 @@ export async function createMilkdownEditor(
     .use(codeControlsPlugin(() => runtime.visibleRect()))
     .use(tablePlugins)
     .use(tableBlock)
+    .use(loadedBreaks)
     .use(runtime.plugins.change)
     .use(runtime.plugins.historyInput)
     .use(history)

@@ -13,41 +13,131 @@ export interface SourceProvenance {
   readonly to: number
 }
 
+const lineBlock = (node: ProseNode) =>
+  node.type.name === 'paragraph' ||
+  (node.type.name === 'heading' && node.attrs.form === 'setext')
+
+const cutAtLineEnd = (child: ProseNode) =>
+  child.type.name === 'hardbreak' &&
+  !child.attrs.isInline &&
+  !child.attrs.isHTML &&
+  !closesInMark(child)
+
+export function lineEndBreaks(doc: ProseNode): number[] {
+  const positions: number[] = []
+  doc.descendants((node, pos) => {
+    if (!node.isTextblock) return true
+    if (lineBlock(node)) {
+      let at = pos + node.nodeSize - 1
+      for (let index = node.childCount - 1; index >= 0; index--) {
+        const child = node.child(index)
+        if (!cutAtLineEnd(child)) break
+        at -= child.nodeSize
+        positions.push(at)
+      }
+    }
+    return false
+  })
+  return positions
+}
+
+interface KeptBreaks {
+  readonly breaks: Set<ProseNode>
+  // Every node holding a kept break, which the caches keyed by node cannot answer for.
+  readonly holders: Set<ProseNode>
+}
+
+function keptBreaks(
+  doc: ProseNode,
+  positions: readonly number[],
+): KeptBreaks | undefined {
+  let kept: KeptBreaks | undefined
+  for (const pos of positions) {
+    const node = pos < doc.content.size ? doc.nodeAt(pos) : null
+    if (!node || !cutAtLineEnd(node)) continue
+    kept ??= { breaks: new Set(), holders: new Set() }
+    kept.breaks.add(node)
+    const $pos = doc.resolve(pos)
+    for (let depth = 0; depth <= $pos.depth; depth++)
+      kept.holders.add($pos.node(depth))
+  }
+  return kept
+}
+
+interface Loaded {
+  readonly spaced: Map<string, ProseNode[]>
+  readonly broken: Map<string, ProseNode[]>
+  readonly completed: WeakMap<ProseNode, ProseNode>
+  readonly results: WeakMap<ProseNode, ProseNode>
+}
+const loadedLines = new WeakMap<ProseNode, Loaded>()
+const endKey = (node: ProseNode) => `${node.type.name}\0${node.textContent}`
+const holds = (lines: Map<string, ProseNode[]>, node: ProseNode) =>
+  lines.get(endKey(node))?.some((loaded) => loaded.eq(node)) ?? false
+
+function loadedOf(baseline: ProseNode): Loaded {
+  let loaded = loadedLines.get(baseline)
+  if (loaded) return loaded
+  const spaced = new Map<string, ProseNode[]>()
+  const broken = new Map<string, ProseNode[]>()
+  const add = (lines: Map<string, ProseNode[]>, node: ProseNode) => {
+    const key = endKey(node)
+    lines.set(key, [...(lines.get(key) ?? []), node])
+  }
+  baseline.descendants((node) => {
+    if (!node.isTextblock) return true
+    if (withoutEndBlanks(node) !== node) add(spaced, node)
+    if (lineBlock(node) && node.lastChild && cutAtLineEnd(node.lastChild))
+      add(broken, node)
+    return false
+  })
+  loaded = {
+    spaced,
+    broken,
+    completed: new WeakMap(),
+    results: new WeakMap(),
+  }
+  loadedLines.set(baseline, loaded)
+  return loaded
+}
+
+interface Saving {
+  readonly loaded: Loaded
+  readonly kept?: KeptBreaks
+}
+
 // Transient trailing breaks stay in the editing document and history, but preservation is not asked to save a boundary CommonMark cannot reopen.
 const completedLines = new WeakMap<ProseNode, ProseNode>()
-function completedSource(node: ProseNode): ProseNode {
-  const cached = completedLines.get(node)
+function completedSource(node: ProseNode, saving?: Saving): ProseNode {
+  const holder = saving?.kept?.holders.has(node) ?? false
+  const cache = saving?.loaded.completed ?? completedLines
+  const cached = holder ? undefined : cache.get(node)
   if (cached) return cached
   let result = node
-  if (
-    node.type.name === 'paragraph' ||
-    (node.type.name === 'heading' && node.attrs.form === 'setext')
-  ) {
-    let end = node.content.size
-    for (let index = node.childCount - 1; index >= 0; index--) {
-      const child = node.child(index)
-      if (
-        child.type.name !== 'hardbreak' ||
-        child.attrs.isInline ||
-        child.attrs.isHTML ||
-        closesInMark(child)
-      )
-        break
-      end -= child.nodeSize
+  if (lineBlock(node)) {
+    if (!saving || !holds(saving.loaded.broken, node)) {
+      let end = node.content.size
+      for (let index = node.childCount - 1; index >= 0; index--) {
+        const child = node.child(index)
+        if (!cutAtLineEnd(child) || saving?.kept?.breaks.has(child)) break
+        end -= child.nodeSize
+      }
+      if (end !== node.content.size)
+        result = node.copy(node.content.cut(0, end))
     }
-    if (end !== node.content.size) result = node.copy(node.content.cut(0, end))
   } else if (!node.isLeaf && !node.isTextblock) {
     const children: ProseNode[] = []
-    node.forEach((child) => children.push(completedSource(child)))
+    node.forEach((child) => children.push(completedSource(child, saving)))
     if (children.some((child, index) => child !== node.child(index)))
       result = node.copy(Fragment.fromArray(children))
   }
-  completedLines.set(node, result)
+  if (holder) saving!.kept!.holders.add(result)
+  else cache.set(node, result)
   return result
 }
 
 // Markdown trims trailing spaces and tabs, so saving them takes `&#x20;`, which other apps show as text. A block of only spaces keeps them, and so do spaces after a soft break, or the block would end in a line ending Markdown drops.
-function withoutEndBlanks(node: ProseNode): ProseNode {
+function withoutEndBlanks(node: ProseNode, kept?: KeptBreaks): ProseNode {
   if (node.type.name !== 'paragraph' && node.type.name !== 'heading')
     return node
   let end = node.content.size,
@@ -55,76 +145,74 @@ function withoutEndBlanks(node: ProseNode): ProseNode {
   for (let index = node.childCount - 1; index >= 0; index--) {
     const child = node.child(index)
     if (child.type.name === 'hardbreak' && !child.attrs.isHTML) {
-      if (child.attrs.isInline || closesInMark(child)) return node
+      if (
+        child.attrs.isInline ||
+        closesInMark(child) ||
+        kept?.breaks.has(child)
+      )
+        return node
       end -= child.nodeSize
       continue
     }
     if (child.isText && !child.marks.some((mark) => mark.type.spec.code)) {
-      const kept = child.text!.replace(/[ \t]+$/, '').length
-      blanks ||= kept < child.nodeSize
-      end -= child.nodeSize - kept
-      if (!kept) continue
+      const length = child.text!.replace(/[ \t]+$/, '').length
+      blanks ||= length < child.nodeSize
+      end -= child.nodeSize - length
+      if (!length) continue
     }
     return blanks ? node.copy(node.content.cut(0, end)) : node
   }
   return node
 }
 
-interface LoadedEnds {
-  readonly spaced: Map<string, ProseNode[]>
-  readonly results: WeakMap<ProseNode, ProseNode>
-}
-const loadedEnds = new WeakMap<ProseNode, LoadedEnds>()
-const endKey = (node: ProseNode) => `${node.type.name}\0${node.textContent}`
-
 /** Typed text usually ends in a space: iOS predictive text adds one after each word. A block that reads as one of `baseline`'s keeps its own, so an unedited document saves its bytes. */
 export function withoutTypedEndBlanks(
   doc: ProseNode,
   baseline: ProseNode,
+  kept?: KeptBreaks,
 ): ProseNode {
-  let loaded = loadedEnds.get(baseline)
-  if (!loaded) {
-    const spaced = new Map<string, ProseNode[]>()
-    baseline.descendants((node) => {
-      if (!node.isTextblock) return true
-      if (withoutEndBlanks(node) !== node) {
-        const key = endKey(node)
-        spaced.set(key, [...(spaced.get(key) ?? []), node])
-      }
-      return false
-    })
-    loaded = { spaced, results: new WeakMap() }
-    loadedEnds.set(baseline, loaded)
-  }
-  const { spaced, results } = loaded
+  const { spaced, results } = loadedOf(baseline)
   const visit = (node: ProseNode): ProseNode => {
-    const cached = results.get(node)
+    const holder = kept?.holders.has(node) ?? false
+    const cached = holder ? undefined : results.get(node)
     if (cached) return cached
     let result = node
     if (node.isTextblock) {
-      const trimmed = withoutEndBlanks(node)
-      if (
-        trimmed !== node &&
-        !spaced.get(endKey(node))?.some((loaded) => loaded.eq(node))
-      )
-        result = trimmed
+      const trimmed = withoutEndBlanks(node, kept)
+      if (trimmed !== node && !holds(spaced, node)) result = trimmed
     } else if (!node.isLeaf) {
       const children: ProseNode[] = []
       node.forEach((child) => children.push(visit(child)))
       if (children.some((child, index) => child !== node.child(index)))
         result = node.copy(Fragment.fromArray(children))
     }
-    results.set(node, result)
+    if (!holder) results.set(node, result)
     return result
   }
   return visit(doc)
 }
 
-export function cleanSourceDoc(doc: ProseNode): ProseNode {
-  doc = completedSource(doc)
-  return doc.attrs[sourceAttribute] == null
+// A loaded break is followed by its position through edits, and by its whole line through an undo that restores it once deleted.
+export function savedSource(
+  doc: ProseNode,
+  baseline: ProseNode,
+  loadedBreaks: readonly number[],
+): ProseNode {
+  const kept = keptBreaks(doc, loadedBreaks)
+  const completed = withoutSource(
+    completedSource(doc, { loaded: loadedOf(baseline), kept }),
+  )
+  kept?.holders.add(completed)
+  return withoutTypedEndBlanks(completed, baseline, kept)
+}
+
+const withoutSource = (doc: ProseNode) =>
+  doc.attrs[sourceAttribute] == null
     ? doc
     : doc.type.create({ ...doc.attrs, [sourceAttribute]: null }, doc.content)
+
+export function cleanSourceDoc(doc: ProseNode): ProseNode {
+  return withoutSource(completedSource(doc))
 }
 
 export function rawOffset(source: string, normalized: number): number {
