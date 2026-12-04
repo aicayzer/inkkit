@@ -70,11 +70,18 @@ export function caretState(state: EditorState): CaretState {
     if (name) active.add(name)
   }
   if (!empty) {
-    for (const [name, mark] of Object.entries(markNames)) {
-      const type = state.schema.marks[name]
-      if (type && state.doc.rangeHasMark($from.pos, $to.pos, type))
-        active.add(mark)
-    }
+    const found = new Set<string>()
+    const wanted = Object.keys(markNames).filter(
+      (name) => state.schema.marks[name],
+    ).length
+    state.doc.nodesBetween($from.pos, $to.pos, (node) => {
+      if (found.size === wanted) return false
+      for (const { type } of node.marks)
+        if (type.name in markNames) found.add(type.name)
+      return true
+    })
+    for (const [name, mark] of Object.entries(markNames))
+      if (found.has(name)) active.add(mark)
   }
   const href = active.has('link') ? linkAddress(state, marks) : undefined
   return {

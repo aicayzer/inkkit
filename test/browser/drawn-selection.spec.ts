@@ -248,3 +248,47 @@ test('a selection of a long note draws only the blocks near the screen and follo
   expect(middle.visible).toBeGreaterThan(3)
   expect(middle.bars).toBeLessThan(blocks / 4)
 })
+
+test('revealing a selection taller than the screen measures only as far as the screen', async ({
+  page,
+  openFixture,
+}) => {
+  await openFixture('everyday')
+  const blocks = 3000
+  await page.evaluate(
+    (text) => window.inkkitPlayground.replaceDocument(text, 'md'),
+    Array.from(
+      { length: blocks },
+      (_, i) => `Paragraph ${i} of the note.`,
+    ).join('\n\n'),
+  )
+  await page.locator('.inkkit-root .ProseMirror').focus()
+  await page.keyboard.press('ControlOrMeta+A')
+  const snapshot = (await operation(page, 'textSnapshot')) as {
+    snapshotId: string
+    text: string
+  }
+  const result = await page.evaluate(async (snapshot) => {
+    const root = document.querySelector('.inkkit-root')!
+    root.scrollTo(0, root.scrollHeight / 2)
+    const middle = root.scrollTop
+    let calls = 0
+    const original = Range.prototype.getClientRects
+    Range.prototype.getClientRects = function (this: Range) {
+      calls++
+      return original.call(this)
+    }
+    await window.inkkitPlayground.operation('revealTextRange', {
+      range: {
+        snapshotId: snapshot.snapshotId,
+        from: 0,
+        to: snapshot.text.length,
+      },
+    })
+    Range.prototype.getClientRects = original
+    return { calls, middle, after: root.scrollTop }
+  }, snapshot)
+  expect(result.middle).toBeGreaterThan(0)
+  expect(result.after).toBeLessThan(20)
+  expect(result.calls).toBeLessThan(blocks / 4)
+})

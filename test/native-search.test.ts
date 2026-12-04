@@ -455,20 +455,21 @@ test('reveal fits a complete wrapped range and uses a stable leading anchor for 
       new DOMRect(120, 170, 100, 18),
       new DOMRect(200, 188, 80, 18),
     ]
+    const shown = () =>
+      measured.map((rect) => ({
+        left: rect.left - root.scrollLeft,
+        right: rect.right - root.scrollLeft,
+        top: rect.top - root.scrollTop,
+        bottom: rect.bottom - root.scrollTop,
+        width: rect.width,
+        height: rect.height,
+      }))
     const rects = vi
       .spyOn(editor, 'textRangesRects')
-      .mockImplementation((ranges) =>
-        ranges.map(() =>
-          measured.map((rect) => ({
-            left: rect.left - root.scrollLeft,
-            right: rect.right - root.scrollLeft,
-            top: rect.top - root.scrollTop,
-            bottom: rect.bottom - root.scrollTop,
-            width: rect.width,
-            height: rect.height,
-          })),
-        ),
-      )
+      .mockImplementation((ranges) => ranges.map(shown))
+    const revealed = vi
+      .spyOn(editor['geometry'], 'revealRangeRects')
+      .mockImplementation(shown)
     try {
       const target = range(editor, 'Title')
       editor.revealTextRange(target)
@@ -499,6 +500,7 @@ test('reveal fits a complete wrapped range and uses a stable leading anchor for 
       expect([root.scrollTop, root.scrollLeft]).toEqual([142, 40])
     } finally {
       rects.mockRestore()
+      revealed.mockRestore()
       bounds.mockRestore()
     }
   }))

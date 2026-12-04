@@ -133,6 +133,7 @@ export class EditorViewport {
   rangesRects(
     ranges: readonly TextRange[],
     projections: readonly TextProjection[],
+    height?: number,
   ): readonly (readonly TextRect[])[] {
     if (!ranges.length) return Object.freeze([])
     const results = this.runtime.literal()
@@ -143,6 +144,7 @@ export class EditorViewport {
             projections[index]!,
             range.from,
             range.to,
+            height,
           ),
         )
     return Object.freeze(
@@ -196,8 +198,26 @@ export class EditorViewport {
 
   revealFormattedSelection(range: TextRange, projection: TextProjection): void {
     this.revealRects(
-      formattedRects(this.runtime.view(), projection, range.from, range.to),
+      formattedRects(
+        this.runtime.view(),
+        projection,
+        range.from,
+        range.to,
+        this.snapshot().rect.height,
+      ),
     )
+  }
+
+  /** The rectangles of `range` that decide where a reveal scrolls: a range taller than the viewport is measured only as far as that height. */
+  revealRangeRects(
+    range: TextRange,
+    projection: TextProjection,
+  ): readonly TextRect[] {
+    return this.rangesRects(
+      [range],
+      [projection],
+      this.snapshot().rect.height,
+    )[0]!
   }
 
   revealRects(rects: readonly TextRect[], start?: { margin: number }): void {
