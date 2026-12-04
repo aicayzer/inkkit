@@ -662,16 +662,26 @@ export function retainSource(
         const gutters = childGutters(before, after, source, canonical, !prefix)
         const inherited = itemMarker(before, source)
         // Deleting the text after a kept break leaves the closing tag on its own line, which still needs its container's gutter.
-        const kept =
+        const afterBreak =
           inlineParents.has(before.type) &&
           changes.length === 0 &&
           suffix === 0 &&
           beforeChildren[prefix - 1]?.type === 'break'
-            ? source.slice(from, changed[0]!.position?.start.offset ?? from)
-            : ''
+        const kept = afterBreak
+          ? source.slice(from, changed[0]!.position?.start.offset ?? from)
+          : ''
+        // A lazy or under-indented line has a shorter gutter than the canonical writer's, which would reopen the break as a literal backslash.
+        const written = afterBreak
+          ? /^[ \t>]*/.exec(canonical.slice(newFrom))![0]
+          : ''
+        const gutter = /^[ \t>]*$/.test(kept)
+          ? kept.length >= written.length
+            ? kept
+            : written
+          : ''
         const run =
           source.slice(first, from) +
-          (/^[ \t>]*$/.test(kept) ? kept : '') +
+          gutter +
           withEnding(
             (inlineParents.has(before.type)
               ? retainRun(

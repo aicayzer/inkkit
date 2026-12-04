@@ -235,6 +235,38 @@ describe('deleting the first word after a hard break in a container', () => {
         })
 })
 
+describe('deleting the text after a hard break on a lazy or under-indented line', () => {
+  for (const ending of ['\n', '\r\n'])
+    for (const [name, source, saved] of [
+      ['a lazy list line', '- <u>item\\\nZ</u>\n', '- <u>item\\\n  </u>\n'],
+      ['a lazy quote line', '> <u>item\\\nZ</u>\n', '> <u>item\\\n> </u>\n'],
+      [
+        'a lazy nested quote line',
+        '> > <u>item\\\n> Z</u>\n',
+        '> > <u>item\\\n> > </u>\n',
+      ],
+      [
+        'a list line with one space',
+        '- <u>item\\\n Z</u>\n',
+        '- <u>item\\\n  </u>\n',
+      ],
+      [
+        'a lazy list line after a two-space break',
+        '- <u>item  \nZ</u>\n',
+        '- <u>item  \n  </u>\n',
+      ],
+    ] as const)
+      test(`${name} reopens as the edited document (${JSON.stringify(ending)})`, async () => {
+        const at = (text: string) => text.replaceAll('\n', ending)
+        const result = await edit(at(source), (session) => {
+          session.caret('Z')
+          const to = session.view.state.selection.from
+          session.view.dispatch(session.view.state.tr.delete(to - 1, to))
+        })
+        expect(result).toBe(at(saved))
+      })
+})
+
 describe('typing before a hard break that precedes a closing tag on its own line', () => {
   for (const ending of ['\n', '\r\n'])
     for (const [name, source] of [
