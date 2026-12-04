@@ -29,7 +29,7 @@ function atEnd(session: Session, text: string) {
   )
 }
 
-// Loading keeps the source, so a typed character is what makes the writer rewrite the paragraph.
+// A loaded link keeps its source through an edit, so this guards preservation; only a pasted or typed link reaches the writer.
 function rewrite(session: Session, source: string) {
   load(session, source)
   const { view } = session

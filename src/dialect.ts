@@ -169,7 +169,7 @@ const wrappers = new Set([
 const transparent = new Set(['emphasis', 'strong', 'delete'])
 const blocks = new Set(['paragraph', 'heading', 'tableCell'])
 
-// The address the writer will put in angle brackets, which ends a bare address before its `<`. Stays false while a later step could still move the link to brackets.
+// Mirrors the autolink test in mdast-util-to-markdown 2.2.0. False for any link `keepFormattingClosed` could still move to brackets.
 function writesAngle(node: Link, inTable: boolean): boolean {
   const [child, ...rest] = node.children
   return (
