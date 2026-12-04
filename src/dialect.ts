@@ -169,6 +169,22 @@ const wrappers = new Set([
 const transparent = new Set(['emphasis', 'strong', 'delete'])
 const blocks = new Set(['paragraph', 'heading', 'tableCell'])
 
+// The address the writer will put in angle brackets, which ends a bare address before its `<`. Stays false while a later step could still move the link to brackets.
+function writesAngle(node: Link, inTable: boolean): boolean {
+  const [child, ...rest] = node.children
+  return (
+    formOf(node) !== null &&
+    formattedOutside(node) === undefined &&
+    !(inTable && node.url.includes('|')) &&
+    !node.title &&
+    rest.length === 0 &&
+    child?.type === 'text' &&
+    (child.value === node.url || `mailto:${child.value}` === node.url) &&
+    /^[a-z][+\-.a-z]+:/i.test(node.url) &&
+    !/[\0- <>\u007F]/.test(node.url)
+  )
+}
+
 function writesBare(node: Link, index: number, ancestors: Parents[]): boolean {
   const [child, ...rest] = node.children
   if (
@@ -215,6 +231,11 @@ function writesBare(node: Link, index: number, ancestors: Parents[]): boolean {
       const at =
         current === node ? index : children.indexOf(current as PhrasingContent)
       const sibling = children[at + step]
+      if (step > 0 && current === node && sibling?.type === 'link')
+        return writesAngle(
+          sibling,
+          ancestors.some((parent) => parent.type === 'tableCell'),
+        )
       if (sibling)
         return (
           sibling.type === 'text' &&
