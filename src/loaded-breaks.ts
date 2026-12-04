@@ -33,17 +33,22 @@ function mapped(tr: Transaction, { positions, loaded }: Held): number[] {
     const result = tr.mapping.mapResult(pos, 1)
     if (!result.deletedAfter) kept.add(result.pos)
   }
-  tr.mapping.maps.forEach((map, index) => {
-    const rest = tr.mapping.slice(index + 1)
-    map.forEach((_from, _to, start, end) => {
+  let from = -1
+  let to = -1
+  for (const map of tr.mapping.maps) {
+    if (from >= 0) {
+      from = map.map(from, -1)
+      to = map.map(to, 1)
+    }
+    map.forEach((_start, _end, start, end) => {
       if (end === start) return
-      const from = rest.map(start, -1)
-      const to = rest.map(end, 1)
-      if (to > from)
-        for (const pos of loadedLineEndBreaks(tr.doc, loaded, from, to))
-          kept.add(pos)
+      from = from < 0 ? start : Math.min(from, start)
+      to = Math.max(to, end)
     })
-  })
+  }
+  if (to > from)
+    for (const pos of loadedLineEndBreaks(tr.doc, loaded, from, to))
+      kept.add(pos)
   return [...kept]
 }
 
