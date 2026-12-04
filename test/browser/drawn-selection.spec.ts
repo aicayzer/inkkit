@@ -166,6 +166,61 @@ test('text behind an opaque background keeps the engine highlight', async ({
   expect((await drawn(page)).bars).toEqual([])
 })
 
+test('text behind an opaque background outside the window is highlighted once it scrolls into view', async ({
+  page,
+  openFixture,
+}) => {
+  await openFixture('everyday')
+  await page.addStyleTag({
+    content: '.inkkit-root { --inkkit-code-background: rgb(240, 240, 240) }',
+  })
+  await page.evaluate(
+    (text) => window.inkkitPlayground.replaceDocument(text, 'md'),
+    [
+      '```\nconst code = "selected text in a code block"\n```',
+      ...Array.from({ length: 1500 }, (_, i) => `Paragraph ${i} of the note.`),
+    ].join('\n\n'),
+  )
+  const highlighted = () =>
+    page.evaluate(() => {
+      const highlight = CSS.highlights.get('inkkit-selection')
+      return [...(highlight ?? [])].map((range) => range.toString()).join('')
+    })
+  const scrollTo = (where: 'top' | 'middle' | 'bottom') =>
+    page.evaluate(async (target) => {
+      const root = document.querySelector('.inkkit-root')!
+      root.scrollTo(
+        0,
+        target === 'top'
+          ? 0
+          : target === 'middle'
+            ? root.scrollHeight / 2
+            : root.scrollHeight,
+      )
+      for (let i = 0; i < 4; i++)
+        await new Promise((done) => requestAnimationFrame(done))
+    }, where)
+  await page.locator('.inkkit-root .ProseMirror').focus()
+  await page.keyboard.press('ControlOrMeta+A')
+  await scrollTo('bottom')
+  await expect.poll(highlighted).toBe('')
+  await scrollTo('middle')
+  expect(await highlighted()).toBe('')
+  await scrollTo('top')
+  await expect.poll(highlighted).toContain('selected text in a code block')
+  const untouched = await page.evaluate(async () => {
+    const before = CSS.highlights.get('inkkit-selection')
+    document.querySelector('.inkkit-root')!.scrollBy(0, 20)
+    for (let i = 0; i < 4; i++)
+      await new Promise((done) => requestAnimationFrame(done))
+    const after = CSS.highlights.get('inkkit-selection')
+    return { held: before !== undefined, same: before === after }
+  })
+  expect(untouched).toEqual({ held: true, same: true })
+  await scrollTo('bottom')
+  await expect.poll(highlighted).toBe('')
+})
+
 test('rendering.drawnSelection false keeps the engine highlight', async ({
   page,
   openFixture,
