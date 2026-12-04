@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { InkKitEditor } from '../src/index'
+import { InkKitEditor, type InkKitError } from '../src/index'
 import type { TextInputPreferences } from '../src/core'
 import {
   doc,
@@ -71,6 +71,7 @@ function pasteEvent(target: Element, clipboard: Clipboard) {
     },
   })
   target.dispatchEvent(event)
+  return event
 }
 
 const formattedSurface = (root: HTMLElement) =>
@@ -253,6 +254,36 @@ describe('the plainText paste route', () => {
         code: 'composition',
       })
       view.dom.dispatchEvent(new CompositionEvent('compositionend'))
+      expect(editor.snapshot().text).toBe('target\n')
+    })
+  })
+
+  test('a paste event during composition is cancelled and reported in both modes', async () => {
+    for (const paste of ['plainText', 'formatted'] as const)
+      await session('target\n', { paste }, async (editor, root, errors) => {
+        selectTarget(editor)
+        const surface = formattedSurface(root)
+        surface.dispatchEvent(new CompositionEvent('compositionstart'))
+        const event = pasteEvent(surface, { text: 'x', html: '<b>x</b>' })
+        await settle()
+        expect(event.defaultPrevented, paste).toBe(true)
+        expect(errors.map((e) => (e as InkKitError).code)).toEqual([
+          'composition',
+        ])
+        surface.dispatchEvent(new CompositionEvent('compositionend'))
+        expect(editor.snapshot().text).toBe('target\n')
+      })
+    await session('target\n', undefined, async (editor, root, errors) => {
+      editor.setEditingMode('source')
+      const surface = sourceSurface(root)
+      surface.dispatchEvent(new CompositionEvent('compositionstart'))
+      const event = pasteEvent(surface, { text: 'x' })
+      await settle()
+      expect(event.defaultPrevented).toBe(true)
+      expect(errors.map((e) => (e as InkKitError).code)).toEqual([
+        'composition',
+      ])
+      surface.dispatchEvent(new CompositionEvent('compositionend'))
       expect(editor.snapshot().text).toBe('target\n')
     })
   })

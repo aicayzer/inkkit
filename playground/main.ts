@@ -599,6 +599,7 @@ async function operation(name: string, args: Record<string, unknown> = {}) {
       case 'revealTextRange':
         result = target.revealTextRange(
           args.range as Parameters<InkKitEditor['revealTextRange']>[0],
+          args.options as Parameters<InkKitEditor['revealTextRange']>[1],
         )
         break
       case 'replaceTextRange':
@@ -750,7 +751,10 @@ async function operation(name: string, args: Record<string, unknown> = {}) {
         result = editor.headings(generation)
         break
       case 'navigateHeading':
-        result = editor.navigateHeading(args.heading as Heading)
+        result = editor.navigateHeading(
+          args.heading as Heading,
+          args.options as Parameters<InkKitEditor['navigateHeading']>[1],
+        )
         break
       case 'clipboard':
         result = await editor.clipboardSnapshot(

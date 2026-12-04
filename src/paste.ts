@@ -66,6 +66,7 @@ import {
 export interface PasteInput extends ClipboardInput {
   plainText?: boolean
 }
+export const pasteInputKey = new PluginKey<PasteInput>('inkkit-paste-input')
 interface PasteControllerOptions {
   restoreCopy?: (input: PasteInput) => PasteInput
   ctx: () => Ctx
@@ -98,6 +99,7 @@ export class PasteController {
   private readonly key = new PluginKey<MappedAnchor | null>('inkkitPaste')
   private dead = false
   private claimed = false
+  private input?: PasteInput
   get pending(): boolean {
     return this.active != null
   }
@@ -126,6 +128,17 @@ export class PasteController {
           props: {
             handleDOMEvents: {
               paste: (view, event) => {
+                // ProseMirror skips handlePaste while composing, except on Android, so the browser would insert the clipboard unchecked (prosemirror-view 1.42.6).
+                if (view.composing && view.editable && !androidKeyboard()) {
+                  event.preventDefault()
+                  options.onError?.(
+                    new InkKitError(
+                      'composition',
+                      'Finish composing text before pasting.',
+                    ),
+                  )
+                  return true
+                }
                 // ProseMirror parses the clipboard before asking handlePaste, and this controller then imports it again itself.
                 this.claimed = claimsPaste(view, event) !== false
                 queueMicrotask(() => {
@@ -309,6 +322,7 @@ export class PasteController {
     return this.options.commit ? this.options.commit(apply) : apply()
   }
   private dispatch(view: EditorView, tr: Transaction): void {
+    if (this.input) tr.setMeta(pasteInputKey, this.input)
     this.commit(() => view.dispatch(tr))
   }
   private insertBlocks(
@@ -330,10 +344,21 @@ export class PasteController {
         .scrollIntoView(),
     )
   }
-  private async run(
+  private run(
     input: PasteInput,
     files: File[] = [],
     target?: Anchor,
+  ): Promise<void> {
+    const previous = this.input
+    this.input = input
+    return this.import(input, files, target).finally(() => {
+      if (this.input === input) this.input = previous
+    })
+  }
+  private async import(
+    input: PasteInput,
+    files: File[],
+    target: Anchor | undefined,
   ): Promise<void> {
     if (this.dead)
       throw new InkKitError('destroyed', 'The editor was destroyed.')
@@ -436,6 +461,7 @@ export class PasteController {
             ctx,
             { ...input, images },
             target && dropRange(view.state.doc, this.anchor(operation)),
+            (tr) => tr.setMeta(pasteInputKey, input),
           ),
         )
       )
@@ -1102,6 +1128,8 @@ export function imagesRefused(): InkKitError {
     'The images were not inserted because no image adapter is configured.',
   )
 }
+const androidKeyboard = () => /Android \d/.test(navigator.userAgent)
+
 function claimsPaste(
   view: EditorView,
   event: ClipboardEvent,

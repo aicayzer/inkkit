@@ -23,6 +23,7 @@ import {
   type DocumentVersion,
   type EditorLabels,
   type TableCommand,
+  type RevealOptions,
 } from './types'
 import {
   expectArray,
@@ -635,6 +636,18 @@ export function textRange(value: unknown, name: string): void {
   for (const end of ['from', 'to'])
     if (typeof range[end] !== 'number')
       throw invalidArgument(`${name}.${end} must be a number`)
+}
+
+export function revealOptions(value: unknown): Required<RevealOptions> {
+  const record = optionalRecord(value, 'options', ['align', 'margin']) ?? {}
+  return {
+    align: isOmitted(record.align)
+      ? 'nearest'
+      : expectOneOf(record.align, ['nearest', 'start'], 'options.align'),
+    margin: isOmitted(record.margin)
+      ? 0
+      : expectNumber(record.margin, 'options.margin', { min: 0 }),
+  }
 }
 
 export function headingEntry(value: unknown): void {

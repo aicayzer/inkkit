@@ -166,17 +166,26 @@ export const editorErrorCodes = [
 ] as const
 /** The kind of failure an `InkKitError` reports. */
 export type EditorErrorCode = (typeof editorErrorCodes)[number]
-/** Every failure InkKit reports. Hosts branch on `code`; `message` is for logs. `cause` holds the original error when the failure started elsewhere. */
+/** Input a person made that InkKit refused, kept so the host can give it back. */
+export interface RefusedInput {
+  /** The typed or composed text, or the pasted or dropped content as plain text. */
+  text: string
+  /** The Markdown of a paste that came with one. Left out for typing and for a drop or paste with none. */
+  markdown?: string
+}
+/** Every failure InkKit reports. Hosts branch on `code`; `message` is for logs. `cause` holds the original error when the failure started elsewhere. `refused` holds the input a `hidden-text` refusal dropped, when the refused edit inserted text that is not already in the document. */
 export class InkKitError extends Error {
   readonly code: EditorErrorCode
+  readonly refused?: RefusedInput
   constructor(
     code: EditorErrorCode,
     message: string,
-    options?: { cause?: unknown },
+    options?: { cause?: unknown; refused?: RefusedInput },
   ) {
     super(message, options)
     this.name = 'InkKitError'
     this.code = code
+    if (options?.refused) this.refused = options.refused
   }
 }
 /** Image bytes that the editor captured from a paste or drop, for the adapter to store. */
@@ -222,7 +231,7 @@ export interface ImageAdapter {
 export interface WikiLinkReference {
   /** The link's Markdown as the document holds it, such as `[[Plan|Plan]]`. */
   raw: string
-  /** The note name, with escapes removed. Empty for a link such as `[[#Heading]]`. */
+  /** The note name. A backslash is text, so `[[Plan\]]` names `Plan\`. Empty for a link such as `[[#Heading]]`. */
   target: string
   fragment?: string
   /** The text shown: the alias, or the target and fragment. */
@@ -483,6 +492,13 @@ export interface ViewportOptions {
   scrollContainer?: HTMLElement
   /** CSS pixels at each edge that floating host controls cover. */
   insets?: Partial<ViewportInsets>
+}
+/** Where `revealTextRange` and `navigateHeading` put their target. */
+export interface RevealOptions {
+  /** `'nearest'` scrolls the least that shows the target. `'start'` puts the top of the target's first line at the top of the visible area that `setViewport` describes, plus `margin`, and scrolls to the end of the document when it cannot scroll that far. Defaults to `'nearest'`. */
+  align?: 'nearest' | 'start'
+  /** CSS pixels, not negative, between the top of the visible area and the target with `align: 'start'`. Defaults to 0. */
+  margin?: number
 }
 /** The editor's viewport, as `viewport()` reports it. */
 export interface ViewportSnapshot {
