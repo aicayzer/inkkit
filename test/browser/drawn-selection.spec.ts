@@ -208,6 +208,15 @@ test('text behind an opaque background outside the window is highlighted once it
   expect(await highlighted()).toBe('')
   await scrollTo('top')
   await expect.poll(highlighted).toContain('selected text in a code block')
+  const untouched = await page.evaluate(async () => {
+    const before = CSS.highlights.get('inkkit-selection')
+    document.querySelector('.inkkit-root')!.scrollBy(0, 20)
+    for (let i = 0; i < 4; i++)
+      await new Promise((done) => requestAnimationFrame(done))
+    const after = CSS.highlights.get('inkkit-selection')
+    return { held: before !== undefined, same: before === after }
+  })
+  expect(untouched).toEqual({ held: true, same: true })
   await scrollTo('bottom')
   await expect.poll(highlighted).toBe('')
 })
