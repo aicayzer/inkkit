@@ -107,6 +107,28 @@ test('a paste call with Markdown returns both forms', () =>
     expect(errors).toEqual([])
   }))
 
+test('a spreadsheet paste across a fold returns the clipboard text', () =>
+  folded(async (editor, _root, errors) => {
+    const text = 'Name\tAge\nAda\t36\nBo\t7'
+    await expect(editor.paste({ text }, 1)).rejects.toMatchObject({
+      code: 'hidden-text',
+      refused: { text },
+    })
+    expect(errors).toEqual([])
+  }))
+
+test('an HTML table paste across a fold returns the clipboard text', () =>
+  folded(async (editor, _root, errors) => {
+    const text = 'Name\tAge\nAda\t36'
+    const html =
+      '<table><tr><td>Name</td><td>Age</td></tr><tr><td>Ada</td><td>36</td></tr></table>'
+    await expect(editor.paste({ text, html }, 1)).rejects.toMatchObject({
+      code: 'hidden-text',
+      refused: { text },
+    })
+    expect(errors).toEqual([])
+  }))
+
 test('a drop into a fold returns the dropped text', () =>
   folded(async (editor, _root, errors) => {
     const view = ctxOf(editor).get(editorViewCtx)

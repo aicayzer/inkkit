@@ -453,6 +453,7 @@ export class PasteController {
             ctx,
             { ...input, images },
             target && dropRange(view.state.doc, this.anchor(operation)),
+            (tr) => tr.setMeta(pasteInputKey, input),
           ),
         )
       )

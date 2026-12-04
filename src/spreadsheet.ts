@@ -7,6 +7,7 @@ import {
   type Node as ProseNode,
   type Schema,
 } from '@milkdown/kit/prose/model'
+import type { Transaction } from '@milkdown/kit/prose/state'
 import { isInTable, selectedRect } from '@milkdown/kit/prose/tables'
 import { InkKitError } from './types'
 import type { PasteInput } from './paste'
@@ -27,6 +28,7 @@ export function pasteSpreadsheet(
   ctx: Ctx,
   input: PasteInput,
   at?: { from: number; to: number },
+  tag: (tr: Transaction) => Transaction = (tr) => tr,
 ): boolean {
   const view = ctx.get(editorViewCtx)
   if (input.plainText || input.markdown != null) return false
@@ -116,7 +118,7 @@ export function pasteSpreadsheet(
         : content.childCount === 1
           ? view.state.tr.replaceSelectionWith(content.firstChild!)
           : view.state.tr.replaceSelection(new Slice(content, 0, 0))
-    dispatchTableOperation(view, tr)
+    dispatchTableOperation(view, tag(tr))
     return true
   }
   if (!grid) return false
@@ -159,7 +161,7 @@ export function pasteSpreadsheet(
         calloutFolds(view, tr),
       ),
     )
-    dispatchTableOperation(view, tr)
+    dispatchTableOperation(view, tag(tr))
     return true
   }
   const rect = selectedRect(view.state)
@@ -220,7 +222,7 @@ export function pasteSpreadsheet(
     rect.top + grid.cells.length,
     rect.left + grid.width,
   )
-  dispatchTableOperation(view, tr)
+  dispatchTableOperation(view, tag(tr))
   return true
 }
 
