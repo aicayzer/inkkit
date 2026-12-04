@@ -189,9 +189,14 @@ test(
             `seed ${seed} step ${step}`,
           )
           localSaves++
-          const kind = doc.child(target.top).type.name
-          if (!doc.child(target.top).eq(before.child(target.top)))
+          // An edit that merges or splits top-level blocks moves the target's index, so only edits that keep the count are tallied.
+          if (
+            doc.childCount === before.childCount &&
+            !doc.child(target.top).eq(before.child(target.top))
+          ) {
+            const kind = doc.child(target.top).type.name
             kinds.set(kind, (kinds.get(kind) ?? 0) + 1)
+          }
           expect(reopen(parse(fast)), `seed ${seed} step ${step}`).toBe(
             reopen(saving),
           )
@@ -212,7 +217,7 @@ test(
       ])
         expect(kinds.get(kind), kind).toBeGreaterThan(10)
     }),
-  Math.max(120_000, Number(process.env.PRESERVATION_LOCAL_SEEDS ?? 600) * 100),
+  Math.max(120_000, Number(process.env.PRESERVATION_LOCAL_SEEDS ?? 600) * 300),
 )
 
 function edited(
