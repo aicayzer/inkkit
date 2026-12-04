@@ -37,6 +37,20 @@ test('a range reads only the text it covers, wherever it starts in the document'
   root.remove()
 })
 
+test('a range that starts between two children does not read the text before them', () => {
+  const { root, texts } = document(400)
+  const range = window.document.createRange()
+  range.setStart(root, 300)
+  range.setEnd(root, 303)
+  const spy = vi.spyOn(Range.prototype, 'intersectsNode')
+  expect([...textPieces(range)].map((piece) => piece.toString())).toEqual(
+    texts.slice(300, 303).map((text) => text.data),
+  )
+  expect(spy.mock.calls.length).toBeLessThanOrEqual(5)
+  spy.mockRestore()
+  root.remove()
+})
+
 test('a range that starts at an element covers the text from that element', () => {
   const { root, texts } = document(30)
   const range = window.document.createRange()

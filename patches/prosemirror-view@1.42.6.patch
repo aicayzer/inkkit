@@ -1,5 +1,5 @@
 diff --git a/dist/index.cjs b/dist/index.cjs
-index d52a5260a7b9924b2865053ea1e8c6484225277b..b97ccabda5764aec5cdc40f59cb82d4ffa8eb07a 100644
+index d52a5260a7b9924b2865053ea1e8c6484225277b..729e5bd6b82174bedd6eda179cc6fa8f10307be0 100644
 --- a/dist/index.cjs
 +++ b/dist/index.cjs
 @@ -1421,7 +1421,7 @@ var NodeViewDesc = function (_ViewDesc4) {
@@ -65,7 +65,7 @@ index d52a5260a7b9924b2865053ea1e8c6484225277b..b97ccabda5764aec5cdc40f59cb82d4f
    var event = _event;
    if (view.focused) {
      view.domObserver.stop();
-@@ -3995,10 +4008,13 @@ var DecorationSet = function () {
+@@ -3995,15 +4008,21 @@ var DecorationSet = function () {
        if (this == empty) return this;
        if (node.isLeaf) return DecorationSet.empty;
        var child, local;
@@ -81,9 +81,20 @@ index d52a5260a7b9924b2865053ea1e8c6484225277b..b97ccabda5764aec5cdc40f59cb82d4f
 +      if (this.children[low * 3] == offset) child = this.children[low * 3 + 2];
        var start = offset + 1,
          end = start + node.content.size;
-       for (var _i9 = 0; _i9 < this.local.length; _i9++) {
+-      for (var _i9 = 0; _i9 < this.local.length; _i9++) {
+-        var dec = this.local[_i9];
+-        if (dec.from < end && dec.to > start && dec.type instanceof InlineType) {
++      var inline = this.inlineLocal || (this.inlineLocal = this.local.filter(function (dec) {
++        return dec.type instanceof InlineType;
++      }));
++      for (var _i9 = 0; _i9 < inline.length; _i9++) {
++        var dec = inline[_i9];
++        if (dec.from < end && dec.to > start) {
+           var from = Math.max(start, dec.from) - start,
+             to = Math.min(end, dec.to) - start;
+           if (from < to) (local || (local = [])).push(dec.copy(from, to));
 diff --git a/dist/index.js b/dist/index.js
-index dc0d117b85e1da3eae915b4d8ff8e5e604683861..31dd6f18d8469115ff582edadaeb2d0ed71dd7fa 100644
+index dc0d117b85e1da3eae915b4d8ff8e5e604683861..f6d099e77f0eabf23cb6795200f92af655c4f20b 100644
 --- a/dist/index.js
 +++ b/dist/index.js
 @@ -1481,7 +1481,7 @@ class NodeViewDesc extends ViewDesc {
@@ -151,7 +162,7 @@ index dc0d117b85e1da3eae915b4d8ff8e5e604683861..31dd6f18d8469115ff582edadaeb2d0e
      let event = _event;
      if (view.focused) {
          view.domObserver.stop();
-@@ -4298,12 +4311,13 @@ class DecorationSet {
+@@ -4298,16 +4311,18 @@ class DecorationSet {
          if (node.isLeaf)
              return DecorationSet.empty;
          let child, local;
@@ -169,13 +180,21 @@ index dc0d117b85e1da3eae915b4d8ff8e5e604683861..31dd6f18d8469115ff582edadaeb2d0e
 +        }
 +        if (this.children[low * 3] == offset) child = this.children[low * 3 + 2];
          let start = offset + 1, end = start + node.content.size;
-         for (let i = 0; i < this.local.length; i++) {
-             let dec = this.local[i];
+-        for (let i = 0; i < this.local.length; i++) {
+-            let dec = this.local[i];
+-            if (dec.from < end && dec.to > start && (dec.type instanceof InlineType)) {
++        let inline = this.inlineLocal || (this.inlineLocal = this.local.filter(dec => dec.type instanceof InlineType));
++        for (let i = 0; i < inline.length; i++) {
++            let dec = inline[i];
++            if (dec.from < end && dec.to > start) {
+                 let from = Math.max(start, dec.from) - start, to = Math.min(end, dec.to) - start;
+                 if (from < to)
+                     (local || (local = [])).push(dec.copy(from, to));
 diff --git a/src/decoration.ts b/src/decoration.ts
-index 31ee3700a3da54a83f37c61a5a2e1c874d5e1ece..a2babc633bdb92cfe8a088efafa76167a90806a5 100644
+index 31ee3700a3da54a83f37c61a5a2e1c874d5e1ece..bd42cacc172313ecc6e16e152656df61c2a1b839 100644
 --- a/src/decoration.ts
 +++ b/src/decoration.ts
-@@ -433,10 +433,15 @@ export class DecorationSet implements DecorationSource {
+@@ -433,14 +433,20 @@ export class DecorationSet implements DecorationSource {
      if (node.isLeaf) return DecorationSet.empty
  
      let child, local: Decoration[] | undefined
@@ -192,8 +211,16 @@ index 31ee3700a3da54a83f37c61a5a2e1c874d5e1ece..a2babc633bdb92cfe8a088efafa76167
      }
 +    if (this.children[low * 3] == offset) child = this.children[low * 3 + 2] as DecorationSet
      let start = offset + 1, end = start + node.content.size
-     for (let i = 0; i < this.local.length; i++) {
-       let dec = this.local[i]
+-    for (let i = 0; i < this.local.length; i++) {
+-      let dec = this.local[i]
+-      if (dec.from < end && dec.to > start && (dec.type instanceof InlineType)) {
++    let inline = (this as any).inlineLocal || ((this as any).inlineLocal = this.local.filter(dec => dec.type instanceof InlineType))
++    for (let i = 0; i < inline.length; i++) {
++      let dec = inline[i]
++      if (dec.from < end && dec.to > start) {
+         let from = Math.max(start, dec.from) - start, to = Math.min(end, dec.to) - start
+         if (from < to) (local || (local = [])).push(dec.copy(from, to))
+       }
 diff --git a/src/input.ts b/src/input.ts
 index b385cc19d572f49ce00b3335c9a5c9b35da3fab5..ad561edc8edc67c4e80d1424a2cdcfe2c804890b 100644
 --- a/src/input.ts

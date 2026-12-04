@@ -94,7 +94,30 @@ Display option `foldHeadings` with every section folded but the one edited, in a
 
 The note with the same headings and no folds types in 4.3 and 16.2 ms in Chromium. The fold plugin used to read the document once for each folded section on every transaction, including every selection change, and rebuilt every decoration after every edit. It now finds all section ends in one pass, maps folded sections by position when an edit stays inside one block, and rebuilds only when blocks, headings or folds change.
 
-What remains is ProseMirror's own cost. It looks at every top-level decoration for every top-level block on each view update, and checks every decoration again when it maps a set through an edit. A hidden block needs a decoration, so with every block hidden the cost grows with the square of the note. A profile of 30 typed characters in Chromium put 22 ms per character in ProseMirror's `forChild`, called from its child update, and 11 ms in `DecorationSet.map`. The scaling test therefore allows the square of the size ratio for this case, and `test/display-fold.test.ts` bounds the fold plugin's own reads of the document. Removing the rest means hiding blocks without one decoration each, for example from a generated style rule, which depends on the order of the editor's top-level children. Issue #516 tracks that work. Until it lands, the all-folded case in the scaling test measures 500 and 2,000 blocks, the same 4x ratio at a quarter of the size, so that a slow hosted WebKit runner finishes it well inside the test's timeout. The tables above are from the 1,000 and 4,000 block runs made before that change.
+What remained was ProseMirror's own cost. `DecorationSet.forChild` scanned every top-level decoration for each top-level block on each view update, although it only uses the inline ones, so with every block hidden the cost grew with the square of the note. A profile of 30 typed characters in Chromium put 22 ms per character there, and 11 ms in `DecorationSet.map`.
+
+### Folded sections after the scan fix, 3 December 2026
+
+`patches/prosemirror-view@1.42.6.patch` now has `forChild` read only the inline decorations, which it filters once for each set. Node decorations never matched there, so nothing else changes. Folding is still one class on each hidden block, so the document, the guards and the `inkkit-folded-content` rule are as before.
+
+Measured with `scripts/measure-browser/folded-typing.spec.ts` on an Apple M4 Pro, macOS 27.0, Playwright 1.64.0, development fixture, a heading every five blocks, every section folded but the one edited, five fresh pages per cell, medians in milliseconds. `insertText` is the facade call; `key` is a trusted `x` through the next frame. The machine was shared (load average 8 to 14), so treat differences under about 20% as noise. "Open" is the same note with no section folded.
+
+```sh
+INKKIT_MEASURE=_local/measure/run INKKIT_MEASURE_RUNS=5 node scripts/test-browser.mjs \
+  --project=chromium --project=webkit --config playwright.measure.config.ts \
+  scripts/measure-browser/folded-typing.spec.ts
+```
+
+| Engine, blocks, action | Folded before | Folded after | Open before | Open after |
+| ---------------------- | ------------: | -----------: | ----------: | ---------: |
+| Chromium 1,000 insert  |           6.8 |          5.4 |         4.9 |        4.4 |
+| Chromium 4,000 insert  |          49.8 |         27.3 |        16.9 |       12.2 |
+| Chromium 4,000 key     |          48.2 |         26.5 |        19.3 |       14.5 |
+| WebKit 1,000 insert    |            14 |           13 |          12 |         12 |
+| WebKit 4,000 insert    |           136 |          110 |          97 |         94 |
+| WebKit 4,000 key       |            61 |           39 |          29 |         24 |
+
+Four times the blocks now costs about 5 times as much in Chromium (6.8 to 49.8 before, 5.4 to 27.3 after), and the folded note is within about 15 ms of the open one at 4,000 blocks in Chromium. What is left is linear: mapping and comparing the 3,196 hidden-block decorations on each edit. Hiding blocks from a generated style rule would remove it, but a rule by position cannot follow the widgets that sit between top-level blocks, and the fold tests read the class. The scaling test's all-folded case now allows the same factor of 8 as the others, at 500 and 2,000 blocks because folding every section of a larger note by click takes minutes in WebKit (see [checks and limits](#checks-and-limits)).
 
 ## List and source input, 29 October 2026
 
@@ -305,3 +328,45 @@ INKKIT_BROWSER_FIXTURE=built pnpm exec playwright test test/browser/diagrams.spe
 The final six-case regression run passed: printing added zero layout calls in each engine and took 190.6 ms in Chromium and 358 ms in WebKit. All twelve trusted input samples passed, with a maximum of 9.5 ms in Chromium and 15 ms in WebKit while 97–99 previews remained pending.
 
 These browser results do not establish native input latency or consumer-app adoption. Selected WKWebView core, diagram and print scenarios are verified separately against the actual package archive.
+
+## Drawn selection after Select All, 3 December 2026
+
+The drawn selection used to build one range per selected block and measure every one on each scroll frame and each selection change. It now builds one range from the selection start to its end and measures only the blocks within one screen height of the visible area, found by bisection over the top-level blocks. Text outside that margin is not drawn until a scroll brings it near.
+
+The touch path, where the engine highlight is used instead of drawn bars, still builds one range per selected block, because WebKit needs that for its highlight. It is unchanged.
+
+Reproduce with:
+
+```sh
+INKKIT_MEASURE=out.json INKKIT_MEASURE_RUNS=3 node scripts/test-browser.mjs --project=chromium --project=webkit scripts/measure-browser/drawn-selection.spec.ts
+```
+
+Machine: MacBook Pro (Apple M4 Pro) shared with other builds, load average 9 to 18 during both runs, Playwright Chromium and Playwright WebKit. Document: paragraphs of one short sentence, Select All, then 3 samples per figure, median in milliseconds. "Scroll callbacks" is the animation-frame callback time per scroll step, which is where the selection repaint runs. "One character" extends the selection by one character through the editor facade. Shift+Arrow is a trusted key to the next frame and is measured in Chromium only, because this WebKit build raises no selection change for key presses.
+
+| Blocks | Engine   | Scroll frame, before / after | Scroll callbacks, before / after | One character, before / after | Shift+Arrow, before / after |
+| -----: | -------- | ---------------------------: | -------------------------------: | ----------------------------: | --------------------------: |
+|  1,000 | Chromium |                  16.7 / 16.6 |                        2.6 / 0.9 |                   26.7 / 19.5 |                 53.1 / 40.7 |
+|  5,000 | Chromium |                  25.7 / 16.3 |                       11.9 / 1.0 |                     332 / 304 |                   533 / 483 |
+| 20,000 | Chromium |                   108.5 / 58 |                       49.8 / 1.3 |                 5,235 / 5,268 |               1,983 / 1,888 |
+|  1,000 | WebKit   |                      16 / 17 |                            4 / 1 |                       55 / 49 |                         n/a |
+|  5,000 | WebKit   |                      55 / 38 |                           18 / 1 |                     693 / 648 |                         n/a |
+| 20,000 | WebKit   |                    220 / 141 |                           79 / 2 |               10,891 / 10,255 |                         n/a |
+
+**What this shows.** The work a scroll adds to the frame is now flat: the repaint callback stays near 1 to 2 ms from 1,000 to 20,000 blocks, where it grew with the document before. A browser regression selects all in a 3,000-paragraph note and counts layout measurements across a scroll; it must stay below a quarter of the block count.
+
+**What it does not fix.** Extending a selection by one character after Select All is still linear in the document and is not meaningfully faster, so that acceptance criterion of the issue is not met. A CPU profile of Shift+Arrow at 20,000 blocks puts the time outside the painter: revealing the selection measures formatted rectangles for the whole selection, and the command-state refresh dry-runs each mark command over it. Both sit in code that other work owns, so they are left for their own changes.
+
+## Source input re-measured, 4 December 2026
+
+Command: `INKKIT_MEASURE=out INKKIT_MEASURE_RUNS=5 pnpm exec playwright test --config playwright.measure.config.ts scripts/measure-browser/source-latency.spec.ts`. Machine: MacBook Pro (Apple M4 Pro), macOS 27.0, Playwright Chromium 156 and WebKit 27.2, load average 6 to 11 from other sessions. Document: 10,000 Unicode paragraphs, a key pressed at offset 20 after each action. 5 fresh-page samples per cell; the table gives the median and the range, in milliseconds from keydown through the next frame and timer. Runtime code is unchanged.
+
+| Action |            Chromium | Playwright WebKit | Recorded Playwright WebKit (0.3.6 candidate) | Recorded native WKWebView |
+| ------ | ------------------: | ----------------: | -------------------------------------------: | ------------------------: |
+| Entry  | 18.6 (17.9 to 20.5) |     33 (29 to 35) |                                           42 |                        64 |
+| Undo   | 29.7 (13.5 to 30.4) |     29 (28 to 29) |                                           38 |                        59 |
+| Redo   | 14.5 (14.1 to 30.1) |     29 (28 to 31) |                                           38 |                      60.5 |
+| Paste  | 18.2 (14.9 to 32.6) |     29 (29 to 29) |                                           41 |                      62.5 |
+
+**What this can and cannot show.** Playwright WebKit here is a WebKit build driven by Playwright on macOS; CI runs the Linux build. Neither is the system WKWebView that an app embeds, which has its own process model, display link and AppKit key delivery, and which measured about twice as slow on the same document in the recorded native runs. These figures show that the source textarea path has not regressed and that the browser-side cost of a keystroke is under 35 ms. They cannot show the native figure, so the native criterion in #206 stays unmet and the issue stays open. Only the native runner can settle it, and it opens a window on the screen.
+
+The recorded and new Playwright WebKit figures differ by about 10 ms on different days and machine loads, so the gap is not a runtime change. No runtime change was made: the earlier experiments listed above are not repeated, and nothing measured here points to a cost left to remove in the textarea path.
