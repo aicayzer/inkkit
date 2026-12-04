@@ -324,13 +324,22 @@ function keepPastedAddresses(
       const wider = new Set<string | undefined>()
       for (let at = index; at < last; at++) wider.add(wanted.get(at)?.href)
       wider.delete(undefined)
-      for (let at = start; at < end; at++)
-        if ((at < index || at >= last) && wider.has(wanted.get(at)?.href))
-          wanted.set(at, null)
+      for (
+        let at = index - 1;
+        at >= start && wider.has(wanted.get(at)?.href);
+        at--
+      )
+        wanted.set(at, null)
+      for (let at = last; at < end && wider.has(wanted.get(at)?.href); at++)
+        wanted.set(at, null)
+      // Brackets hold only unformatted text, so a partly formatted address takes link syntax.
+      const unformatted = chars
+        .slice(index, last)
+        .every((char) => sameMarks(char!.marks, chars[index]!.marks))
       for (let at = index; at < last; at++)
         wanted.set(at, {
           href,
-          form: angleHref(text) === href ? 'angle' : null,
+          form: unformatted && angleHref(text) === href ? 'angle' : null,
         })
     }
     index = last
@@ -438,8 +447,9 @@ function wantedLinks(
     for (const [linkStart, linkEnd, href] of links)
       for (let at = start + linkStart; at < start + linkEnd; at++)
         wanted.set(at, { href, form: 'literal' })
-    if (imported) keepPastedAddresses(chars, wanted, start, end, from, to)
   })
+  // Formatting inside an address splits it across runs of text.
+  if (imported) keepPastedAddresses(chars, wanted, 0, chars.length, from, to)
   return wanted
 }
 
