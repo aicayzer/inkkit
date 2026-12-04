@@ -1,4 +1,4 @@
-import { closesInMark } from './inline-html-marks'
+import { closesInMark, inMarkPair } from './inline-html-marks'
 import { matchingTextEdges } from './text-edges'
 import { Fragment, type Node as ProseNode } from '@milkdown/kit/prose/model'
 import { literalCommentSpans } from './comments'
@@ -14,9 +14,31 @@ export interface SourceProvenance {
 }
 
 // Transient trailing breaks stay in the editing document and history, but preservation is not asked to save a boundary CommonMark cannot reopen.
-const completedLines = new WeakMap<ProseNode, ProseNode>()
-function completedSource(node: ProseNode): ProseNode {
-  const cached = completedLines.get(node)
+const completedLines = new WeakMap<ProseNode, WeakMap<ProseNode, ProseNode>>()
+const noBaseline = {} as ProseNode
+const loadedBreaks = new WeakMap<ProseNode, WeakSet<ProseNode>>()
+
+// A break that ends a loaded paragraph inside a mark pair came from the source, so it is kept where an edit could not write one.
+function authoredBreaks(baseline: ProseNode): WeakSet<ProseNode> {
+  let breaks = loadedBreaks.get(baseline)
+  if (!breaks) {
+    breaks = new WeakSet()
+    baseline.descendants((node) => {
+      if (!node.isTextblock) return true
+      const last = node.lastChild
+      if (last && inMarkPair(last)) breaks!.add(last)
+      return false
+    })
+    loadedBreaks.set(baseline, breaks)
+  }
+  return breaks
+}
+
+function completedSource(node: ProseNode, baseline?: ProseNode): ProseNode {
+  let cache = completedLines.get(baseline ?? noBaseline)
+  if (!cache)
+    completedLines.set(baseline ?? noBaseline, (cache = new WeakMap()))
+  const cached = cache.get(node)
   if (cached) return cached
   let result = node
   if (
@@ -30,7 +52,8 @@ function completedSource(node: ProseNode): ProseNode {
         child.type.name !== 'hardbreak' ||
         child.attrs.isInline ||
         child.attrs.isHTML ||
-        closesInMark(child)
+        closesInMark(child) ||
+        (baseline && authoredBreaks(baseline).has(child))
       )
         break
       end -= child.nodeSize
@@ -38,11 +61,11 @@ function completedSource(node: ProseNode): ProseNode {
     if (end !== node.content.size) result = node.copy(node.content.cut(0, end))
   } else if (!node.isLeaf && !node.isTextblock) {
     const children: ProseNode[] = []
-    node.forEach((child) => children.push(completedSource(child)))
+    node.forEach((child) => children.push(completedSource(child, baseline)))
     if (children.some((child, index) => child !== node.child(index)))
       result = node.copy(Fragment.fromArray(children))
   }
-  completedLines.set(node, result)
+  cache.set(node, result)
   return result
 }
 
@@ -55,7 +78,7 @@ function withoutEndBlanks(node: ProseNode): ProseNode {
   for (let index = node.childCount - 1; index >= 0; index--) {
     const child = node.child(index)
     if (child.type.name === 'hardbreak' && !child.attrs.isHTML) {
-      if (child.attrs.isInline || closesInMark(child)) return node
+      if (child.attrs.isInline || inMarkPair(child)) return node
       end -= child.nodeSize
       continue
     }
@@ -120,8 +143,11 @@ export function withoutTypedEndBlanks(
   return visit(doc)
 }
 
-export function cleanSourceDoc(doc: ProseNode): ProseNode {
-  doc = completedSource(doc)
+export function cleanSourceDoc(
+  doc: ProseNode,
+  baseline?: ProseNode,
+): ProseNode {
+  doc = completedSource(doc, baseline)
   return doc.attrs[sourceAttribute] == null
     ? doc
     : doc.type.create({ ...doc.attrs, [sourceAttribute]: null }, doc.content)
