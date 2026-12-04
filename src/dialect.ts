@@ -97,6 +97,7 @@ import { callouts, remarkCalloutsPlugin } from './callouts'
 import { inlineHighlight } from './inline-highlight'
 import { htmlMarks, htmlMarkTypes } from './inline-html-marks'
 import { smartPunctuation } from './smart-punctuation'
+import { nestedMarks } from './mark-nesting'
 import { comments, remarkCommentsPlugin } from './comments'
 import { hiddenCommentEditing } from './hidden-comments'
 import {
@@ -129,9 +130,16 @@ import { gfmTaskListItem } from 'micromark-extension-gfm-task-list-item'
 import type { Processor } from 'unified'
 
 const endsInPunctuation = /[.,;:!?*_~]$/
-// Wider than micromark-extension-gfm-autolink-literal 2.1.0: it reads `http://` after any non-letter and `www.` only after whitespace or `( * _ [ ] ~`.
-const beforeURL = /(^|[\s\p{P}\p{S}])$/u
+// micromark-extension-gfm-autolink-literal 2.1.0 starts `www.` only after whitespace or `( * _ [ ] ~`, but the pass after parsing in mdast-util-gfm-autolink-literal 2.0.1 links any address after whitespace, punctuation or a symbol. That pass reads one UTF-16 unit, so `www.` never follows a character outside the Basic Multilingual Plane, and an email address takes in a `+`, `-`, `.` or `_` before it.
+// Alternation, not a class: Node 26's V8 misses such a character in a class before `$`.
+const beforeURL = /(?:^|\s|\p{P}|\p{S})$/u
 const trailing = /^["'.,;:!?)\]]*$/
+
+function addressFollows(text: string, address: string, url: string): boolean {
+  if (!beforeURL.test(text) || text.endsWith('/')) return false
+  if (url.startsWith('mailto:')) return !/[-+._]$/.test(text)
+  return !/^www\./i.test(address) || !/[\uDC00-\uDFFF]$/.test(text)
+}
 
 function balanced(url: string): boolean {
   let open = 0
@@ -205,7 +213,7 @@ function writesBare(node: Link, index: number, ancestors: Parents[]): boolean {
           sibling.type === 'text' &&
           !edge(parent, sibling, step < 0 ? 0 : -1) &&
           (step < 0
-            ? beforeURL.test(sibling.value) && !sibling.value.endsWith('/')
+            ? addressFollows(sibling.value, child.value, node.url)
             : follows(parent, sibling))
         )
       if (blocks.has(parent.type) || htmlMarkTypes.has(parent.type)) return true
@@ -1199,6 +1207,7 @@ export function createDialect(
     tables,
     literalBlock,
     checkedParser,
+    nestedMarks,
     imageWriter,
   ].flat()
 }

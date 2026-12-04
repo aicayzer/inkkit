@@ -15,7 +15,7 @@ import { isHistoryTransaction } from '@milkdown/kit/prose/history'
 import { $prose } from '@milkdown/kit/utils'
 import { serialize } from './dialect'
 import { semanticSignature } from './preserve-shape'
-import type { LinkForm } from './link-form'
+import { followsText, importedLinksMeta, type LinkForm } from './link-form'
 import { isWrittenEdit } from './comments'
 import { normaliseLabel, referenceDefinitions } from './references'
 
@@ -280,6 +280,63 @@ interface Wanted {
   form: LinkForm
 }
 
+const readsAsRun = (
+  wanted: Map<number, Wanted | null>,
+  start: number,
+  end: number,
+  href: string,
+) => {
+  const at = (index: number) => wanted.get(index)?.href
+  for (let index = start; index < end; index++)
+    if (at(index) !== href) return false
+  return at(start - 1) !== href && at(end) !== href
+}
+
+// An address that HTML paste inserted as a link stays one where the reader would not link its text beside what precedes it; the writer then gives it a form that reopens as the same link.
+function keepPastedAddresses(
+  chars: Array<Character | undefined>,
+  wanted: Map<number, Wanted | null>,
+  start: number,
+  end: number,
+  from: number,
+  to: number,
+) {
+  for (let index = start; index < end;) {
+    const link = chars[index]?.link
+    if (!link || chars[index]!.form !== 'literal') {
+      index++
+      continue
+    }
+    let last = index + 1
+    while (last < end && chars[last]?.link?.eq(link)) last++
+    const text = chars
+      .slice(index, last)
+      .map((char) => char!.text)
+      .join('')
+    const href = String(link.attrs.href)
+    if (
+      index < to &&
+      last > from &&
+      followsText(text, href) &&
+      !readsAsRun(wanted, index, last, href)
+    ) {
+      // A wider address that took the text before it in is not what was inserted.
+      const wider = new Set<string | undefined>()
+      for (let at = index; at < last; at++) wider.add(wanted.get(at)?.href)
+      wider.delete(undefined)
+      for (let at = start; at < end; at++)
+        if ((at < index || at >= last) && wider.has(wanted.get(at)?.href))
+          wanted.set(at, null)
+      for (let at = index; at < last; at++)
+        wanted.set(at, {
+          href,
+          form: angleHref(text) === href ? 'angle' : null,
+        })
+    }
+    index = last
+  }
+}
+
 // A run a space separates from the change, or one the edit left as it was, is left alone: its text may come from references or escapes the editor does not hold.
 function wantedLinks(
   ctx: Ctx,
@@ -287,6 +344,7 @@ function wantedLinks(
   from: number,
   to: number,
   unchanged: (start: number, end: number) => boolean = () => false,
+  imported = false,
 ): Map<number, Wanted | null> {
   const wanted = new Map<number, Wanted | null>()
   // An address in angle brackets keeps them while it is still one. Text after a space in it, or all of it once it is no longer one, is read as bare text below.
@@ -380,6 +438,7 @@ function wantedLinks(
     for (const [linkStart, linkEnd, href] of links)
       for (let at = start + linkStart; at < start + linkEnd; at++)
         wanted.set(at, { href, form: 'literal' })
+    if (imported) keepPastedAddresses(chars, wanted, start, end, from, to)
   })
   return wanted
 }
@@ -620,6 +679,9 @@ export const autolinkLiterals = $prose(
         if (!transactions.slice(restored + 1).some((tr) => tr.docChanged))
           return null
         const before = restored < 0 ? oldState.doc : transactions[restored]!.doc
+        const imported = transactions.some((tr) =>
+          tr.getMeta(importedLinksMeta),
+        )
         const base = newState.tr
         const written = transactions.every(isWrittenEdit)
         if (written) codeAngles(base, editedBlocks(before, base.doc))
@@ -654,6 +716,7 @@ export const autolinkLiterals = $prose(
             index(to),
             // Completing an angle link takes its delimiters out of the text beside it, so that text is read again.
             completed ? undefined : unchangedRun(block, chars),
+            imported,
           )
           if (differs(chars, wanted)) blocks.push({ pos, chars, wanted })
         }
