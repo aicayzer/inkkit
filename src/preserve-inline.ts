@@ -531,7 +531,7 @@ class InlineRead {
     }
     this.text = text
     const length = text.length
-    const blank = Array.from(text, (_, at) => space(text.charCodeAt(at)))
+    const blank = Array.from({ length }, (_, at) => space(text.charCodeAt(at)))
     this.nextSpace = new Int32Array(length + 1).fill(length)
     this.nextText = new Int32Array(length + 1).fill(length)
     this.pairAfter = new Int32Array(length + 1).fill(-1)
@@ -612,7 +612,7 @@ function common(
   let known = old.matches.get(now)
   if (!known) old.matches.set(now, (known = new Map()))
   const forward = step > 0
-  const slot = forward ? key : -key - 1
+  const slot = forward ? 2 * key : 2 * key + 1
   let counts = known.get(slot)
   if (!counts) {
     if (known.size >= 8) {

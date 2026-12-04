@@ -27,6 +27,7 @@ test('a point costs far less than the length of the text before it', () => {
     let fastest = Infinity
     for (let sample = 0; sample < 5; sample++) {
       const point = sourcePoints(source)
+      point(0)
       const started = performance.now()
       for (let index = 0; index < 4_000; index++)
         point(Math.floor((index / 4_000) * source.length))
