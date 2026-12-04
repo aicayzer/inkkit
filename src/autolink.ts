@@ -292,6 +292,30 @@ const readsAsRun = (
   return at(start - 1) !== href && at(end) !== href
 }
 
+// Links to one address, side by side, equal each other's marks and read as one run; a run that is only copies of the address ends where the first copy does.
+function firstCopyEnd(
+  chars: Array<Character | undefined>,
+  start: number,
+  end: number,
+  href: string,
+): number {
+  const text = chars
+    .slice(start, end)
+    .map((char) => char!.text)
+    .join('')
+  for (const copy of [href, href.replace(/^(?:http:\/\/|mailto:)/, '')]) {
+    if (!copy || !followsText(copy, href) || text.length <= copy.length)
+      continue
+    if (text !== copy.repeat(text.length / copy.length)) continue
+    let length = 0
+    for (let at = start; at < end; at++) {
+      length += chars[at]!.text.length
+      if (length === copy.length) return at + 1
+    }
+  }
+  return end
+}
+
 // An address that HTML paste inserted as a link stays one where the reader would not link its text beside what precedes it; the writer then gives it a form that reopens as the same link.
 function keepPastedAddresses(
   chars: Array<Character | undefined>,
@@ -301,6 +325,7 @@ function keepPastedAddresses(
   from: number,
   to: number,
 ) {
+  let sideBySide = start
   for (let index = start; index < end;) {
     const link = chars[index]?.link
     if (!link || chars[index]!.form !== 'literal') {
@@ -309,11 +334,14 @@ function keepPastedAddresses(
     }
     let last = index + 1
     while (last < end && chars[last]?.link?.eq(link)) last++
+    const href = String(link.attrs.href)
+    const run = last
+    last = firstCopyEnd(chars, index, run, href)
+    if (last < run) sideBySide = run
     const text = chars
       .slice(index, last)
       .map((char) => char!.text)
       .join('')
-    const href = String(link.attrs.href)
     if (
       index < to &&
       last > from &&
@@ -324,13 +352,24 @@ function keepPastedAddresses(
       const wider = new Set<string | undefined>()
       for (let at = index; at < last; at++) wider.add(wanted.get(at)?.href)
       wider.delete(undefined)
-      for (let at = start; at < end; at++)
-        if ((at < index || at >= last) && wider.has(wanted.get(at)?.href))
-          wanted.set(at, null)
+      for (
+        let at = index - 1;
+        at >= start && wider.has(wanted.get(at)?.href);
+        at--
+      )
+        wanted.set(at, null)
+      for (let at = last; at < end && wider.has(wanted.get(at)?.href); at++)
+        wanted.set(at, null)
+      // Brackets hold only unformatted text, so a partly formatted address takes link syntax; copies of an address side by side are one link, whose text is no address.
+      const unformatted =
+        index >= sideBySide &&
+        chars
+          .slice(index, last)
+          .every((char) => sameMarks(char!.marks, chars[index]!.marks))
       for (let at = index; at < last; at++)
         wanted.set(at, {
           href,
-          form: angleHref(text) === href ? 'angle' : null,
+          form: unformatted && angleHref(text) === href ? 'angle' : null,
         })
     }
     index = last
@@ -438,8 +477,9 @@ function wantedLinks(
     for (const [linkStart, linkEnd, href] of links)
       for (let at = start + linkStart; at < start + linkEnd; at++)
         wanted.set(at, { href, form: 'literal' })
-    if (imported) keepPastedAddresses(chars, wanted, start, end, from, to)
   })
+  // Formatting inside an address splits it across runs of text.
+  if (imported) keepPastedAddresses(chars, wanted, 0, chars.length, from, to)
   return wanted
 }
 

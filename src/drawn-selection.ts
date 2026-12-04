@@ -174,7 +174,10 @@ export class SelectionLayer {
   private readonly resize: ResizeObserver | undefined
   private readonly doc: Document
 
-  constructor(private readonly view: EditorView) {
+  constructor(
+    private readonly view: EditorView,
+    private readonly fallback: (ranges: Range[]) => void,
+  ) {
     this.doc = view.dom.ownerDocument
     this.layer = this.doc.createElement('div')
     this.layer.className = layerClass
@@ -196,7 +199,8 @@ export class SelectionLayer {
     if (!win) return
     this.frame = win.requestAnimationFrame(() => {
       this.frame = 0
-      this.render()
+      const ranges = this.render()
+      if (this.ranges.length) this.fallback(ranges)
     })
   }
 
