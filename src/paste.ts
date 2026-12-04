@@ -65,7 +65,6 @@ import {
 export interface PasteInput extends ClipboardInput {
   plainText?: boolean
 }
-/** Marks the transactions of an import with the input they bring. */
 export const pasteInputKey = new PluginKey<PasteInput>('inkkit-paste-input')
 interface PasteControllerOptions {
   restoreCopy?: (input: PasteInput) => PasteInput

@@ -3,7 +3,6 @@ import type { Transaction } from '@milkdown/kit/prose/state'
 import { pasteInputKey, type PasteInput } from './paste'
 import type { RefusedInput } from './types'
 
-/** What a refused transaction would have added, or nothing when it only moved text the document already holds. */
 export function refusedInput(
   tr: Transaction,
   moving: boolean,
