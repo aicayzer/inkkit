@@ -219,7 +219,9 @@ describe('Markdown to RTF', () => {
             expect.objectContaining({ code: 'preservation' }),
           )
         }),
-      30_000,
+      // A 100,000-cell table is the smallest input over the limit; loading it
+      // takes about 8 s locally and has passed 30 s on hosted runners.
+      120_000,
     )
 
     test('a large table inside a list is written as lines, so it is not refused', () =>
