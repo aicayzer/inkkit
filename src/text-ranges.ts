@@ -168,11 +168,13 @@ export function textRect(
   }
 }
 
+// Once the rectangles span more than `height`, the rest of the range is not measured.
 export function formattedRects(
   view: EditorView,
   projection: TextProjection,
   from: number,
   to: number,
+  height = Infinity,
 ): TextRect[] {
   if (from === to) {
     const position = projectionPosition(projection, from, 1)
@@ -183,6 +185,15 @@ export function formattedRects(
     return [textRect(view.coordsAtPos(position))]
   }
   const rects: TextRect[] = []
+  let top = Infinity
+  let bottom = -Infinity
+  const add = (found: Iterable<DOMRect>) => {
+    for (const rect of found) {
+      rects.push(textRect(rect))
+      top = Math.min(top, rect.top)
+      bottom = Math.max(bottom, rect.bottom)
+    }
+  }
   let low = 0
   let high = projection.spans.length
   while (low < high) {
@@ -191,6 +202,7 @@ export function formattedRects(
     else high = middle
   }
   for (let index = low; index < projection.spans.length; index++) {
+    if (bottom - top > height) break
     const span = projection.spans[index]!
     if (span.from >= to) break
     if (span.kind === 'separator') continue
@@ -204,7 +216,7 @@ export function formattedRects(
           : node.matches('.inkkit-image-block')
             ? (node.firstElementChild ?? node)
             : node
-        rects.push(...Array.from(label.getClientRects(), textRect))
+        add(label.getClientRects())
       }
       continue
     }
@@ -216,7 +228,7 @@ export function formattedRects(
     const range = view.dom.ownerDocument.createRange()
     range.setStart(start.node, start.offset)
     range.setEnd(end.node, end.offset)
-    rects.push(...Array.from(range.getClientRects(), textRect))
+    add(range.getClientRects())
   }
   return rects.filter((rect) => rect.height > 0 && rect.width >= 0)
 }

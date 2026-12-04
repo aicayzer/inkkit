@@ -1890,7 +1890,7 @@ export class InkKitEditor<F extends DocumentFormat = TextDocumentFormat> {
     const projection = this.validateTextRange(range)
     if (!this.literalSurface) this.geometry.revealCallouts(range, projection)
     this.geometry.revealRects(
-      this.unrecorded(() => this.textRangesRects([range]))[0]!,
+      this.geometry.revealRangeRects(range, projection),
       align === 'start' ? { margin } : undefined,
     )
   }

@@ -425,7 +425,28 @@ Machine: MacBook Pro (Apple M4 Pro) shared with other builds, load average 9 to 
 
 **What this shows.** The work a scroll adds to the frame is now flat: the repaint callback stays near 1 to 2 ms from 1,000 to 20,000 blocks, where it grew with the document before. A browser regression selects all in a 3,000-paragraph note and counts layout measurements across a scroll; it must stay below a quarter of the block count.
 
-**What it does not fix.** Extending a selection by one character after Select All is still linear in the document and is not meaningfully faster, so that acceptance criterion of the issue is not met. A CPU profile of Shift+Arrow at 20,000 blocks puts the time outside the painter: revealing the selection measures formatted rectangles for the whole selection, and the command-state refresh dry-runs each mark command over it. Both sit in code that other work owns, so they are left for their own changes.
+**What it did not fix.** Extending a selection by one character after Select All stayed linear in that change. The next section covers it.
+
+## Extending a selection after Select All, 4 December 2026
+
+A CPU profile of Shift+Arrow at 20,000 blocks put 2.2 s of 3.8 s in the command-state refresh, which ran twice per key (once for the `commandStateChanged` event and once in the host's handler). All of it was the `code` entry: a non-empty selection asks the inline-code toggle whether it applies, and that command answers by rewriting every mark across the selection in a throwaway transaction, then always says yes. `code` is now `true` for a non-empty selection without running the command. The marks `caretState` reports for a selection now come from one walk that stops when every mark is found, instead of one walk per mark. A test compares `commandState` with the toggle command and with `rangeHasMark` for empty, text, node and select-all selections.
+
+Revealing the selection (`handleScrollToSelection`, and `revealTextRange`) measured the rectangles of every selected block even though a range taller than the viewport scrolls by its first rectangle alone. It now stops measuring once the rectangles span more than the viewport height. A range that fits is measured whole, as before. Only the horizontal fit of a range taller than the viewport reads the measured part rather than all of it. A browser regression reveals a 3,000-paragraph Select All and counts `Range.getClientRects` calls (3,000 before, under 750 required).
+
+Reproduce with the command above, with `INKKIT_MEASURE_RUNS=3`. Machine: MacBook Pro (Apple M4 Pro), macOS 27.0, Playwright Chromium and WebKit, load average 6 to 9 from other sessions. The figures are medians in milliseconds, with the range of all samples. One character: 18 samples per cell (3 fresh pages, 6 extensions each). Shift+Arrow: 9 samples, Chromium only.
+
+| Blocks | Engine   |    One character, before | One character, after |    Shift+Arrow, before | Shift+Arrow, after |
+| -----: | -------- | -----------------------: | -------------------: | ---------------------: | -----------------: |
+|  1,000 | Chromium |            19 (17 to 23) |         16 (6 to 19) |          39 (35 to 44) |      25 (23 to 42) |
+|  5,000 | Chromium |         314 (290 to 341) |        18 (17 to 25) |       491 (469 to 515) |      66 (62 to 77) |
+| 20,000 | Chromium |   5,140 (5,029 to 5,316) |        88 (69 to 92) | 1,975 (1,737 to 1,993) |   234 (208 to 316) |
+|  1,000 | WebKit   |            51 (47 to 57) |        23 (21 to 48) |                    n/a |                n/a |
+|  5,000 | WebKit   |         730 (673 to 808) |       93 (88 to 100) |                    n/a |                n/a |
+| 20,000 | WebKit   | 10,041 (9,438 to 11,147) |     458 (385 to 482) |                    n/a |                n/a |
+
+**What this shows.** One-character extension at 20,000 blocks fell from 5.1 s to 88 ms in Chromium and from 10.0 s to 458 ms in WebKit, and Shift+Arrow in Chromium from 2.0 s to 234 ms.
+
+**What is still linear.** The cost is not flat: it still grows by about 5 ms per 1,000 blocks in Chromium and 24 ms in WebKit. A profile of the remaining 88 ms puts the larger share in the browser's own selection update and in the drawn selection's text-piece walk (`textPieces` in `src/drawn-selection.ts`, about 27 ms), with the mark scan in `caretState` behind them. Making those independent of the selection size needs the painter to track only the changed end, which is a larger change, so #542 stays open for it.
 
 ## Source input re-measured, 4 December 2026
 

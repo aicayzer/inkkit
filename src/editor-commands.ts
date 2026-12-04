@@ -161,14 +161,14 @@ function markdownAvailability(
     underline: check(toggleUnderlineCommand.key),
     superscript: check(toggleSuperscriptCommand.key),
     subscript: check(toggleSubscriptCommand.key),
+    // Milkdown 7.22.3's inline-code toggle accepts any non-empty selection, and asking it rewrites every mark across the selection.
     code:
       formatted &&
-      (state.selection.empty
-        ? state.selection.$from.parent.inlineContent &&
+      (!state.selection.empty ||
+        (state.selection.$from.parent.inlineContent &&
           state.selection.$from.parent.type.allowsMarkType(
             inlineCodeSchema.type(editor.ctx),
-          )
-        : check(toggleInlineCodeCommand.key)),
+          ))),
     codeBlock: canBecome('codeBlock') || canBecome('paragraph'),
     quote: formatted && canQuote(editor, state),
     bulletList:
