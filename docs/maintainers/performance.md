@@ -355,3 +355,18 @@ Machine: MacBook Pro (Apple M4 Pro) shared with other builds, load average 9 to 
 **What this shows.** The work a scroll adds to the frame is now flat: the repaint callback stays near 1 to 2 ms from 1,000 to 20,000 blocks, where it grew with the document before. A browser regression selects all in a 3,000-paragraph note and counts layout measurements across a scroll; it must stay below a quarter of the block count.
 
 **What it does not fix.** Extending a selection by one character after Select All is still linear in the document and is not meaningfully faster, so that acceptance criterion of the issue is not met. A CPU profile of Shift+Arrow at 20,000 blocks puts the time outside the painter: revealing the selection measures formatted rectangles for the whole selection, and the command-state refresh dry-runs each mark command over it. Both sit in code that other work owns, so they are left for their own changes.
+
+## Source input re-measured, 4 December 2026
+
+Command: `INKKIT_MEASURE=out INKKIT_MEASURE_RUNS=5 pnpm exec playwright test --config playwright.measure.config.ts scripts/measure-browser/source-latency.spec.ts`. Machine: MacBook Pro (Apple M4 Pro), macOS 27.0, Playwright Chromium 156 and WebKit 27.2, load average 6 to 11 from other sessions. Document: 10,000 Unicode paragraphs, a key pressed at offset 20 after each action. 5 fresh-page samples per cell; the table gives the median and the range, in milliseconds from keydown through the next frame and timer. Runtime code is unchanged.
+
+| Action |            Chromium | Playwright WebKit | Recorded Playwright WebKit (0.3.6 candidate) | Recorded native WKWebView |
+| ------ | ------------------: | ----------------: | -------------------------------------------: | ------------------------: |
+| Entry  | 18.6 (17.9 to 20.5) |     33 (29 to 35) |                                           42 |                        64 |
+| Undo   | 29.7 (13.5 to 30.4) |     29 (28 to 29) |                                           38 |                        59 |
+| Redo   | 14.5 (14.1 to 30.1) |     29 (28 to 31) |                                           38 |                      60.5 |
+| Paste  | 18.2 (14.9 to 32.6) |     29 (29 to 29) |                                           41 |                      62.5 |
+
+**What this can and cannot show.** Playwright WebKit here is a WebKit build driven by Playwright on macOS; CI runs the Linux build. Neither is the system WKWebView that an app embeds, which has its own process model, display link and AppKit key delivery, and which measured about twice as slow on the same document in the recorded native runs. These figures show that the source textarea path has not regressed and that the browser-side cost of a keystroke is under 35 ms. They cannot show the native figure, so the native criterion in #206 stays unmet and the issue stays open. Only the native runner can settle it, and it opens a window on the screen.
+
+The recorded and new Playwright WebKit figures differ by about 10 ms on different days and machine loads, so the gap is not a runtime change. No runtime change was made: the earlier experiments listed above are not repeated, and nothing measured here points to a cost left to remove in the textarea path.
